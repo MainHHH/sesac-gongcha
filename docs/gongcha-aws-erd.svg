@@ -1,0 +1,1330 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2586" height="5564" viewBox="0 0 2586 5564" role="img" aria-labelledby="title overview">
+<title id="title">공차 AWS 구성 기준 ERD</title>
+<desc id="overview">대시보드 1~13의 원본, Glue 중간 결과, 분석용 Parquet, 지도용 JSON. 논리 표 39개와 참조·데이터 흐름 52개.</desc>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#568DB8"/></marker></defs>
+<style>
+svg{font-family:"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+.title{font-size:41px;font-weight:700;fill:#12304A}.section{font-size:24px;font-weight:700;fill:#183A50}
+.subtitle{font-size:15px;fill:#47647C}.lane,.card-title{font-size:18px;font-weight:700;fill:#1C3E55}
+.legend{font-size:15px;font-weight:600;fill:#315469}
+.table-id,.field,.type,.cardinality{font-family:Menlo,"DejaVu Sans Mono",monospace}
+.table-id{font-size:11.5px;fill:#3E5A72}.field{font-size:12px;fill:#233C52}.type{font-size:10.5px;fill:#4E677D}
+.key,.badge{font-weight:700;fill:#225786}.badge{font-size:12px}.cardinality{font-size:10px;font-weight:700;fill:#293F54;paint-order:stroke;stroke:#F7FAFD;stroke-width:3}
+.ref{stroke:#263D56;stroke-width:2.1;fill:none;stroke-linejoin:round}
+.flow{stroke:#568DB8;stroke-width:1.6;stroke-opacity:.78;fill:none;stroke-dasharray:6 5;stroke-linejoin:round}
+.flow:hover{stroke-width:3;stroke-opacity:1}
+</style>
+<rect x="0" y="0" width="2586" height="5564" rx="0" fill="#EFF5F9" stroke="none"/>
+<text x="34" y="49" class="title" text-anchor="start">공차 AWS 구성 기준 ERD</text>
+<text x="36" y="77" class="subtitle" text-anchor="start">대시보드 질문 1–13 · 논리 표 39개 · 컬럼 270개</text>
+<g transform="translate(2184 41)">
+<path class="ref" d="M0 0H37 M25 0L37 -6 M25 0L37 6"/><text x="49" y="5" class="legend" text-anchor="start">대여소 ID 참조</text>
+<path class="flow" d="M0 28H37" marker-end="url(#arrow)"/><text x="49" y="33" class="legend" text-anchor="start">정제·집계·게시 흐름</text>
+</g>
+<g data-panel="live" transform="translate(0 118)">
+<rect x="16" y="0" width="1230" height="1240" rx="15" fill="#F7FAFD" stroke="#D1DFEA"/>
+<text x="35" y="32" class="section" text-anchor="start">실시간 수집과 지도 갱신</text>
+<text x="35" y="55" class="subtitle" text-anchor="start">EventBridge → 수집 Lambda → S3 raw/live → 지도 갱신 Lambda → 지도 조회용 S3</text>
+<text x="40" y="86" class="lane" text-anchor="start">지도 갱신 입력</text><path d="M40 95H342" stroke="#A9BCCE" stroke-width="1.7"/><text x="480" y="86" class="lane" text-anchor="start">S3 원본 · raw/live</text><path d="M480 95H782" stroke="#A9BCCE" stroke-width="1.7"/><text x="920" y="86" class="lane" text-anchor="start">S3 지도용 JSON</text><path d="M920 95H1222" stroke="#A9BCCE" stroke-width="1.7"/>
+<g transform="translate(35 104)">
+<path class="flow" data-flow="latest_station_rebalance_input_1" d="M747,80 L885,80" marker-end="url(#arrow)"><title>최신 성공 회차의 실시간 대여 가능 대수.</title></path><path class="flow" data-flow="latest_station_rebalance_input_2" d="M307,36 L764,36 L764,100 L885,100" marker-end="url(#arrow)"><title>대여소 ID로 이름·좌표 연결.</title></path><path class="flow" data-flow="latest_station_rebalance_input_3" d="M307,400 L764,400 L764,120 L885,120" marker-end="url(#arrow)"><title>지도 갱신 Lambda가 배치 부족 기준을 합쳐 우선순위 계산.</title></path><g data-ref="live_stock_station"><title>RENT_ID ↔ stationId</title><path class="ref" d="M307,101.5 L324,101.5 L324,124.5 L445,124.5"/><path class="ref" d="M434,124.5L445,119.5 M434,124.5L445,129.5"/><text x="430" y="117.5" class="cardinality" text-anchor="end">1 : N</text></g>
+<g data-table="bike_station_master" transform="translate(5 8)"><title>따릉이 대여소 기준정보 · tbCycleStationInfo · 한 행은 대여소 조회 레코드. 출처 서울 열린데이터광장 OA-13252. 2026-11-19 조회분 3,250행.</title>
+<rect x="0" y="0" width="302" height="342" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E7EEF4" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E7EEF4" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">대여소 기준정보</text>
+<text x="13" y="44" class="table-id" text-anchor="start">bike_station_master</text>
+
+<g data-column="STA_LOC"><title>STA_LOC</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">STA_LOC</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="RENT_ID"><title>대여소 ID</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#EAF2FF" stroke="none"/>
+<text x="13" y="97" class="field key" text-anchor="start">RENT_ID</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="RENT_NO"><title>대여소 번호</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">RENT_NO</text>
+<text x="290" y="118" class="type" text-anchor="end">varchar</text></g><g data-column="RENT_NM"><title>대여소명</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">RENT_NM</text>
+<text x="290" y="139" class="type" text-anchor="end">varchar</text></g><g data-column="RENT_ID_NM"><title>RENT_ID_NM</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">RENT_ID_NM</text>
+<text x="290" y="160" class="type" text-anchor="end">varchar</text></g><g data-column="HOLD_NUM"><title>거치대 수</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">HOLD_NUM</text>
+<text x="290" y="181" class="type" text-anchor="end">varchar</text></g><g data-column="STA_ADD1"><title>STA_ADD1</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">STA_ADD1</text>
+<text x="290" y="202" class="type" text-anchor="end">varchar</text></g><g data-column="STA_ADD2"><title>STA_ADD2</title>
+<rect x="1" y="209" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="223" class="field" text-anchor="start">STA_ADD2</text>
+<text x="290" y="223" class="type" text-anchor="end">varchar</text></g><g data-column="STA_LAT"><title>위도</title>
+<rect x="1" y="230" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="244" class="field" text-anchor="start">STA_LAT</text>
+<text x="290" y="244" class="type" text-anchor="end">varchar</text></g><g data-column="STA_LONG"><title>경도</title>
+<rect x="1" y="251" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="265" class="field" text-anchor="start">STA_LONG</text>
+<text x="290" y="265" class="type" text-anchor="end">varchar</text></g><g data-column="START_INDEX"><title>START_INDEX</title>
+<rect x="1" y="272" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="286" class="field" text-anchor="start">START_INDEX</text>
+<text x="290" y="286" class="type" text-anchor="end">bigint</text></g><g data-column="END_INDEX"><title>END_INDEX</title>
+<rect x="1" y="293" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="307" class="field" text-anchor="start">END_INDEX</text>
+<text x="290" y="307" class="type" text-anchor="end">bigint</text></g><g data-column="RNUM"><title>RNUM</title>
+<rect x="1" y="314" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="328" class="field" text-anchor="start">RNUM</text>
+<text x="290" y="328" class="type" text-anchor="end">varchar</text></g>
+<rect x="0" y="0" width="302" height="342" rx="10" fill="none" stroke="#B5C7D7"/>
+<path d="M13 1H289" stroke="#34556D" stroke-width="2" opacity=".48"/>
+</g><g data-table="shortage_baseline_lookup" transform="translate(5 372)"><title>Glue가 분석용 부족 기준과 동일 버전으로 지도 조회용 S3에 게시한다. 지도 갱신 Lambda의 입력이다.</title>
+<rect x="0" y="0" width="302" height="258" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E2EDFD" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E2EDFD" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">지도 갱신용 부족 기준 JSON</text>
+<text x="13" y="44" class="table-id" text-anchor="start">shortage_baseline_lookup</text>
+
+<g data-column="baseline_version"><title>baseline_version</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">baseline_version</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="station_id"><title>station_id</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">station_id</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="weekday_kst"><title>weekday_kst</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">weekday_kst</text>
+<text x="290" y="118" class="type" text-anchor="end">integer</text></g><g data-column="hour_of_day_kst"><title>hour_of_day_kst</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">hour_of_day_kst</text>
+<text x="290" y="139" class="type" text-anchor="end">integer</text></g><g data-column="radius_m"><title>radius_m</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">radius_m</text>
+<text x="290" y="160" class="type" text-anchor="end">double</text></g><g data-column="zero_stock_count"><title>zero_stock_count</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">zero_stock_count</text>
+<text x="290" y="181" class="type" text-anchor="end">bigint</text></g><g data-column="valid_stock_count"><title>valid_stock_count</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">valid_stock_count</text>
+<text x="290" y="202" class="type" text-anchor="end">bigint</text></g><g data-column="simultaneous_zero_count"><title>simultaneous_zero_count</title>
+<rect x="1" y="209" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="223" class="field" text-anchor="start">simultaneous_zero_count</text>
+<text x="290" y="223" class="type" text-anchor="end">bigint</text></g><g data-column="complete_neighbor_count"><title>complete_neighbor_count</title>
+<rect x="1" y="230" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="244" class="field" text-anchor="start">complete_neighbor_count</text>
+<text x="290" y="244" class="type" text-anchor="end">bigint</text></g>
+<rect x="0" y="0" width="302" height="258" rx="10" fill="none" stroke="#A9C2EA"/>
+<path d="M13 1H289" stroke="#23578B" stroke-width="2" opacity=".48"/>
+</g><g data-table="bike_stock_live" transform="translate(445 52)"><title>1번. 따릉이 실시간 재고 · bikeList · 서울 열린데이터광장 OA-15493. 한 행은 수집 회차에서 받은 대여소 한 곳의 재고. 수집 시각은 저장 CSV에서 확인했다.</title>
+<rect x="0" y="0" width="302" height="132" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E0F3F9" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E0F3F9" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">따릉이 5분 재고</text>
+<text x="13" y="44" class="table-id" text-anchor="start">bike_stock_live</text>
+
+<g data-column="stationId"><title>bikeList의 대여소 ID</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#EAF2FF" stroke="none"/>
+<text x="13" y="76" class="field key" text-anchor="start">stationId</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="parkingBikeTotCnt"><title>bikeList의 대여 가능 자전거 대수</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">parkingBikeTotCnt</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="collected_at_kst"><title>수집기가 기록한 조회 시각. bikeList 응답과 저장 CSV를 구분</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">collected_at_kst</text>
+<text x="290" y="118" class="type" text-anchor="end">timestamp</text></g>
+<rect x="0" y="0" width="302" height="132" rx="10" fill="none" stroke="#9ECDD9"/>
+<path d="M13 1H289" stroke="#176984" stroke-width="2" opacity=".48"/>
+</g><g data-table="latest_station_rebalance" transform="translate(885 71)"><title>최신 성공 회차 × 대여소. 지도 갱신 Lambda가 5분 재고에 배치 부족 기준을 결합해 지도용 JSON을 게시한다. 새 회차 검증 실패 시 직전 결과와 시각을 제공한다.</title>
+<rect x="0" y="0" width="302" height="300" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E2EDFD" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E2EDFD" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">최신 재고·재배치 JSON</text>
+<text x="13" y="44" class="table-id" text-anchor="start">latest_station_rebalance</text>
+<text x="291" y="23" class="badge" text-anchor="end">1번</text>
+<g data-column="station_id"><title>station_id</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">station_id</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="station_name"><title>station_name</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">station_name</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="latitude"><title>latitude</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">latitude</text>
+<text x="290" y="118" class="type" text-anchor="end">double</text></g><g data-column="longitude"><title>longitude</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">longitude</text>
+<text x="290" y="139" class="type" text-anchor="end">double</text></g><g data-column="available_bikes"><title>available_bikes</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">available_bikes</text>
+<text x="290" y="160" class="type" text-anchor="end">integer</text></g><g data-column="collected_at_kst"><title>collected_at_kst</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">collected_at_kst</text>
+<text x="290" y="181" class="type" text-anchor="end">timestamp</text></g><g data-column="baseline_version"><title>baseline_version</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">baseline_version</text>
+<text x="290" y="202" class="type" text-anchor="end">varchar</text></g><g data-column="recurring_shortage_rate"><title>recurring_shortage_rate</title>
+<rect x="1" y="209" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="223" class="field" text-anchor="start">recurring_shortage_rate</text>
+<text x="290" y="223" class="type" text-anchor="end">double</text></g><g data-column="surrounding_shortage_rate"><title>surrounding_shortage_rate</title>
+<rect x="1" y="230" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="244" class="field" text-anchor="start">surrounding_shortage_rate</text>
+<text x="290" y="244" class="type" text-anchor="end">double</text></g><g data-column="priority_rank"><title>priority_rank</title>
+<rect x="1" y="251" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="265" class="field" text-anchor="start">priority_rank</text>
+<text x="290" y="265" class="type" text-anchor="end">integer</text></g><g data-column="priority_reason"><title>priority_reason</title>
+<rect x="1" y="272" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="286" class="field" text-anchor="start">priority_reason</text>
+<text x="290" y="286" class="type" text-anchor="end">varchar</text></g>
+<rect x="0" y="0" width="302" height="300" rx="10" fill="none" stroke="#A9C2EA"/>
+<path d="M13 1H289" stroke="#23578B" stroke-width="2" opacity=".48"/>
+</g><g data-table="city_observations" transform="translate(445 658)"><title>장소별 5분 수집. 컬럼명은 프로젝트 수집 로그 표본 기준이다. 교통·인구 원본은 선택 분석에서 사용할 때 별도 집계한다.</title>
+<rect x="0" y="0" width="302" height="216" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E0F3F9" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E0F3F9" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">실시간 도시데이터</text>
+<text x="13" y="44" class="table-id" text-anchor="start">city_observations</text>
+
+<g data-column="place"><title>place</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">place</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="at"><title>at</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">at</text>
+<text x="290" y="97" class="type" text-anchor="end">timestamp</text></g><g data-column="transit"><title>transit</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">transit</text>
+<text x="290" y="118" class="type" text-anchor="end">json</text></g><g data-column="bikes"><title>bikes</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">bikes</text>
+<text x="290" y="139" class="type" text-anchor="end">json</text></g><g data-column="population"><title>population</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">population</text>
+<text x="290" y="160" class="type" text-anchor="end">json</text></g><g data-column="populationAt"><title>populationAt</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">populationAt</text>
+<text x="290" y="181" class="type" text-anchor="end">timestamp</text></g><g data-column="weather"><title>weather</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">weather</text>
+<text x="290" y="202" class="type" text-anchor="end">json</text></g>
+<rect x="0" y="0" width="302" height="216" rx="10" fill="none" stroke="#9ECDD9"/>
+<path d="M13 1H289" stroke="#176984" stroke-width="2" opacity=".48"/>
+</g><g data-table="weather_grid" transform="translate(445 894)"><title>격자별 정시 실황. KMA 응답 항목 기준이다. 현재 7번 과거 강수 비교는 서울 ASOS를 사용한다.</title>
+<rect x="0" y="0" width="302" height="195" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E0F3F9" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E0F3F9" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">기상청 초단기실황</text>
+<text x="13" y="44" class="table-id" text-anchor="start">weather_grid</text>
+
+<g data-column="baseDate"><title>baseDate</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">baseDate</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="baseTime"><title>baseTime</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">baseTime</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="category"><title>category</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">category</text>
+<text x="290" y="118" class="type" text-anchor="end">varchar</text></g><g data-column="nx"><title>nx</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">nx</text>
+<text x="290" y="139" class="type" text-anchor="end">integer</text></g><g data-column="ny"><title>ny</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">ny</text>
+<text x="290" y="160" class="type" text-anchor="end">integer</text></g><g data-column="obsrValue"><title>obsrValue</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">obsrValue</text>
+<text x="290" y="181" class="type" text-anchor="end">varchar</text></g>
+<rect x="0" y="0" width="302" height="195" rx="10" fill="none" stroke="#9ECDD9"/>
+<path d="M13 1H289" stroke="#176984" stroke-width="2" opacity=".48"/>
+</g>
+</g></g>
+<g data-panel="batch" transform="translate(0 1378)">
+<rect x="16" y="0" width="2554" height="4125" rx="15" fill="#F7FAFD" stroke="#D1DFEA"/>
+<text x="35" y="32" class="section" text-anchor="start">과거 배치 분석과 게시</text>
+<text x="35" y="55" class="subtitle" text-anchor="start">S3 raw/batch → Glue ETL → 분석용 Parquet와 지도용 JSON으로 게시</text>
+<text x="40" y="86" class="lane" text-anchor="start">대여소 기준</text><path d="M40 95H342" stroke="#A9BCCE" stroke-width="1.7"/><text x="480" y="86" class="lane" text-anchor="start">S3 원본 · raw/batch</text><path d="M480 95H782" stroke="#A9BCCE" stroke-width="1.7"/><text x="920" y="86" class="lane" text-anchor="start">Glue ETL 중간 결과</text><path d="M920 95H1666" stroke="#A9BCCE" stroke-width="1.7"/><text x="1804" y="86" class="lane" text-anchor="start">S3 분석용 Parquet</text><path d="M1804 95H2106" stroke="#A9BCCE" stroke-width="1.7"/><text x="2244" y="86" class="lane" text-anchor="start">S3 지도용 JSON</text><path d="M2244 95H2546" stroke="#A9BCCE" stroke-width="1.7"/>
+<g transform="translate(35 104)">
+<path class="flow" data-flow="station_context_ids" d="M307,17 L336,17 L336,819 L764,819 L764,2365.333333333333 L885,2365.333333333333" marker-end="url(#arrow)"><title>대여소 ID 및 좌표와 좌표 기준 시점을 사용.</title></path><path class="flow" data-flow="station_context_dong" d="M747,2659.9999999999995 L764,2659.9999999999995 L764,2378.6666666666665 L885,2378.6666666666665" marker-end="url(#arrow)"><title>STA_LONG·STA_LAT 점을 선택한 버전의 경계 도형에 공간 매칭. 미매핑 보존.</title></path><path class="flow" data-flow="station_context_metro" d="M747,2391.9999999999995 L885,2391.9999999999995" marker-end="url(#arrow)"><title>LOT·LAT을 대여소 좌표와 비교해 최근접 역 직선거리 계산.</title></path><path class="flow" data-flow="station_context_bus" d="M747,2524.9999999999995 L776,2524.9999999999995 L776,2405.333333333333 L885,2405.333333333333" marker-end="url(#arrow)"><title>X좌표·Y좌표의 좌표계를 확인하고 대여소 좌표와 비교해 최근접 정류소 직선거리 계산.</title></path><path class="flow" data-flow="enriched_trip_source" d="M747,268 L1288,268 L1288,1567.3333333333333 L1329,1567.3333333333333" marker-end="url(#arrow)"><title>출발·도착 ID 및 각 시각을 유지하고 이용시간과 거리를 수치로 변환.</title></path><path class="flow" data-flow="enriched_trip_dongs" d="M1187,2365.333333333333 L1276,2365.333333333333 L1276,1587.3333333333333 L1329,1587.3333333333333" marker-end="url(#arrow)"><title>출발 ID와 도착 ID로 각각 공간 정보 조회.</title></path><path class="flow" data-flow="enriched_trip_categories" d="M747,145 L788,145 L788,279 L1264,279 L1264,1607.3333333333333 L1329,1607.3333333333333" marker-end="url(#arrow)"><title>출발 ID와 도착 ID로 유형표를 각각 조회하고 미분류를 보존.</title></path><path class="flow" data-flow="station_hourly_scope" d="M307,27 L372,27 L372,243 L776,243 L776,498.3333333333333 L885,498.3333333333333" marker-end="url(#arrow)"><title>대여소 기준정보와 확인된 운영 기간을 이용해 기대 관측 범위를 판단.</title></path><path class="flow" data-flow="station_hourly_trip" d="M747,308 L764,308 L764,511.66666666666663 L885,511.66666666666663" marker-end="url(#arrow)"><title>RENT_DT와 RENT_STATION_ID로 출발 건수, RTN_DT와 RETURN_STATION_ID로 도착 건수를 각각 집계. 이미 집계된 두 결과를 대여소·시간으로 결합.</title></path><path class="flow" data-flow="station_hourly_stock" d="M747,525 L885,525" marker-end="url(#arrow)"><title>stationId·stationDt 기준 정시 관측을 연결. 중복 관측 및 누락을 확인.</title></path><path class="flow" data-flow="station_hourly_weather" d="M747,700 L764,700 L764,538.3333333333333 L885,538.3333333333333" marker-end="url(#arrow)"><title>stnId 108의 tm을 stationDt와 같은 KST 정시로 맞춰 강수량을 연결. rn 공란의 분류 기준은 확인 후 적용.</title></path><path class="flow" data-flow="station_distances" d="M307,37 L360,37 L360,101 L885,101" marker-end="url(#arrow)"><title>표준화한 대여소 좌표로 서로 다른 대여소 쌍의 직선거리 계산.</title></path><path class="flow" data-flow="station_radius_members" d="M1187,101 L1312,101 L1312,1245.3333333333333 L1329,1245.3333333333333" marker-end="url(#arrow)"><title>거리 m로 반경 내 대여소를 정하고 중심을 포함. MapLibre 클러스터는 지도 표시용.</title></path><path class="flow" data-flow="station_area_stock" d="M1187,498.3333333333333 L1276,498.3333333333333 L1276,1285.3333333333333 L1329,1285.3333333333333" marker-end="url(#arrow)"><title>같은 정시의 중심·주변 재고를 비교하고, 선택한 대안 대여소도 같은 정시로 연결.</title></path><path class="flow" data-flow="dong_hourly_activity" d="M1187,505 L1252,505 L1252,2663.9999999999995 L1329,2663.9999999999995" marker-end="url(#arrow)"><title>대여·반납은 각 행위의 시간과 장소를 기준으로 집계. 재고 분자와 분모를 따로 합산.</title></path><path class="flow" data-flow="dong_hourly_station_map" d="M1187,2385.333333333333 L1216,2385.333333333333 L1216,2671.9999999999995 L1329,2671.9999999999995" marker-end="url(#arrow)"><title>대여소 ID로 연결한 행정동 코드에 활동 배정.</title></path><path class="flow" data-flow="dong_hourly_geometry" d="M747,2679.9999999999995 L1329,2679.9999999999995" marker-end="url(#arrow)"><title>선택한 경계 버전에서 행정동 면적을 km²로 계산.</title></path><path class="flow" data-flow="dong_hourly_workers" d="M747,2853.9999999999995 L1216,2853.9999999999995 L1216,2687.9999999999995 L1329,2687.9999999999995" marker-end="url(#arrow)"><title>변환·검증한 행정동 코드와 STDR_YYQU_CD 분기로 연결. 직장인구 밀도는 면적을 분모로 계산.</title></path><path class="flow" data-flow="dong_hourly_residents" d="M747,3007.9999999999995 L1228,3007.9999999999995 L1228,2695.9999999999995 L1329,2695.9999999999995" marker-end="url(#arrow)"><title>변환·검증한 행정동 코드와 STDR_YYQU_CD 분기로 연결.</title></path><path class="flow" data-flow="dong_hourly_living" d="M747,3161.9999999999995 L1240,3161.9999999999995 L1240,2703.9999999999995 L1329,2703.9999999999995" marker-end="url(#arrow)"><title>변환·검증한 행정동 코드와 STDR_DE_ID·TMZON_PD_SE로 같은 KST 날짜·시간을 연결. 내국인 추정 인구.</title></path><path class="flow" data-flow="event_window" d="M747,3354.9999999999995 L764,3354.9999999999995 L764,3172.9999999999995 L1329,3172.9999999999995" marker-end="url(#arrow)"><title>행사 좌표와 유효한 일정으로 대상 반경 및 비교 구간을 정함.</title></path><path class="flow" data-flow="event_station_distance" d="M307,47 L324,47 L324,3301.9999999999995 L1216,3301.9999999999995 L1216,3192.9999999999995 L1329,3192.9999999999995" marker-end="url(#arrow)"><title>행사 LAT·LOT과 대여소 STA_LAT·STA_LONG로 직선거리를 계산해 기본 500m 이내 선정.</title></path><path class="flow" data-flow="event_station_activity" d="M1187,511.66666666666663 L1204,511.66666666666663 L1204,3212.9999999999995 L1329,3212.9999999999995" marker-end="url(#arrow)"><title>대상 대여소 ID와 시간 구간을 연결해 대여·반납을 비교.</title></path><path class="flow" data-flow="dong_usage_monthly_input_1" d="M1631,2663.9999999999995 L1648,2663.9999999999995 L1648,2166.333333333333 L1769,2166.333333333333" marker-end="url(#arrow)"><title>출발지 대여와 도착지 반납을 각각 월 단위로 합산.</title></path><path class="flow" data-flow="station_category_od_daily_input_1" d="M1631,1567.3333333333333 L1769,1567.3333333333333" marker-end="url(#arrow)"><title>출발·도착 유형과 대여 날짜를 기준으로 이용 건수 집계.</title></path><path class="flow" data-flow="trip_measure_daily_frequency_input_1" d="M1631,1587.3333333333333 L1660,1587.3333333333333 L1660,1742.3333333333333 L1769,1742.3333333333333" marker-end="url(#arrow)"><title>이용시간과 거리의 원값·유효 상태별 빈도 계산.</title></path><path class="flow" data-flow="station_transit_daily_input_1" d="M1187,2405.333333333333 L1769,2405.333333333333" marker-end="url(#arrow)"><title>대여소별 최근접 지하철역 및 버스 정류소 거리.</title></path><path class="flow" data-flow="station_transit_daily_input_2" d="M1187,518.3333333333333 L1240,518.3333333333333 L1240,2416.333333333333 L1672,2416.333333333333 L1672,2445.333333333333 L1769,2445.333333333333" marker-end="url(#arrow)"><title>선택 기간의 일별 대여량 제공.</title></path><path class="flow" data-flow="station_shortage_baseline_input_1" d="M1187,525 L1769,525" marker-end="url(#arrow)"><title>같은 요일·시간대의 0대·유효 관측을 집계.</title></path><path class="flow" data-flow="station_shortage_baseline_input_2" d="M1631,1245.3333333333333 L1648,1245.3333333333333 L1648,565 L1769,565" marker-end="url(#arrow)"><title>선택한 반경 안의 동시 0대와 전체 유효 관측을 집계.</title></path><path class="flow" data-flow="station_review_metrics_input_1" d="M1187,531.6666666666666 L1300,531.6666666666666 L1300,805 L1769,805" marker-end="url(#arrow)"><title>재고 보유 시간 이용, 일평균 이용, 출퇴근 이용 및 관측률 집계.</title></path><path class="flow" data-flow="station_review_metrics_input_2" d="M1631,1258.6666666666665 L1660,1258.6666666666665 L1660,845 L1769,845" marker-end="url(#arrow)"><title>가장 가까운 대안 거리와 동일 시간대 부족률 집계.</title></path><path class="flow" data-flow="shortage_baseline_lookup_input_1" d="M2071,544 L2209,544" marker-end="url(#arrow)"><title>같은 기준 버전을 지도 갱신용 JSON으로 게시.</title></path><path class="flow" data-flow="neighbor_stockout_input_1" d="M1631,1272 L2209,1272" marker-end="url(#arrow)"><title>반경별 동시 0대 분자 및 모든 대여소가 관측된 분모 게시.</title></path><path class="flow" data-flow="stock_abundance_input_1" d="M1631,1285.3333333333333 L1672,1285.3333333333333 L1672,2122.333333333333 L2209,2122.333333333333" marker-end="url(#arrow)"><title>중심 대여소 반경 기준의 총재고와 총거치대 집계.</title></path><path class="flow" data-flow="stock_abundance_input_2" d="M1631,2683.9999999999995 L1660,2683.9999999999995 L1660,2369.333333333333 L2088,2369.333333333333 L2088,2162.333333333333 L2209,2162.333333333333" marker-end="url(#arrow)"><title>행정동 기준을 선택하면 동별 집계를 사용.</title></path><path class="flow" data-flow="weather_stockout_input_1" d="M1187,538.3333333333333 L1228,538.3333333333333 L1228,2380.333333333333 L2209,2380.333333333333" marker-end="url(#arrow)"><title>같은 정시 ASOS 강수와 재고의 0대·유효 관측을 게시.</title></path><path class="flow" data-flow="dong_context_metrics_input_1" d="M1631,2703.9999999999995 L1648,2703.9999999999995 L1648,3490.9999999999995 L2209,3490.9999999999995" marker-end="url(#arrow)"><title>행정동별 재고, 이용, 인구, 면적 결과 게시.</title></path><path class="flow" data-flow="event_usage_comparison_input_1" d="M1631,3191.9999999999995 L2209,3191.9999999999995" marker-end="url(#arrow)"><title>반경 500m에서 행사일과 비교일의 시간대별 이용량 게시.</title></path><path class="flow" data-flow="event_usage_comparison_input_2" d="M747,3394.9999999999995 L2088,3394.9999999999995 L2088,3231.9999999999995 L2209,3231.9999999999995" marker-end="url(#arrow)"><title>행사 기준 좌표를 사용.</title></path><path class="flow" data-flow="station_review_candidates_input_1" d="M2071,824 L2209,824" marker-end="url(#arrow)"><title>검토기간별 지표의 동일 게시 버전을 지도 API에 제공.</title></path><path class="flow" data-flow="dong_od_flows_input_1" d="M1631,1607.3333333333333 L1648,1607.3333333333333 L1648,1903.3333333333333 L2209,1903.3333333333333" marker-end="url(#arrow)"><title>출발·도착 동과 각 시각 기준으로 이동을 집계하며 미매핑 구분을 유지.</title></path><path class="flow" data-flow="station_points_input_1" d="M307,57 L2209,57" marker-end="url(#arrow)"><title>대여소 ID와 경위도를 공통 지도 조회 기준으로 게시.</title></path><path class="flow" data-flow="dong_shapes_input_1" d="M747,2699.9999999999995 L776,2699.9999999999995 L776,3833.9999999999995 L2209,3833.9999999999995" marker-end="url(#arrow)"><title>경계 GeoJSON의 코드·버전을 맞추고 대표점을 계산.</title></path><g data-ref="trip_origin"><title>RENT_ID ↔ RENT_STATION_ID</title><path class="ref" d="M307,101.5 L348,101.5 L348,373.5 L445,373.5"/><path class="ref" d="M434,373.5L445,368.5 M434,373.5L445,378.5"/><text x="430" y="366.5" class="cardinality" text-anchor="end">1 : N</text></g><g data-ref="trip_destination"><title>RENT_ID ↔ RETURN_STATION_ID</title><path class="ref" d="M307,101.5 L348,101.5 L348,415.5 L445,415.5"/><path class="ref" d="M434,415.5L445,410.5 M434,415.5L445,420.5"/><text x="430" y="408.5" class="cardinality" text-anchor="end">0..1 : N</text></g><g data-ref="hourly_stock_station"><title>RENT_ID ↔ stationId</title><path class="ref" d="M307,101.5 L348,101.5 L348,569.5 L445,569.5"/><path class="ref" d="M434,569.5L445,564.5 M434,569.5L445,574.5"/><text x="430" y="562.5" class="cardinality" text-anchor="end">1 : N</text></g><g data-ref="planned_station_category"><title>RENT_ID ↔ station_id</title><path class="ref" d="M307,101.5 L348,101.5 L348,189.5 L445,189.5"/><path class="ref" d="M434,189.5L445,184.5 M434,189.5L445,194.5"/><text x="430" y="182.5" class="cardinality" text-anchor="end">1 : N</text></g>
+<g data-table="bike_station_master" transform="translate(5 8)"><title>따릉이 대여소 기준정보 · tbCycleStationInfo · 한 행은 대여소 조회 레코드. 출처 서울 열린데이터광장 OA-13252. 2026-11-19 조회분 3,250행.</title>
+<rect x="0" y="0" width="302" height="342" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E7EEF4" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E7EEF4" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">대여소 기준정보</text>
+<text x="13" y="44" class="table-id" text-anchor="start">bike_station_master</text>
+
+<g data-column="STA_LOC"><title>STA_LOC</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">STA_LOC</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="RENT_ID"><title>대여소 ID</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#EAF2FF" stroke="none"/>
+<text x="13" y="97" class="field key" text-anchor="start">RENT_ID</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="RENT_NO"><title>대여소 번호</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">RENT_NO</text>
+<text x="290" y="118" class="type" text-anchor="end">varchar</text></g><g data-column="RENT_NM"><title>대여소명</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">RENT_NM</text>
+<text x="290" y="139" class="type" text-anchor="end">varchar</text></g><g data-column="RENT_ID_NM"><title>RENT_ID_NM</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">RENT_ID_NM</text>
+<text x="290" y="160" class="type" text-anchor="end">varchar</text></g><g data-column="HOLD_NUM"><title>거치대 수</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">HOLD_NUM</text>
+<text x="290" y="181" class="type" text-anchor="end">varchar</text></g><g data-column="STA_ADD1"><title>STA_ADD1</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">STA_ADD1</text>
+<text x="290" y="202" class="type" text-anchor="end">varchar</text></g><g data-column="STA_ADD2"><title>STA_ADD2</title>
+<rect x="1" y="209" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="223" class="field" text-anchor="start">STA_ADD2</text>
+<text x="290" y="223" class="type" text-anchor="end">varchar</text></g><g data-column="STA_LAT"><title>위도</title>
+<rect x="1" y="230" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="244" class="field" text-anchor="start">STA_LAT</text>
+<text x="290" y="244" class="type" text-anchor="end">varchar</text></g><g data-column="STA_LONG"><title>경도</title>
+<rect x="1" y="251" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="265" class="field" text-anchor="start">STA_LONG</text>
+<text x="290" y="265" class="type" text-anchor="end">varchar</text></g><g data-column="START_INDEX"><title>START_INDEX</title>
+<rect x="1" y="272" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="286" class="field" text-anchor="start">START_INDEX</text>
+<text x="290" y="286" class="type" text-anchor="end">bigint</text></g><g data-column="END_INDEX"><title>END_INDEX</title>
+<rect x="1" y="293" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="307" class="field" text-anchor="start">END_INDEX</text>
+<text x="290" y="307" class="type" text-anchor="end">bigint</text></g><g data-column="RNUM"><title>RNUM</title>
+<rect x="1" y="314" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="328" class="field" text-anchor="start">RNUM</text>
+<text x="290" y="328" class="type" text-anchor="end">varchar</text></g>
+<rect x="0" y="0" width="302" height="342" rx="10" fill="none" stroke="#B5C7D7"/>
+<path d="M13 1H289" stroke="#34556D" stroke-width="2" opacity=".48"/>
+</g><g data-table="bike_trip_history" transform="translate(445 259)"><title>따릉이 건별 대여·반납 · tbCycleRentData · 한 행은 이용 1건. 서울 열린데이터광장 OA-15182. 2026-11-17의 78,817건 중 출발 ID는 전수 매칭했고 도착 ID는 78,345건이 매칭됐다. 미매칭 472건 중 467건은 공란이다. BIKE_ID는 여러 이용 건에서 반복된다.</title>
+<rect x="0" y="0" width="302" height="216" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E7EEF4" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E7EEF4" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">건별 대여·반납</text>
+<text x="13" y="44" class="table-id" text-anchor="start">bike_trip_history</text>
+
+<g data-column="BIKE_ID"><title>자전거 ID</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">BIKE_ID</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="RENT_DT"><title>대여 일시</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">RENT_DT</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="RENT_STATION_ID"><title>출발 대여소 ID</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#EAF2FF" stroke="none"/>
+<text x="13" y="118" class="field key" text-anchor="start">RENT_STATION_ID</text>
+<text x="290" y="118" class="type" text-anchor="end">varchar</text></g><g data-column="RTN_DT"><title>반납 일시</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">RTN_DT</text>
+<text x="290" y="139" class="type" text-anchor="end">varchar</text></g><g data-column="RETURN_STATION_ID"><title>도착 대여소 ID</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#EAF2FF" stroke="none"/>
+<text x="13" y="160" class="field key" text-anchor="start">RETURN_STATION_ID</text>
+<text x="290" y="160" class="type" text-anchor="end">varchar</text></g><g data-column="USE_MIN"><title>이용 시간</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">USE_MIN</text>
+<text x="290" y="181" class="type" text-anchor="end">varchar</text></g><g data-column="USE_DST"><title>이동 거리</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">USE_DST</text>
+<text x="290" y="202" class="type" text-anchor="end">varchar</text></g>
+<rect x="0" y="0" width="302" height="216" rx="10" fill="none" stroke="#B5C7D7"/>
+<path d="M13 1H289" stroke="#34556D" stroke-width="2" opacity=".48"/>
+</g><g data-table="bike_stock_hourly" transform="translate(445 497)"><title>따릉이 정시 재고 · bikeListHist · 한 행은 대여소 한 곳의 정시 관측. 출처 서울 열린데이터광장 OA-20447. 2023-07-23~2026-11-18에 값이 있는 보관 구간.</title>
+<rect x="0" y="0" width="302" height="153" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E7EEF4" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E7EEF4" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">정시 재고</text>
+<text x="13" y="44" class="table-id" text-anchor="start">bike_stock_hourly</text>
+
+<g data-column="stationId"><title>대여소 ID</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#EAF2FF" stroke="none"/>
+<text x="13" y="76" class="field key" text-anchor="start">stationId</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="stationDt"><title>원천의 정시 관측 시각</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">stationDt</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="parkingBikeTotCnt"><title>대여 가능 자전거 대수</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">parkingBikeTotCnt</text>
+<text x="290" y="118" class="type" text-anchor="end">varchar</text></g><g data-column="rackTotCnt"><title>거치대 수</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">rackTotCnt</text>
+<text x="290" y="139" class="type" text-anchor="end">varchar</text></g>
+<rect x="0" y="0" width="302" height="153" rx="10" fill="none" stroke="#B5C7D7"/>
+<path d="M13 1H289" stroke="#34556D" stroke-width="2" opacity=".48"/>
+</g><g data-table="bike_station_category" transform="translate(445 117)"><title>5번 질문에 필요한 신규 작성 예정 표. 한 행은 대여소 한 곳의 유형 분류.</title>
+<rect x="0" y="0" width="302" height="111" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E7EEF4" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E7EEF4" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">대여소 유형표</text>
+<text x="13" y="44" class="table-id" text-anchor="start">bike_station_category</text>
+
+<g data-column="station_id"><title>대여소 ID</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#EAF2FF" stroke="none"/>
+<text x="13" y="76" class="field key" text-anchor="start">station_id</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="station_category"><title>대여소 유형</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">station_category</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g>
+<rect x="0" y="0" width="302" height="111" rx="10" fill="none" stroke="#B5C7D7"/>
+<path d="M13 1H289" stroke="#34556D" stroke-width="2" opacity=".48"/>
+</g><g data-table="metro_station_master" transform="translate(445 2363.9999999999995)"><title>지하철 역사마스터 · subwayStationMaster 공개 API 샘플 · 서울 열린데이터광장 OA-21232. 프로젝트의 metro-master.json은 LOT·LAT을 추출한 768개 좌표 쌍.</title>
+<rect x="0" y="0" width="302" height="111" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E7EEF4" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E7EEF4" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">지하철 역사마스터</text>
+<text x="13" y="44" class="table-id" text-anchor="start">metro_station_master</text>
+
+<g data-column="LAT"><title>위도</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">LAT</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="LOT"><title>경도</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">LOT</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g>
+<rect x="0" y="0" width="302" height="111" rx="10" fill="none" stroke="#B5C7D7"/>
+<path d="M13 1H289" stroke="#34556D" stroke-width="2" opacity=".48"/>
+</g><g data-table="bus_stop_locations" transform="translate(445 2496.9999999999995)"><title>서울시 버스정류소 위치정보 · 한 행은 정류소 1곳. 서울 열린데이터광장 OA-15067의 2026-09-02 공개 XLSX 헤더로 확인.</title>
+<rect x="0" y="0" width="302" height="132" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E7EEF4" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E7EEF4" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">버스 정류소 위치</text>
+<text x="13" y="44" class="table-id" text-anchor="start">bus_stop_locations</text>
+
+<g data-column="NODE_ID"><title>표준 정류소 ID</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">NODE_ID</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="X좌표"><title>X좌표</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">X좌표</text>
+<text x="290" y="97" class="type" text-anchor="end">double</text></g><g data-column="Y좌표"><title>Y좌표</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">Y좌표</text>
+<text x="290" y="118" class="type" text-anchor="end">double</text></g>
+<rect x="0" y="0" width="302" height="132" rx="10" fill="none" stroke="#B5C7D7"/>
+<path d="M13 1H289" stroke="#34556D" stroke-width="2" opacity=".48"/>
+</g><g data-table="asos_weather_hourly" transform="translate(445 672)"><title>서울 ASOS 과거 기상 관측 · 한 행은 관측소의 시간별 관측. 7번 질문에는 서울 관측소 108의 값을 사용한다.</title>
+<rect x="0" y="0" width="302" height="132" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E7EEF4" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E7EEF4" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">서울 ASOS</text>
+<text x="13" y="44" class="table-id" text-anchor="start">asos_weather_hourly</text>
+
+<g data-column="tm"><title>관측 일시</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">tm</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="stnId"><title>관측소 번호</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">stnId</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="rn"><title>강수량</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">rn</text>
+<text x="290" y="118" class="type" text-anchor="end">varchar</text></g>
+<rect x="0" y="0" width="302" height="132" rx="10" fill="none" stroke="#B5C7D7"/>
+<path d="M13 1H289" stroke="#34556D" stroke-width="2" opacity=".48"/>
+</g><g data-table="dong_resident_population" transform="translate(445 2979.9999999999995)"><title>행정동별 상주인구 · VwsmAdstrdRepopW · 한 행은 분기·행정동별 인구 집계. 출처 서울 열린데이터광장 OA-22183. 2021년 1분기~2026년 2분기.</title>
+<rect x="0" y="0" width="302" height="132" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E7EEF4" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E7EEF4" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">상주인구</text>
+<text x="13" y="44" class="table-id" text-anchor="start">dong_resident_population</text>
+
+<g data-column="ADSTRD_CD"><title>행정동 코드</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">ADSTRD_CD</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="STDR_YYQU_CD"><title>기준 분기 코드</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">STDR_YYQU_CD</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="TOT_REPOP_CO"><title>총 상주인구</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">TOT_REPOP_CO</text>
+<text x="290" y="118" class="type" text-anchor="end">double</text></g>
+<rect x="0" y="0" width="302" height="132" rx="10" fill="none" stroke="#B5C7D7"/>
+<path d="M13 1H289" stroke="#34556D" stroke-width="2" opacity=".48"/>
+</g><g data-table="dong_work_population" transform="translate(445 2825.9999999999995)"><title>행정동별 직장인구 · VwsmAdstrdWrcPopltnW · 한 행은 분기·행정동별 직장인구 집계. 출처 서울 열린데이터광장 OA-22184. 2021년 1분기~2026년 2분기.</title>
+<rect x="0" y="0" width="302" height="132" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E7EEF4" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E7EEF4" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">직장인구</text>
+<text x="13" y="44" class="table-id" text-anchor="start">dong_work_population</text>
+
+<g data-column="ADSTRD_CD"><title>행정동 코드</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">ADSTRD_CD</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="STDR_YYQU_CD"><title>기준 분기 코드</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">STDR_YYQU_CD</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="TOT_WRC_POPLTN_CO"><title>총 직장인구</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">TOT_WRC_POPLTN_CO</text>
+<text x="290" y="118" class="type" text-anchor="end">double</text></g>
+<rect x="0" y="0" width="302" height="132" rx="10" fill="none" stroke="#B5C7D7"/>
+<path d="M13 1H289" stroke="#34556D" stroke-width="2" opacity=".48"/>
+</g><g data-table="dong_living_population" transform="translate(445 3133.9999999999995)"><title>서울 생활인구 내국인 · SPOP_LOCAL_RESD_DONG · 한 행은 일자·시간대·행정동별 추정 인구. 출처 서울 열린데이터광장 OA-14991. 연속 확보 구간 2026-06-01~07-31.</title>
+<rect x="0" y="0" width="302" height="153" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E7EEF4" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E7EEF4" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">생활인구</text>
+<text x="13" y="44" class="table-id" text-anchor="start">dong_living_population</text>
+
+<g data-column="ADSTRD_CODE_SE"><title>행정동 코드</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">ADSTRD_CODE_SE</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="STDR_DE_ID"><title>기준일</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">STDR_DE_ID</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="TMZON_PD_SE"><title>시간대</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">TMZON_PD_SE</text>
+<text x="290" y="118" class="type" text-anchor="end">varchar</text></g><g data-column="TOT_LVPOP_CO"><title>총 생활인구</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">TOT_LVPOP_CO</text>
+<text x="290" y="139" class="type" text-anchor="end">varchar</text></g>
+<rect x="0" y="0" width="302" height="153" rx="10" fill="none" stroke="#B5C7D7"/>
+<path d="M13 1H289" stroke="#34556D" stroke-width="2" opacity=".48"/>
+</g><g data-table="dong_boundaries" transform="translate(445 2650.9999999999995)"><title>3·4·9·10·13번 질문에 필요한 경계 컬럼명으로 표시했다. 프로젝트가 보관한 seoul-dongs.geojson은 2026년 10월 버전의 가공본이다.</title>
+<rect x="0" y="0" width="302" height="153" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E7EEF4" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E7EEF4" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">행정동 경계</text>
+<text x="13" y="44" class="table-id" text-anchor="start">dong_boundaries</text>
+
+<g data-column="ADM_CD"><title>행정동 코드. 현재 보관 GeoJSON 경로는 properties.id이며 코드 체계 확인 필요</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">ADM_CD</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="ADM_NM"><title>행정동명. 현재 보관 GeoJSON 경로는 properties.name</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">ADM_NM</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="BASE_DATE"><title>경계 기준일. 현재 보관 GeoJSON에는 이 필드가 없어 사용할 경계 원본에서 확인 필요</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">BASE_DATE</text>
+<text x="290" y="118" class="type" text-anchor="end">date</text></g><g data-column="geometry"><title>행정동 경계 도형</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">geometry</text>
+<text x="290" y="139" class="type" text-anchor="end">json</text></g>
+<rect x="0" y="0" width="302" height="153" rx="10" fill="none" stroke="#B5C7D7"/>
+<path d="M13 1H289" stroke="#34556D" stroke-width="2" opacity=".48"/>
+</g><g data-table="seoul_culture_events" transform="translate(445 3345.9999999999995)"><title>서울시 문화행사 일정 · culturalEventInfo · 한 행은 공개 행사 목록의 레코드 1건. 출처 서울 열린데이터광장 OA-23041.</title>
+<rect x="0" y="0" width="302" height="195" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E7EEF4" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E7EEF4" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">문화행사 일정</text>
+<text x="13" y="44" class="table-id" text-anchor="start">seoul_culture_events</text>
+
+<g data-column="TITLE"><title>행사명</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">TITLE</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="STRTDATE"><title>시작일</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">STRTDATE</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="END_DATE"><title>종료일</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">END_DATE</text>
+<text x="290" y="118" class="type" text-anchor="end">varchar</text></g><g data-column="LAT"><title>위도</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">LAT</text>
+<text x="290" y="139" class="type" text-anchor="end">varchar</text></g><g data-column="LOT"><title>경도</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">LOT</text>
+<text x="290" y="160" class="type" text-anchor="end">varchar</text></g><g data-column="PRO_TIME"><title>프로그램 시간</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">PRO_TIME</text>
+<text x="290" y="181" class="type" text-anchor="end">varchar</text></g>
+<rect x="0" y="0" width="302" height="195" rx="10" fill="none" stroke="#B5C7D7"/>
+<path d="M13 1H289" stroke="#34556D" stroke-width="2" opacity=".48"/>
+</g><g data-table="analysis_station_context" transform="translate(885 2356.333333333333)"><title>Glue 내부 중간 계산 결과. 3·4·8·9·10·11·13번. 한 행은 선택한 대여소 기준정보·경계 버전에서 대여소 한 곳의 공간 정보. 같은 좌표계에서 좌표가 속한 행정동을 찾고 지하철역·버스 정류소까지의 최근접 직선거리를 각각 계산한다. 과거 위치 이력이 없으면 사용한 기준정보 시점을 기록한다.</title>
+<rect x="0" y="0" width="302" height="174" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#FFF0CE" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#FFF0CE" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">대여소 공간 정보</text>
+<text x="13" y="44" class="table-id" text-anchor="start">analysis_station_context</text>
+
+<g data-column="station_id"><title>station_id</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">station_id</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="dong_code"><title>dong_code</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">dong_code</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="boundary_version"><title>boundary_version</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">boundary_version</text>
+<text x="290" y="118" class="type" text-anchor="end">varchar</text></g><g data-column="nearest_metro_distance_m"><title>nearest_metro_distance_m</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">nearest_metro_distance_m</text>
+<text x="290" y="139" class="type" text-anchor="end">double</text></g><g data-column="nearest_bus_distance_m"><title>nearest_bus_distance_m</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">nearest_bus_distance_m</text>
+<text x="290" y="160" class="type" text-anchor="end">double</text></g>
+<rect x="0" y="0" width="302" height="174" rx="10" fill="none" stroke="#E5CA88"/>
+<path d="M13 1H289" stroke="#835810" stroke-width="2" opacity=".48"/>
+</g><g data-table="analysis_trip_enriched" transform="translate(1329 1558.3333333333333)"><title>Glue 내부 중간 계산 결과. 5·6·13번. 한 행은 이용 1건. 출발과 도착을 각각 매핑하고 미매핑 이용 건을 보존한다. 출발 유형 비율은 미분류를 포함하고 유형 간 Top 10은 양쪽이 분류된 건을 사용한다. 행정동 이동은 출발 시각을 기준으로 집계하고 동 내부 이동과 미매핑 건은 구분한다. 도착 시각 기준 집계는 별도로 계산한다. 시간·거리는 각각 유효 건을 기준으로 분포·중앙값·P90을 계산하고 0값 정책은 확정 후 적용한다.</title>
+<rect x="0" y="0" width="302" height="279" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#FFF0CE" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#FFF0CE" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">이용 이력 결합</text>
+<text x="13" y="44" class="table-id" text-anchor="start">analysis_trip_enriched</text>
+
+<g data-column="origin_station_id"><title>origin_station_id</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">origin_station_id</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="destination_station_id"><title>destination_station_id</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">destination_station_id</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="rent_at_kst"><title>rent_at_kst</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">rent_at_kst</text>
+<text x="290" y="118" class="type" text-anchor="end">timestamp</text></g><g data-column="return_at_kst"><title>return_at_kst</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">return_at_kst</text>
+<text x="290" y="139" class="type" text-anchor="end">timestamp</text></g><g data-column="origin_dong_code"><title>origin_dong_code</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">origin_dong_code</text>
+<text x="290" y="160" class="type" text-anchor="end">varchar</text></g><g data-column="destination_dong_code"><title>destination_dong_code</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">destination_dong_code</text>
+<text x="290" y="181" class="type" text-anchor="end">varchar</text></g><g data-column="origin_station_category"><title>origin_station_category</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">origin_station_category</text>
+<text x="290" y="202" class="type" text-anchor="end">varchar</text></g><g data-column="destination_station_category"><title>destination_station_category</title>
+<rect x="1" y="209" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="223" class="field" text-anchor="start">destination_station_category</text>
+<text x="290" y="223" class="type" text-anchor="end">varchar</text></g><g data-column="duration_min"><title>duration_min</title>
+<rect x="1" y="230" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="244" class="field" text-anchor="start">duration_min</text>
+<text x="290" y="244" class="type" text-anchor="end">double</text></g><g data-column="distance_m"><title>distance_m</title>
+<rect x="1" y="251" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="265" class="field" text-anchor="start">distance_m</text>
+<text x="290" y="265" class="type" text-anchor="end">double</text></g>
+<rect x="0" y="0" width="302" height="279" rx="10" fill="none" stroke="#E5CA88"/>
+<path d="M13 1H289" stroke="#835810" stroke-width="2" opacity=".48"/>
+</g><g data-table="analysis_station_hourly" transform="translate(885 489.3333333333333)"><title>Glue 내부 중간 계산 결과. 2·3·4·7·8·9·10·11·12번 공통. 한 행은 대여소 × KST 날짜·시간. 대여는 출발, 반납은 도착 시각으로 각각 시간 집계한 뒤 정시 관측과 결합한다. 수집이 완료된 이용 구간만 미발생을 0건으로 처리한다. 재고 미관측은 NULL이며 기대 관측 여부는 확인된 운영 기간과 예정 회차로 판단한다. 7번은 강수·무강수와 계절·요일·출퇴근 시간대를 맞춰 비교한다.</title>
+<rect x="0" y="0" width="302" height="258" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#FFF0CE" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#FFF0CE" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">대여소별 시간 집계</text>
+<text x="13" y="44" class="table-id" text-anchor="start">analysis_station_hourly</text>
+
+<g data-column="station_id"><title>station_id</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">station_id</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="hour_kst"><title>hour_kst</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">hour_kst</text>
+<text x="290" y="97" class="type" text-anchor="end">timestamp</text></g><g data-column="available_bikes"><title>available_bikes</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">available_bikes</text>
+<text x="290" y="118" class="type" text-anchor="end">integer</text></g><g data-column="rack_count"><title>rack_count</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">rack_count</text>
+<text x="290" y="139" class="type" text-anchor="end">integer</text></g><g data-column="stock_observed"><title>stock_observed</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">stock_observed</text>
+<text x="290" y="160" class="type" text-anchor="end">boolean</text></g><g data-column="stock_expected"><title>stock_expected</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">stock_expected</text>
+<text x="290" y="181" class="type" text-anchor="end">boolean</text></g><g data-column="rentals"><title>rentals</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">rentals</text>
+<text x="290" y="202" class="type" text-anchor="end">bigint</text></g><g data-column="returns"><title>returns</title>
+<rect x="1" y="209" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="223" class="field" text-anchor="start">returns</text>
+<text x="290" y="223" class="type" text-anchor="end">bigint</text></g><g data-column="rain_mm"><title>rain_mm</title>
+<rect x="1" y="230" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="244" class="field" text-anchor="start">rain_mm</text>
+<text x="290" y="244" class="type" text-anchor="end">double</text></g>
+<rect x="0" y="0" width="302" height="258" rx="10" fill="none" stroke="#E5CA88"/>
+<path d="M13 1H289" stroke="#835810" stroke-width="2" opacity=".48"/>
+</g><g data-table="analysis_station_neighbors" transform="translate(885 73)"><title>Glue 내부 중간 계산 결과. 2·4·12번. 한 행은 선택한 대여소 기준정보에서 서로 다른 두 대여소의 방향 있는 쌍. 직선거리를 남겨 반경을 바꾸거나 운영 상태에 맞는 가장 가까운 대안을 찾는다. 반경 동시 부족 계산에서 중심 대여소를 별도로 포함한다.</title>
+<rect x="0" y="0" width="302" height="132" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#FFF0CE" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#FFF0CE" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">인근 대여소 거리</text>
+<text x="13" y="44" class="table-id" text-anchor="start">analysis_station_neighbors</text>
+
+<g data-column="station_id"><title>station_id</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">station_id</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="neighbor_station_id"><title>neighbor_station_id</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">neighbor_station_id</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="distance_m"><title>distance_m</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">distance_m</text>
+<text x="290" y="118" class="type" text-anchor="end">double</text></g>
+<rect x="0" y="0" width="302" height="132" rx="10" fill="none" stroke="#E5CA88"/>
+<path d="M13 1H289" stroke="#835810" stroke-width="2" opacity=".48"/>
+</g><g data-table="analysis_station_area_hourly" transform="translate(1329 1236.3333333333333)"><title>Glue 내부 중간 계산 결과. 2·4·12번. 한 행은 중심 대여소 × 선택 반경 × KST 날짜·시간. 중심과 반경 내 운영 대여소가 모두 관측된 시각이 동시 부족률의 분모다. 인근 대여소가 없으면 별도로 표시한다. 풍족률은 총 거치대가 양수인 유효 관측에서 총재고 ÷ 총거치대로 판정한다. 통폐합 검토는 같은 시간대 대안의 재고와 대여소별 관측률·이용량을 함께 본다.</title>
+<rect x="0" y="0" width="302" height="300" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#FFF0CE" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#FFF0CE" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">대여소 반경별 시간 집계</text>
+<text x="13" y="44" class="table-id" text-anchor="start">analysis_station_area_hourly</text>
+
+<g data-column="station_id"><title>station_id</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">station_id</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="radius_m"><title>radius_m</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">radius_m</text>
+<text x="290" y="97" class="type" text-anchor="end">double</text></g><g data-column="hour_kst"><title>hour_kst</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">hour_kst</text>
+<text x="290" y="118" class="type" text-anchor="end">timestamp</text></g><g data-column="expected_station_count"><title>expected_station_count</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">expected_station_count</text>
+<text x="290" y="139" class="type" text-anchor="end">integer</text></g><g data-column="observed_station_count"><title>observed_station_count</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">observed_station_count</text>
+<text x="290" y="160" class="type" text-anchor="end">integer</text></g><g data-column="simultaneous_zero"><title>simultaneous_zero</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">simultaneous_zero</text>
+<text x="290" y="181" class="type" text-anchor="end">boolean</text></g><g data-column="total_available_bikes"><title>total_available_bikes</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">total_available_bikes</text>
+<text x="290" y="202" class="type" text-anchor="end">bigint</text></g><g data-column="total_racks"><title>total_racks</title>
+<rect x="1" y="209" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="223" class="field" text-anchor="start">total_racks</text>
+<text x="290" y="223" class="type" text-anchor="end">bigint</text></g><g data-column="nearest_alternative_station_id"><title>nearest_alternative_station_id</title>
+<rect x="1" y="230" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="244" class="field" text-anchor="start">nearest_alternative_station_id</text>
+<text x="290" y="244" class="type" text-anchor="end">varchar</text></g><g data-column="nearest_alternative_distance_m"><title>nearest_alternative_distance_m</title>
+<rect x="1" y="251" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="265" class="field" text-anchor="start">nearest_alternative_distance_m</text>
+<text x="290" y="265" class="type" text-anchor="end">double</text></g><g data-column="alternative_available_bikes"><title>alternative_available_bikes</title>
+<rect x="1" y="272" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="286" class="field" text-anchor="start">alternative_available_bikes</text>
+<text x="290" y="286" class="type" text-anchor="end">integer</text></g>
+<rect x="0" y="0" width="302" height="300" rx="10" fill="none" stroke="#E5CA88"/>
+<path d="M13 1H289" stroke="#835810" stroke-width="2" opacity=".48"/>
+</g><g data-table="analysis_dong_hourly" transform="translate(1329 2654.9999999999995)"><title>Glue 내부 중간 계산 결과. 3·4·9·10번. 한 행은 선택한 경계 버전에서 행정동 × KST 날짜·시간. 일단 행정동 단위로 대여소 지표를 집계한 뒤 인구를 결합한다. 월별 대여·반납과 전년 동월 증감은 기간이 같은 자료로 계산한다. 출퇴근 순유입은 반납 − 대여다. 분기 인구는 시간에 걸쳐 합산하지 않고 생활인구는 비교 기간·시간대 평균을 쓴다.</title>
+<rect x="0" y="0" width="302" height="342" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#FFF0CE" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#FFF0CE" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">행정동별 시간 집계</text>
+<text x="13" y="44" class="table-id" text-anchor="start">analysis_dong_hourly</text>
+
+<g data-column="dong_code"><title>dong_code</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">dong_code</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="hour_kst"><title>hour_kst</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">hour_kst</text>
+<text x="290" y="97" class="type" text-anchor="end">timestamp</text></g><g data-column="rentals"><title>rentals</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">rentals</text>
+<text x="290" y="118" class="type" text-anchor="end">bigint</text></g><g data-column="returns"><title>returns</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">returns</text>
+<text x="290" y="139" class="type" text-anchor="end">bigint</text></g><g data-column="active_station_count"><title>active_station_count</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">active_station_count</text>
+<text x="290" y="160" class="type" text-anchor="end">integer</text></g><g data-column="zero_stock_observations"><title>zero_stock_observations</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">zero_stock_observations</text>
+<text x="290" y="181" class="type" text-anchor="end">bigint</text></g><g data-column="valid_stock_observations"><title>valid_stock_observations</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">valid_stock_observations</text>
+<text x="290" y="202" class="type" text-anchor="end">bigint</text></g><g data-column="total_available_bikes"><title>total_available_bikes</title>
+<rect x="1" y="209" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="223" class="field" text-anchor="start">total_available_bikes</text>
+<text x="290" y="223" class="type" text-anchor="end">bigint</text></g><g data-column="total_racks"><title>total_racks</title>
+<rect x="1" y="230" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="244" class="field" text-anchor="start">total_racks</text>
+<text x="290" y="244" class="type" text-anchor="end">bigint</text></g><g data-column="land_area_km2"><title>land_area_km2</title>
+<rect x="1" y="251" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="265" class="field" text-anchor="start">land_area_km2</text>
+<text x="290" y="265" class="type" text-anchor="end">double</text></g><g data-column="work_population"><title>work_population</title>
+<rect x="1" y="272" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="286" class="field" text-anchor="start">work_population</text>
+<text x="290" y="286" class="type" text-anchor="end">double</text></g><g data-column="resident_population"><title>resident_population</title>
+<rect x="1" y="293" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="307" class="field" text-anchor="start">resident_population</text>
+<text x="290" y="307" class="type" text-anchor="end">double</text></g><g data-column="living_population"><title>living_population</title>
+<rect x="1" y="314" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="328" class="field" text-anchor="start">living_population</text>
+<text x="290" y="328" class="type" text-anchor="end">double</text></g>
+<rect x="0" y="0" width="302" height="342" rx="10" fill="none" stroke="#E5CA88"/>
+<path d="M13 1H289" stroke="#835810" stroke-width="2" opacity=".48"/>
+</g><g data-table="analysis_event_station_hourly" transform="translate(1329 3163.9999999999995)"><title>Glue 내부 중간 계산 결과. 11번. 한 행은 행사 × 반경 안 대여소 × KST 날짜·시간. 기본 반경은 500m. 겹치는 다른 행사 관측은 비교일 선별에서 확인한다. PRO_TIME에서 시작 시각을 확인한 행사는 전후 시간대를 비교하고 확인이 어려운 행사는 날짜 단위로 집계한다.</title>
+<rect x="0" y="0" width="302" height="216" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#FFF0CE" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#FFF0CE" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">행사 주변 시간별 집계</text>
+<text x="13" y="44" class="table-id" text-anchor="start">analysis_event_station_hourly</text>
+
+<g data-column="event_key"><title>행사 목록 정제 단계에서 생성하는 식별자</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">event_key</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="station_id"><title>station_id</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">station_id</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="hour_kst"><title>hour_kst</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">hour_kst</text>
+<text x="290" y="118" class="type" text-anchor="end">timestamp</text></g><g data-column="distance_m"><title>distance_m</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">distance_m</text>
+<text x="290" y="139" class="type" text-anchor="end">double</text></g><g data-column="comparison_group"><title>행사 또는 같은 요일·시간대의 비교일</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">comparison_group</text>
+<text x="290" y="160" class="type" text-anchor="end">varchar</text></g><g data-column="rentals"><title>rentals</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">rentals</text>
+<text x="290" y="181" class="type" text-anchor="end">bigint</text></g><g data-column="returns"><title>returns</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">returns</text>
+<text x="290" y="202" class="type" text-anchor="end">bigint</text></g>
+<rect x="0" y="0" width="302" height="216" rx="10" fill="none" stroke="#E5CA88"/>
+<path d="M13 1H289" stroke="#835810" stroke-width="2" opacity=".48"/>
+</g><g data-table="dong_usage_monthly" transform="translate(1769 2138.333333333333)"><title>행정동 × 경계 버전 × 월. 대여는 출발 시각·동으로, 반납은 도착 시각·동으로 집계. 전년 동월 비교는 해당 월과 전년의 수집 범위를 확인하고, 연간 비교는 공통 확보 월을 사용한다.</title>
+<rect x="0" y="0" width="302" height="216" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#DEF3E9" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#DEF3E9" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">행정동 월별 대여·반납</text>
+<text x="13" y="44" class="table-id" text-anchor="start">dong_usage_monthly</text>
+<text x="291" y="23" class="badge" text-anchor="end">3번</text>
+<g data-column="dong_code"><title>dong_code</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">dong_code</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="boundary_version"><title>boundary_version</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">boundary_version</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="month_kst"><title>month_kst</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">month_kst</text>
+<text x="290" y="118" class="type" text-anchor="end">date</text></g><g data-column="rentals"><title>rentals</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">rentals</text>
+<text x="290" y="139" class="type" text-anchor="end">bigint</text></g><g data-column="returns"><title>returns</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">returns</text>
+<text x="290" y="160" class="type" text-anchor="end">bigint</text></g><g data-column="rent_coverage_complete"><title>rent_coverage_complete</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">rent_coverage_complete</text>
+<text x="290" y="181" class="type" text-anchor="end">boolean</text></g><g data-column="return_coverage_complete"><title>return_coverage_complete</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">return_coverage_complete</text>
+<text x="290" y="202" class="type" text-anchor="end">boolean</text></g>
+<rect x="0" y="0" width="302" height="216" rx="10" fill="none" stroke="#A8D0BB"/>
+<path d="M13 1H289" stroke="#20664D" stroke-width="2" opacity=".48"/>
+</g><g data-table="station_category_od_daily" transform="translate(1769 1539.3333333333333)"><title>대여일 × 출발·도착 대여소 유형. 양쪽 유형의 미분류 건을 보존하고, 출발 비율에는 포함한다. Top 10 집계는 양쪽 유형이 확인된 조합으로 계산한다.</title>
+<rect x="0" y="0" width="302" height="153" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#DEF3E9" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#DEF3E9" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">유형별 대여·이동</text>
+<text x="13" y="44" class="table-id" text-anchor="start">station_category_od_daily</text>
+<text x="291" y="23" class="badge" text-anchor="end">5번</text>
+<g data-column="rent_date_kst"><title>rent_date_kst</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">rent_date_kst</text>
+<text x="290" y="76" class="type" text-anchor="end">date</text></g><g data-column="origin_category"><title>origin_category</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">origin_category</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="destination_category"><title>destination_category</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">destination_category</text>
+<text x="290" y="118" class="type" text-anchor="end">varchar</text></g><g data-column="trip_count"><title>trip_count</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">trip_count</text>
+<text x="290" y="139" class="type" text-anchor="end">bigint</text></g>
+<rect x="0" y="0" width="302" height="153" rx="10" fill="none" stroke="#A8D0BB"/>
+<path d="M13 1H289" stroke="#20664D" stroke-width="2" opacity=".48"/>
+</g><g data-table="trip_measure_daily_frequency" transform="translate(1769 1714.3333333333333)"><title>대여일 × 측정항목 × 검증 상태 × 값별 빈도. 유효값 빈도로 구간, 중앙값, P90을 계산하며 제외 건수를 별도 제공한다. 0값 규칙은 지표별로 확정한다.</title>
+<rect x="0" y="0" width="302" height="174" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#DEF3E9" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#DEF3E9" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">이용시간·거리 분포</text>
+<text x="13" y="44" class="table-id" text-anchor="start">trip_measure_daily_frequency</text>
+<text x="291" y="23" class="badge" text-anchor="end">6번</text>
+<g data-column="rent_date_kst"><title>rent_date_kst</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">rent_date_kst</text>
+<text x="290" y="76" class="type" text-anchor="end">date</text></g><g data-column="metric"><title>metric</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">metric</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="metric_value"><title>metric_value</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">metric_value</text>
+<text x="290" y="118" class="type" text-anchor="end">double</text></g><g data-column="validity"><title>validity</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">validity</text>
+<text x="290" y="139" class="type" text-anchor="end">varchar</text></g><g data-column="observation_count"><title>observation_count</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">observation_count</text>
+<text x="290" y="160" class="type" text-anchor="end">bigint</text></g>
+<rect x="0" y="0" width="302" height="174" rx="10" fill="none" stroke="#A8D0BB"/>
+<path d="M13 1H289" stroke="#20664D" stroke-width="2" opacity=".48"/>
+</g><g data-table="station_transit_daily" transform="translate(1769 2396.333333333333)"><title>대여소 × 날짜. 거리 기준정보 시점에 맞춰 기간별 대여량을 합산하고, 역과 정류소의 직선거리를 각각 비교한다.</title>
+<rect x="0" y="0" width="302" height="174" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#DEF3E9" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#DEF3E9" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">교통 접근성과 대여량</text>
+<text x="13" y="44" class="table-id" text-anchor="start">station_transit_daily</text>
+<text x="291" y="23" class="badge" text-anchor="end">8번</text>
+<g data-column="station_id"><title>station_id</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">station_id</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="date_kst"><title>date_kst</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">date_kst</text>
+<text x="290" y="97" class="type" text-anchor="end">date</text></g><g data-column="rentals"><title>rentals</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">rentals</text>
+<text x="290" y="118" class="type" text-anchor="end">bigint</text></g><g data-column="nearest_metro_distance_m"><title>nearest_metro_distance_m</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">nearest_metro_distance_m</text>
+<text x="290" y="139" class="type" text-anchor="end">double</text></g><g data-column="nearest_bus_distance_m"><title>nearest_bus_distance_m</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">nearest_bus_distance_m</text>
+<text x="290" y="160" class="type" text-anchor="end">double</text></g>
+<rect x="0" y="0" width="302" height="174" rx="10" fill="none" stroke="#A8D0BB"/>
+<path d="M13 1H289" stroke="#20664D" stroke-width="2" opacity=".48"/>
+</g><g data-table="station_shortage_baseline" transform="translate(1769 516)"><title>기준 버전 × 대여소 × 요일·시간대 × 반경. 최신 지도 재배치 평가 및 과거 상세 지표에 쓰는 정시 재고 기준. 개별 대여소와 주변 동시 부족의 분모를 각각 보존한다.</title>
+<rect x="0" y="0" width="302" height="258" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#DEF3E9" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#DEF3E9" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">재배치 부족 기준</text>
+<text x="13" y="44" class="table-id" text-anchor="start">station_shortage_baseline</text>
+
+<g data-column="baseline_version"><title>baseline_version</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">baseline_version</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="station_id"><title>station_id</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">station_id</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="weekday_kst"><title>weekday_kst</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">weekday_kst</text>
+<text x="290" y="118" class="type" text-anchor="end">integer</text></g><g data-column="hour_of_day_kst"><title>hour_of_day_kst</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">hour_of_day_kst</text>
+<text x="290" y="139" class="type" text-anchor="end">integer</text></g><g data-column="radius_m"><title>radius_m</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">radius_m</text>
+<text x="290" y="160" class="type" text-anchor="end">double</text></g><g data-column="zero_stock_count"><title>zero_stock_count</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">zero_stock_count</text>
+<text x="290" y="181" class="type" text-anchor="end">bigint</text></g><g data-column="valid_stock_count"><title>valid_stock_count</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">valid_stock_count</text>
+<text x="290" y="202" class="type" text-anchor="end">bigint</text></g><g data-column="simultaneous_zero_count"><title>simultaneous_zero_count</title>
+<rect x="1" y="209" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="223" class="field" text-anchor="start">simultaneous_zero_count</text>
+<text x="290" y="223" class="type" text-anchor="end">bigint</text></g><g data-column="complete_neighbor_count"><title>complete_neighbor_count</title>
+<rect x="1" y="230" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="244" class="field" text-anchor="start">complete_neighbor_count</text>
+<text x="290" y="244" class="type" text-anchor="end">bigint</text></g>
+<rect x="0" y="0" width="302" height="258" rx="10" fill="none" stroke="#A8D0BB"/>
+<path d="M13 1H289" stroke="#20664D" stroke-width="2" opacity=".48"/>
+</g><g data-table="station_review_metrics" transform="translate(1769 796)"><title>대여소 × 검토 기간. 운영자가 임계값을 적용할 평균 일일 이용, 재고 보유 시간 사용량, 출퇴근 건수, 관측률, 가장 가까운 대안의 거리·동시간대 부족률을 계산할 분자·분모. 운영 기간 미확인은 기대 관측 NULL로 유지한다.</title>
+<rect x="0" y="0" width="302" height="426" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#DEF3E9" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#DEF3E9" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">통폐합 검토 지표</text>
+<text x="13" y="44" class="table-id" text-anchor="start">station_review_metrics</text>
+<text x="291" y="23" class="badge" text-anchor="end">12번</text>
+<g data-column="station_id"><title>station_id</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">station_id</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="window_start_kst"><title>window_start_kst</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">window_start_kst</text>
+<text x="290" y="97" class="type" text-anchor="end">date</text></g><g data-column="window_end_exclusive_kst"><title>window_end_exclusive_kst</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">window_end_exclusive_kst</text>
+<text x="290" y="118" class="type" text-anchor="end">date</text></g><g data-column="rentals_when_stocked"><title>rentals_when_stocked</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">rentals_when_stocked</text>
+<text x="290" y="139" class="type" text-anchor="end">bigint</text></g><g data-column="stocked_hours"><title>stocked_hours</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">stocked_hours</text>
+<text x="290" y="160" class="type" text-anchor="end">bigint</text></g><g data-column="rentals_total"><title>rentals_total</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">rentals_total</text>
+<text x="290" y="181" class="type" text-anchor="end">bigint</text></g><g data-column="returns_total"><title>returns_total</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">returns_total</text>
+<text x="290" y="202" class="type" text-anchor="end">bigint</text></g><g data-column="eligible_rental_days"><title>eligible_rental_days</title>
+<rect x="1" y="209" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="223" class="field" text-anchor="start">eligible_rental_days</text>
+<text x="290" y="223" class="type" text-anchor="end">integer</text></g><g data-column="eligible_return_days"><title>eligible_return_days</title>
+<rect x="1" y="230" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="244" class="field" text-anchor="start">eligible_return_days</text>
+<text x="290" y="244" class="type" text-anchor="end">integer</text></g><g data-column="commute_rentals"><title>commute_rentals</title>
+<rect x="1" y="251" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="265" class="field" text-anchor="start">commute_rentals</text>
+<text x="290" y="265" class="type" text-anchor="end">bigint</text></g><g data-column="commute_returns"><title>commute_returns</title>
+<rect x="1" y="272" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="286" class="field" text-anchor="start">commute_returns</text>
+<text x="290" y="286" class="type" text-anchor="end">bigint</text></g><g data-column="observed_stock_hours"><title>observed_stock_hours</title>
+<rect x="1" y="293" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="307" class="field" text-anchor="start">observed_stock_hours</text>
+<text x="290" y="307" class="type" text-anchor="end">bigint</text></g><g data-column="expected_stock_hours"><title>expected_stock_hours</title>
+<rect x="1" y="314" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="328" class="field" text-anchor="start">expected_stock_hours</text>
+<text x="290" y="328" class="type" text-anchor="end">bigint</text></g><g data-column="alternate_station_id"><title>alternate_station_id</title>
+<rect x="1" y="335" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="349" class="field" text-anchor="start">alternate_station_id</text>
+<text x="290" y="349" class="type" text-anchor="end">varchar</text></g><g data-column="alternate_distance_m"><title>alternate_distance_m</title>
+<rect x="1" y="356" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="370" class="field" text-anchor="start">alternate_distance_m</text>
+<text x="290" y="370" class="type" text-anchor="end">double</text></g><g data-column="alternate_zero_hours"><title>alternate_zero_hours</title>
+<rect x="1" y="377" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="391" class="field" text-anchor="start">alternate_zero_hours</text>
+<text x="290" y="391" class="type" text-anchor="end">bigint</text></g><g data-column="alternate_valid_hours"><title>alternate_valid_hours</title>
+<rect x="1" y="398" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="412" class="field" text-anchor="start">alternate_valid_hours</text>
+<text x="290" y="412" class="type" text-anchor="end">bigint</text></g>
+<rect x="0" y="0" width="302" height="426" rx="10" fill="none" stroke="#A8D0BB"/>
+<path d="M13 1H289" stroke="#20664D" stroke-width="2" opacity=".48"/>
+</g><g data-table="shortage_baseline_lookup" transform="translate(2209 516)"><title>Glue가 분석용 부족 기준과 동일 버전으로 지도 조회용 S3에 게시한다. 지도 갱신 Lambda의 입력이다.</title>
+<rect x="0" y="0" width="302" height="258" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E2EDFD" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E2EDFD" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">지도 갱신용 부족 기준 JSON</text>
+<text x="13" y="44" class="table-id" text-anchor="start">shortage_baseline_lookup</text>
+
+<g data-column="baseline_version"><title>baseline_version</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">baseline_version</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="station_id"><title>station_id</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">station_id</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="weekday_kst"><title>weekday_kst</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">weekday_kst</text>
+<text x="290" y="118" class="type" text-anchor="end">integer</text></g><g data-column="hour_of_day_kst"><title>hour_of_day_kst</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">hour_of_day_kst</text>
+<text x="290" y="139" class="type" text-anchor="end">integer</text></g><g data-column="radius_m"><title>radius_m</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">radius_m</text>
+<text x="290" y="160" class="type" text-anchor="end">double</text></g><g data-column="zero_stock_count"><title>zero_stock_count</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">zero_stock_count</text>
+<text x="290" y="181" class="type" text-anchor="end">bigint</text></g><g data-column="valid_stock_count"><title>valid_stock_count</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">valid_stock_count</text>
+<text x="290" y="202" class="type" text-anchor="end">bigint</text></g><g data-column="simultaneous_zero_count"><title>simultaneous_zero_count</title>
+<rect x="1" y="209" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="223" class="field" text-anchor="start">simultaneous_zero_count</text>
+<text x="290" y="223" class="type" text-anchor="end">bigint</text></g><g data-column="complete_neighbor_count"><title>complete_neighbor_count</title>
+<rect x="1" y="230" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="244" class="field" text-anchor="start">complete_neighbor_count</text>
+<text x="290" y="244" class="type" text-anchor="end">bigint</text></g>
+<rect x="0" y="0" width="302" height="258" rx="10" fill="none" stroke="#A9C2EA"/>
+<path d="M13 1H289" stroke="#23578B" stroke-width="2" opacity=".48"/>
+</g><g data-table="neighbor_stockout" transform="translate(2209 1244)"><title>대여소 × 날짜·시간대 × 설정 반경. 중심까지 전체 유효 관측된 시각의 수로 나눈다. 주변 대여소가 없는 경우 구분한다.</title>
+<rect x="0" y="0" width="302" height="216" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E2EDFD" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E2EDFD" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">출퇴근 동시 부족 JSON</text>
+<text x="13" y="44" class="table-id" text-anchor="start">neighbor_stockout</text>
+<text x="291" y="23" class="badge" text-anchor="end">2번</text>
+<g data-column="station_id"><title>station_id</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">station_id</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="date_kst"><title>date_kst</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">date_kst</text>
+<text x="290" y="97" class="type" text-anchor="end">date</text></g><g data-column="hour_of_day_kst"><title>hour_of_day_kst</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">hour_of_day_kst</text>
+<text x="290" y="118" class="type" text-anchor="end">integer</text></g><g data-column="radius_m"><title>radius_m</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">radius_m</text>
+<text x="290" y="139" class="type" text-anchor="end">double</text></g><g data-column="simultaneous_zero_count"><title>simultaneous_zero_count</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">simultaneous_zero_count</text>
+<text x="290" y="160" class="type" text-anchor="end">bigint</text></g><g data-column="complete_neighbor_count"><title>complete_neighbor_count</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">complete_neighbor_count</text>
+<text x="290" y="181" class="type" text-anchor="end">bigint</text></g><g data-column="neighboring_station_count"><title>neighboring_station_count</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">neighboring_station_count</text>
+<text x="290" y="202" class="type" text-anchor="end">integer</text></g>
+<rect x="0" y="0" width="302" height="216" rx="10" fill="none" stroke="#A9C2EA"/>
+<path d="M13 1H289" stroke="#23578B" stroke-width="2" opacity=".48"/>
+</g><g data-table="stock_abundance" transform="translate(2209 2113.333333333333)"><title>선택한 공간 기준 × 정시. scope_type은 대여소 반경 또는 행정동이며 채택할 공간 기준은 팀이 확정한다. 유효 시각 중 거치율 임계값 이상 비율을 계산한다.</title>
+<rect x="0" y="0" width="302" height="216" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E2EDFD" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E2EDFD" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">지역 풍족도 JSON</text>
+<text x="13" y="44" class="table-id" text-anchor="start">stock_abundance</text>
+<text x="291" y="23" class="badge" text-anchor="end">4번</text>
+<g data-column="scope_type"><title>scope_type</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">scope_type</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="scope_id"><title>scope_id</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">scope_id</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="radius_m"><title>radius_m</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">radius_m</text>
+<text x="290" y="118" class="type" text-anchor="end">double</text></g><g data-column="hour_kst"><title>hour_kst</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">hour_kst</text>
+<text x="290" y="139" class="type" text-anchor="end">timestamp</text></g><g data-column="available_bikes"><title>available_bikes</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">available_bikes</text>
+<text x="290" y="160" class="type" text-anchor="end">bigint</text></g><g data-column="rack_count"><title>rack_count</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">rack_count</text>
+<text x="290" y="181" class="type" text-anchor="end">bigint</text></g><g data-column="observation_valid"><title>observation_valid</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">observation_valid</text>
+<text x="290" y="202" class="type" text-anchor="end">boolean</text></g>
+<rect x="0" y="0" width="302" height="216" rx="10" fill="none" stroke="#A9C2EA"/>
+<path d="M13 1H289" stroke="#23578B" stroke-width="2" opacity=".48"/>
+</g><g data-table="weather_stockout" transform="translate(2209 2352.333333333333)"><title>대여소 × KST 날짜·시간대 × 강수 구분. ASOS 108을 사용한다. 같은 계절·요일·시간대의 강수와 무강수에 각각 분자·분모를 합산해 차이(%p)를 계산한다.</title>
+<rect x="0" y="0" width="302" height="195" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E2EDFD" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E2EDFD" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">강수별 부족률 JSON</text>
+<text x="13" y="44" class="table-id" text-anchor="start">weather_stockout</text>
+<text x="291" y="23" class="badge" text-anchor="end">7번</text>
+<g data-column="station_id"><title>station_id</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">station_id</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="date_kst"><title>date_kst</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">date_kst</text>
+<text x="290" y="97" class="type" text-anchor="end">date</text></g><g data-column="hour_of_day_kst"><title>hour_of_day_kst</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">hour_of_day_kst</text>
+<text x="290" y="118" class="type" text-anchor="end">integer</text></g><g data-column="rain_class"><title>rain_class</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">rain_class</text>
+<text x="290" y="139" class="type" text-anchor="end">varchar</text></g><g data-column="zero_stock_count"><title>zero_stock_count</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">zero_stock_count</text>
+<text x="290" y="160" class="type" text-anchor="end">bigint</text></g><g data-column="valid_stock_count"><title>valid_stock_count</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">valid_stock_count</text>
+<text x="290" y="181" class="type" text-anchor="end">bigint</text></g>
+<rect x="0" y="0" width="302" height="195" rx="10" fill="none" stroke="#A9C2EA"/>
+<path d="M13 1H289" stroke="#23578B" stroke-width="2" opacity=".48"/>
+</g><g data-table="dong_context_metrics" transform="translate(2209 3462.9999999999995)"><title>행정동 × 경계 버전 × 정시. 순유입과 퇴근 0대 관측률, 인구 1천 명당 이용·대여소 수를 표시한다. 인구 기준 기간을 맞추고 생활인구 범위는 내국인으로 표시한다.</title>
+<rect x="0" y="0" width="302" height="321" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E2EDFD" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E2EDFD" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">행정동 출퇴근·인구 JSON</text>
+<text x="13" y="44" class="table-id" text-anchor="start">dong_context_metrics</text>
+<text x="291" y="23" class="badge" text-anchor="end">9·10번</text>
+<g data-column="dong_code"><title>dong_code</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">dong_code</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="boundary_version"><title>boundary_version</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">boundary_version</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="hour_kst"><title>hour_kst</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">hour_kst</text>
+<text x="290" y="118" class="type" text-anchor="end">timestamp</text></g><g data-column="rentals"><title>rentals</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">rentals</text>
+<text x="290" y="139" class="type" text-anchor="end">bigint</text></g><g data-column="returns"><title>returns</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">returns</text>
+<text x="290" y="160" class="type" text-anchor="end">bigint</text></g><g data-column="active_station_count"><title>active_station_count</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">active_station_count</text>
+<text x="290" y="181" class="type" text-anchor="end">integer</text></g><g data-column="zero_stock_count"><title>zero_stock_count</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">zero_stock_count</text>
+<text x="290" y="202" class="type" text-anchor="end">bigint</text></g><g data-column="valid_stock_count"><title>valid_stock_count</title>
+<rect x="1" y="209" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="223" class="field" text-anchor="start">valid_stock_count</text>
+<text x="290" y="223" class="type" text-anchor="end">bigint</text></g><g data-column="work_population"><title>work_population</title>
+<rect x="1" y="230" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="244" class="field" text-anchor="start">work_population</text>
+<text x="290" y="244" class="type" text-anchor="end">double</text></g><g data-column="resident_population"><title>resident_population</title>
+<rect x="1" y="251" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="265" class="field" text-anchor="start">resident_population</text>
+<text x="290" y="265" class="type" text-anchor="end">double</text></g><g data-column="living_population"><title>living_population</title>
+<rect x="1" y="272" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="286" class="field" text-anchor="start">living_population</text>
+<text x="290" y="286" class="type" text-anchor="end">double</text></g><g data-column="land_area_km2"><title>land_area_km2</title>
+<rect x="1" y="293" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="307" class="field" text-anchor="start">land_area_km2</text>
+<text x="290" y="307" class="type" text-anchor="end">double</text></g>
+<rect x="0" y="0" width="302" height="321" rx="10" fill="none" stroke="#A9C2EA"/>
+<path d="M13 1H289" stroke="#23578B" stroke-width="2" opacity=".48"/>
+</g><g data-table="event_usage_comparison" transform="translate(2209 3182.9999999999995)"><title>행사 × 대여소 × 시각 × 비교 그룹. 기본 반경 500m이며 같은 요일·시각의 비교일을 쓴다. 시작 시각이 없는 행사는 날짜 단위 화면을 제공한다.</title>
+<rect x="0" y="0" width="302" height="258" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E2EDFD" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E2EDFD" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">행사 주변 이용 JSON</text>
+<text x="13" y="44" class="table-id" text-anchor="start">event_usage_comparison</text>
+<text x="291" y="23" class="badge" text-anchor="end">11번</text>
+<g data-column="event_key"><title>event_key</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">event_key</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="station_id"><title>station_id</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">station_id</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="hour_kst"><title>hour_kst</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">hour_kst</text>
+<text x="290" y="118" class="type" text-anchor="end">timestamp</text></g><g data-column="event_latitude"><title>event_latitude</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">event_latitude</text>
+<text x="290" y="139" class="type" text-anchor="end">double</text></g><g data-column="event_longitude"><title>event_longitude</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">event_longitude</text>
+<text x="290" y="160" class="type" text-anchor="end">double</text></g><g data-column="distance_m"><title>distance_m</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">distance_m</text>
+<text x="290" y="181" class="type" text-anchor="end">double</text></g><g data-column="comparison_group"><title>comparison_group</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">comparison_group</text>
+<text x="290" y="202" class="type" text-anchor="end">varchar</text></g><g data-column="rentals"><title>rentals</title>
+<rect x="1" y="209" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="223" class="field" text-anchor="start">rentals</text>
+<text x="290" y="223" class="type" text-anchor="end">bigint</text></g><g data-column="returns"><title>returns</title>
+<rect x="1" y="230" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="244" class="field" text-anchor="start">returns</text>
+<text x="290" y="244" class="type" text-anchor="end">bigint</text></g>
+<rect x="0" y="0" width="302" height="258" rx="10" fill="none" stroke="#A9C2EA"/>
+<path d="M13 1H289" stroke="#23578B" stroke-width="2" opacity=".48"/>
+</g><g data-table="station_review_candidates" transform="translate(2209 796)"><title>mart.station_review_metrics를 동일 기준일로 게시한다. 운영자가 임계값을 바꿔 후보를 필터링하고, 현황과 근거를 지도에서 확인한다.</title>
+<rect x="0" y="0" width="302" height="426" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E2EDFD" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E2EDFD" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">통폐합 후보 조회 JSON</text>
+<text x="13" y="44" class="table-id" text-anchor="start">station_review_candidates</text>
+<text x="291" y="23" class="badge" text-anchor="end">12번</text>
+<g data-column="station_id"><title>station_id</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">station_id</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="window_start_kst"><title>window_start_kst</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">window_start_kst</text>
+<text x="290" y="97" class="type" text-anchor="end">date</text></g><g data-column="window_end_exclusive_kst"><title>window_end_exclusive_kst</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">window_end_exclusive_kst</text>
+<text x="290" y="118" class="type" text-anchor="end">date</text></g><g data-column="rentals_when_stocked"><title>rentals_when_stocked</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">rentals_when_stocked</text>
+<text x="290" y="139" class="type" text-anchor="end">bigint</text></g><g data-column="stocked_hours"><title>stocked_hours</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">stocked_hours</text>
+<text x="290" y="160" class="type" text-anchor="end">bigint</text></g><g data-column="rentals_total"><title>rentals_total</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">rentals_total</text>
+<text x="290" y="181" class="type" text-anchor="end">bigint</text></g><g data-column="returns_total"><title>returns_total</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">returns_total</text>
+<text x="290" y="202" class="type" text-anchor="end">bigint</text></g><g data-column="eligible_rental_days"><title>eligible_rental_days</title>
+<rect x="1" y="209" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="223" class="field" text-anchor="start">eligible_rental_days</text>
+<text x="290" y="223" class="type" text-anchor="end">integer</text></g><g data-column="eligible_return_days"><title>eligible_return_days</title>
+<rect x="1" y="230" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="244" class="field" text-anchor="start">eligible_return_days</text>
+<text x="290" y="244" class="type" text-anchor="end">integer</text></g><g data-column="commute_rentals"><title>commute_rentals</title>
+<rect x="1" y="251" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="265" class="field" text-anchor="start">commute_rentals</text>
+<text x="290" y="265" class="type" text-anchor="end">bigint</text></g><g data-column="commute_returns"><title>commute_returns</title>
+<rect x="1" y="272" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="286" class="field" text-anchor="start">commute_returns</text>
+<text x="290" y="286" class="type" text-anchor="end">bigint</text></g><g data-column="observed_stock_hours"><title>observed_stock_hours</title>
+<rect x="1" y="293" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="307" class="field" text-anchor="start">observed_stock_hours</text>
+<text x="290" y="307" class="type" text-anchor="end">bigint</text></g><g data-column="expected_stock_hours"><title>expected_stock_hours</title>
+<rect x="1" y="314" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="328" class="field" text-anchor="start">expected_stock_hours</text>
+<text x="290" y="328" class="type" text-anchor="end">bigint</text></g><g data-column="alternate_station_id"><title>alternate_station_id</title>
+<rect x="1" y="335" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="349" class="field" text-anchor="start">alternate_station_id</text>
+<text x="290" y="349" class="type" text-anchor="end">varchar</text></g><g data-column="alternate_distance_m"><title>alternate_distance_m</title>
+<rect x="1" y="356" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="370" class="field" text-anchor="start">alternate_distance_m</text>
+<text x="290" y="370" class="type" text-anchor="end">double</text></g><g data-column="alternate_zero_hours"><title>alternate_zero_hours</title>
+<rect x="1" y="377" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="391" class="field" text-anchor="start">alternate_zero_hours</text>
+<text x="290" y="391" class="type" text-anchor="end">bigint</text></g><g data-column="alternate_valid_hours"><title>alternate_valid_hours</title>
+<rect x="1" y="398" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="412" class="field" text-anchor="start">alternate_valid_hours</text>
+<text x="290" y="412" class="type" text-anchor="end">bigint</text></g>
+<rect x="0" y="0" width="302" height="426" rx="10" fill="none" stroke="#A9C2EA"/>
+<path d="M13 1H289" stroke="#23578B" stroke-width="2" opacity=".48"/>
+</g><g data-table="dong_od_flows" transform="translate(2209 1875.3333333333333)"><title>날짜·시간대 × 출발 동 × 도착 동 × 시각 기준. 출발 또는 반납 시각 기준을 선택한다. 동일 동 이동과 목적지 미매핑을 포함해 출발 동의 전체 이동을 분모로 삼고, 지도 화살표는 행정동 대표점 사용.</title>
+<rect x="0" y="0" width="302" height="216" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E2EDFD" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E2EDFD" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">행정동 간 이동 JSON</text>
+<text x="13" y="44" class="table-id" text-anchor="start">dong_od_flows</text>
+<text x="291" y="23" class="badge" text-anchor="end">13번</text>
+<g data-column="date_kst"><title>date_kst</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">date_kst</text>
+<text x="290" y="76" class="type" text-anchor="end">date</text></g><g data-column="hour_of_day_kst"><title>hour_of_day_kst</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">hour_of_day_kst</text>
+<text x="290" y="97" class="type" text-anchor="end">integer</text></g><g data-column="time_basis"><title>time_basis</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">time_basis</text>
+<text x="290" y="118" class="type" text-anchor="end">varchar</text></g><g data-column="origin_dong_code"><title>origin_dong_code</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">origin_dong_code</text>
+<text x="290" y="139" class="type" text-anchor="end">varchar</text></g><g data-column="destination_dong_code"><title>destination_dong_code</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">destination_dong_code</text>
+<text x="290" y="160" class="type" text-anchor="end">varchar</text></g><g data-column="boundary_version"><title>boundary_version</title>
+<rect x="1" y="167" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="181" class="field" text-anchor="start">boundary_version</text>
+<text x="290" y="181" class="type" text-anchor="end">varchar</text></g><g data-column="trip_count"><title>trip_count</title>
+<rect x="1" y="188" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="202" class="field" text-anchor="start">trip_count</text>
+<text x="290" y="202" class="type" text-anchor="end">bigint</text></g>
+<rect x="0" y="0" width="302" height="216" rx="10" fill="none" stroke="#A9C2EA"/>
+<path d="M13 1H289" stroke="#23578B" stroke-width="2" opacity=".48"/>
+</g><g data-table="station_points" transform="translate(2209 29)"><title>지도용 대여소 ID와 위치 기준정보. 과거 지도 결과의 조회 키로 사용한다.</title>
+<rect x="0" y="0" width="302" height="174" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E2EDFD" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E2EDFD" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">대여소 지도 좌표</text>
+<text x="13" y="44" class="table-id" text-anchor="start">station_points</text>
+
+<g data-column="station_id"><title>station_id</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">station_id</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="station_name"><title>station_name</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">station_name</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="latitude"><title>latitude</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">latitude</text>
+<text x="290" y="118" class="type" text-anchor="end">double</text></g><g data-column="longitude"><title>longitude</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">longitude</text>
+<text x="290" y="139" class="type" text-anchor="end">double</text></g><g data-column="station_version"><title>station_version</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">station_version</text>
+<text x="290" y="160" class="type" text-anchor="end">varchar</text></g>
+<rect x="0" y="0" width="302" height="174" rx="10" fill="none" stroke="#A9C2EA"/>
+<path d="M13 1H289" stroke="#23578B" stroke-width="2" opacity=".48"/>
+</g><g data-table="dong_shapes" transform="translate(2209 3805.9999999999995)"><title>지도용 GeoJSON 경계와 이동선 대표점. 집계 결과와 같은 경계 버전으로 게시한다.</title>
+<rect x="0" y="0" width="302" height="174" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="0" y="0" width="302" height="62" rx="10" fill="#E2EDFD" stroke="none"/>
+<rect x="0" y="50" width="302" height="12" rx="0" fill="#E2EDFD" stroke="none"/>
+<text x="13" y="24" class="card-title" text-anchor="start">행정동 지도 경계</text>
+<text x="13" y="44" class="table-id" text-anchor="start">dong_shapes</text>
+
+<g data-column="dong_code"><title>dong_code</title>
+<rect x="1" y="62" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="76" class="field" text-anchor="start">dong_code</text>
+<text x="290" y="76" class="type" text-anchor="end">varchar</text></g><g data-column="boundary_version"><title>boundary_version</title>
+<rect x="1" y="83" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="97" class="field" text-anchor="start">boundary_version</text>
+<text x="290" y="97" class="type" text-anchor="end">varchar</text></g><g data-column="geometry"><title>geometry</title>
+<rect x="1" y="104" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="118" class="field" text-anchor="start">geometry</text>
+<text x="290" y="118" class="type" text-anchor="end">json</text></g><g data-column="centroid_latitude"><title>centroid_latitude</title>
+<rect x="1" y="125" width="300" height="21" rx="0" fill="#F3F6F9" stroke="none"/>
+<text x="13" y="139" class="field" text-anchor="start">centroid_latitude</text>
+<text x="290" y="139" class="type" text-anchor="end">double</text></g><g data-column="centroid_longitude"><title>centroid_longitude</title>
+<rect x="1" y="146" width="300" height="21" rx="0" fill="#FFFFFF" stroke="none"/>
+<text x="13" y="160" class="field" text-anchor="start">centroid_longitude</text>
+<text x="290" y="160" class="type" text-anchor="end">double</text></g>
+<rect x="0" y="0" width="302" height="174" rx="10" fill="none" stroke="#A9C2EA"/>
+<path d="M13 1H289" stroke="#23578B" stroke-width="2" opacity=".48"/>
+</g>
+</g></g>
+<text x="34" y="5532" class="subtitle" text-anchor="start">Parquet → Athena → QuickSight   ·   지도 JSON → API Gateway·조회 Lambda → MapLibre</text>
+<text x="34" y="5551" class="subtitle" text-anchor="start">Glue 중간 표는 작업 내부 결과. 실시간 도시데이터·초단기실황은 선택 분석에 사용할 때 마트로 집계.</text>
+</svg>

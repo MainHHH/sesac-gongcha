@@ -1,0 +1,13 @@
+# OS
+.DS_Store
+
+# 로컬 자격증명·비밀값
+.env
+*.pem
+.aws/
+
+# 빌드·배포 산출물
+*.zip
+__pycache__/
+*.pyc
+.venv/

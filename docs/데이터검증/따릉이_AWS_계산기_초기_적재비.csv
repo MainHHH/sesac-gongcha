@@ -1,0 +1,16 @@
+﻿Estimate summary
+Upfront cost,Monthly cost,Total 12 months cost,Currency
+0,3.19,38.28,USD
+,,* Includes upfront cost
+
+
+Detailed Estimate
+Group hierarchy,Region,Description,Service,Upfront,Monthly,First 12 months total,Currency,Status,Configuration summary
+My Estimate,Asia Pacific (Seoul),One-time: 50h Python Shell API backfill plus 2h Spark ETL,AWS Glue ETL jobs and interactive sessions,0,3.14,37.68,USD,,"Number of DPUs for Apache Spark job (2), Number of DPUs for Python Shell job (0.0625), Glue version (Glue version 5.1 and below), Glue version (Glue version 5.1 and below)"
+My Estimate,Asia Pacific (Seoul),One-time: 12000 PUT requests for source files and checkpoints,S3 Standard,0,0.05,0.60,USD,,"PUT, COPY, POST, LIST requests to S3 Standard (12000)"
+My Estimate,Asia Pacific (Seoul),One-time: 12000 PUT requests for source files and checkpoints,Data Transfer,0,0,0.00,USD,,
+
+
+
+Acknowledgement
+"* AWS Pricing Calculator provides only an estimate of your AWS fees and doesn't include any taxes that might apply. Your actual fees depend on a variety of factors, including your actual usage of AWS services."

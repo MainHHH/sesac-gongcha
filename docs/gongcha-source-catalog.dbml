@@ -1,0 +1,427 @@
+// 공차 대시보드 질문 1~13에 쓰이는 원천 컬럼과 분석 연결을 확인하는 DBML.
+// 대여소 기준정보는 9·10번의 전부 조건에 따라 전체 컬럼을 표시한다.
+// Default는 전체 표 22개를 보여준다. 주제별 표시 범위는 아래 DiagramView에서 편집한다.
+// 회색 표는 원천·기준정보, 초록색 표는 분석 결과다.
+// Ref 실선은 대여소 ID 관계, Dep 점선 화살표는 분석 결과의 데이터 흐름이다.
+
+Project gongcha_source_catalog {
+  Note: '공차 대시보드 1~13번 질문의 논리 모델. 기본 보기는 전체 표를 보여준다. 주제별 보기에서 필요한 표만 확인할 수 있다. analysis_ 표는 가공 뒤 생성할 결과의 설계다.'
+}
+
+DiagramView Default {
+  Tables {
+    bike_station_master
+    bike_trip_history
+    bike_stock_hourly
+    bike_stock_live
+    bike_station_category
+    metro_station_master
+    bus_stop_locations
+    asos_weather_hourly
+    dong_resident_population
+    dong_work_population
+    dong_living_population
+    dong_boundaries
+    seoul_culture_events
+    analysis_live_station_map
+    analysis_station_context
+    analysis_trip_enriched
+    analysis_station_hourly
+    analysis_station_neighbors
+    analysis_station_area_hourly
+    analysis_station_transit_usage
+    analysis_dong_hourly
+    analysis_event_station_hourly
+  }
+  TableGroups {
+    bike_sources
+    transport_sources
+    weather_sources
+    population_and_boundaries
+    events
+    analysis_models
+  }
+}
+
+DiagramView "01 실시간 지도 · 질문 1" {
+  Tables {
+    bike_station_master
+    bike_stock_live
+    analysis_live_station_map
+  }
+}
+
+DiagramView "02 재고·강수·통폐합 · 질문 2·4·7·12" {
+  Tables {
+    bike_station_master
+    bike_stock_hourly
+    bike_trip_history
+    asos_weather_hourly
+    analysis_station_hourly
+    analysis_station_neighbors
+    analysis_station_area_hourly
+  }
+}
+
+DiagramView "03 이용 유형·분포·동 간 이동 · 질문 5·6·13" {
+  Tables {
+    bike_trip_history
+    bike_station_master
+    bike_station_category
+    dong_boundaries
+    analysis_station_context
+    analysis_trip_enriched
+  }
+}
+
+DiagramView "04 행정동 이용·인구 · 질문 3·4·9·10" {
+  Tables {
+    dong_boundaries
+    dong_resident_population
+    dong_work_population
+    dong_living_population
+    analysis_station_context
+    analysis_station_hourly
+    analysis_dong_hourly
+  }
+}
+
+DiagramView "05 대중교통 접근성 · 질문 8" {
+  Tables {
+    bike_station_master
+    metro_station_master
+    bus_stop_locations
+    analysis_station_context
+    analysis_station_hourly
+    analysis_station_transit_usage
+  }
+}
+
+DiagramView "06 문화행사 · 질문 11" {
+  Tables {
+    seoul_culture_events
+    bike_station_master
+    analysis_station_hourly
+    analysis_event_station_hourly
+  }
+}
+
+Table bike_station_master [headercolor: #475569] {
+  STA_LOC varchar
+  RENT_ID varchar [note: '대여소 ID']
+  RENT_NO varchar [note: '대여소 번호']
+  RENT_NM varchar [note: '대여소명']
+  RENT_ID_NM varchar
+  HOLD_NUM varchar [note: '거치대 수']
+  STA_ADD1 varchar
+  STA_ADD2 varchar
+  STA_LAT varchar [note: '위도']
+  STA_LONG varchar [note: '경도']
+  START_INDEX bigint
+  END_INDEX bigint
+  RNUM varchar
+
+  Note: '따릉이 대여소 기준정보 · tbCycleStationInfo · 한 행은 대여소 조회 레코드. 출처 서울 열린데이터광장 OA-13252. 2026-11-19 조회분 3,250행.'
+}
+
+Table bike_trip_history [headercolor: #475569] {
+  BIKE_ID varchar [note: '자전거 ID']
+  RENT_DT varchar [note: '대여 일시']
+  RENT_STATION_ID varchar [note: '출발 대여소 ID']
+  RTN_DT varchar [note: '반납 일시']
+  RETURN_STATION_ID varchar [note: '도착 대여소 ID']
+  USE_MIN varchar [note: '이용 시간']
+  USE_DST varchar [note: '이동 거리']
+
+  Note: '따릉이 건별 대여·반납 · tbCycleRentData · 한 행은 이용 1건. 서울 열린데이터광장 OA-15182. 2026-11-17의 78,817건 중 출발 ID는 전수 매칭했고 도착 ID는 78,345건이 매칭됐다. 미매칭 472건 중 467건은 공란이다. BIKE_ID는 여러 이용 건에서 반복된다.'
+}
+
+Table bike_stock_hourly [headercolor: #475569] {
+  stationId varchar [note: '대여소 ID']
+  stationDt varchar [note: '원천의 정시 관측 시각']
+  parkingBikeTotCnt varchar [note: '대여 가능 자전거 대수']
+  rackTotCnt varchar [note: '거치대 수']
+
+  Note: '따릉이 정시 재고 · bikeListHist · 한 행은 대여소 한 곳의 정시 관측. 출처 서울 열린데이터광장 OA-20447. 2023-07-23~2026-11-18에 값이 있는 보관 구간.'
+}
+
+Table bike_stock_live [headercolor: #475569] {
+  stationId varchar [note: 'bikeList의 대여소 ID']
+  parkingBikeTotCnt varchar [note: 'bikeList의 대여 가능 자전거 대수']
+  collected_at_kst timestamp [note: '수집기가 기록한 조회 시각. bikeList 응답과 저장 CSV를 구분']
+
+  Note: '1번. 따릉이 실시간 재고 · bikeList · 서울 열린데이터광장 OA-15493. 한 행은 수집 회차에서 받은 대여소 한 곳의 재고. 수집 시각은 저장 CSV에서 확인했다.'
+}
+
+Table bike_station_category [headercolor: #475569] {
+  station_id varchar [note: '대여소 ID']
+  station_category varchar [note: '대여소 유형']
+
+  Note: '5번 질문에 필요한 신규 작성 예정 표. 한 행은 대여소 한 곳의 유형 분류.'
+}
+
+Table metro_station_master [headercolor: #475569] {
+  LAT varchar [note: '위도']
+  LOT varchar [note: '경도']
+
+  Note: '지하철 역사마스터 · subwayStationMaster 공개 API 샘플 · 서울 열린데이터광장 OA-21232. 프로젝트의 metro-master.json은 LOT·LAT을 추출한 768개 좌표 쌍.'
+}
+
+Table bus_stop_locations [headercolor: #475569] {
+  NODE_ID varchar [note: '표준 정류소 ID']
+  "X좌표" double
+  "Y좌표" double
+
+  Note: '서울시 버스정류소 위치정보 · 한 행은 정류소 1곳. 서울 열린데이터광장 OA-15067의 2026-09-02 공개 XLSX 헤더로 확인.'
+}
+
+Table asos_weather_hourly [headercolor: #475569] {
+  tm varchar [note: '관측 일시']
+  stnId varchar [note: '관측소 번호']
+  rn varchar [note: '강수량']
+
+  Note: '서울 ASOS 과거 기상 관측 · 한 행은 관측소의 시간별 관측. 7번 질문에는 서울 관측소 108의 값을 사용한다.'
+}
+
+Table dong_resident_population [headercolor: #475569] {
+  ADSTRD_CD varchar [note: '행정동 코드']
+  STDR_YYQU_CD varchar [note: '기준 분기 코드']
+  TOT_REPOP_CO double [note: '총 상주인구']
+
+  Note: '행정동별 상주인구 · VwsmAdstrdRepopW · 한 행은 분기·행정동별 인구 집계. 출처 서울 열린데이터광장 OA-22183. 2021년 1분기~2026년 2분기.'
+}
+
+Table dong_work_population [headercolor: #475569] {
+  ADSTRD_CD varchar [note: '행정동 코드']
+  STDR_YYQU_CD varchar [note: '기준 분기 코드']
+  TOT_WRC_POPLTN_CO double [note: '총 직장인구']
+
+  Note: '행정동별 직장인구 · VwsmAdstrdWrcPopltnW · 한 행은 분기·행정동별 직장인구 집계. 출처 서울 열린데이터광장 OA-22184. 2021년 1분기~2026년 2분기.'
+}
+
+Table dong_living_population [headercolor: #475569] {
+  ADSTRD_CODE_SE varchar [note: '행정동 코드']
+  STDR_DE_ID varchar [note: '기준일']
+  TMZON_PD_SE varchar [note: '시간대']
+  TOT_LVPOP_CO varchar [note: '총 생활인구']
+
+  Note: '서울 생활인구 내국인 · SPOP_LOCAL_RESD_DONG · 한 행은 일자·시간대·행정동별 추정 인구. 출처 서울 열린데이터광장 OA-14991. 연속 확보 구간 2026-06-01~07-31.'
+}
+
+Table dong_boundaries [headercolor: #475569] {
+  ADM_CD varchar [note: '행정동 코드. 현재 보관 GeoJSON 경로는 properties.id이며 코드 체계 확인 필요']
+  ADM_NM varchar [note: '행정동명. 현재 보관 GeoJSON 경로는 properties.name']
+  BASE_DATE date [note: '경계 기준일. 현재 보관 GeoJSON에는 이 필드가 없어 사용할 경계 원본에서 확인 필요']
+  geometry json [note: '행정동 경계 도형']
+
+  Note: '3·4·9·10·13번 질문에 필요한 경계 컬럼명으로 표시했다. 프로젝트가 보관한 seoul-dongs.geojson은 2026년 10월 버전의 가공본이다.'
+}
+
+Table seoul_culture_events [headercolor: #475569] {
+  TITLE varchar [note: '행사명']
+  STRTDATE varchar [note: '시작일']
+  END_DATE varchar [note: '종료일']
+  LAT varchar [note: '위도']
+  LOT varchar [note: '경도']
+  PRO_TIME varchar [note: '프로그램 시간']
+
+  Note: '서울시 문화행사 일정 · culturalEventInfo · 한 행은 공개 행사 목록의 레코드 1건. 출처 서울 열린데이터광장 OA-23041.'
+}
+
+Table analysis_live_station_map [headercolor: #0F766E] {
+  station_id varchar
+  station_name varchar
+  latitude double
+  longitude double
+  available_bikes integer
+  collected_at_kst timestamp
+
+  Note: '1번. 한 행은 최신 정상 스냅샷의 대여소 한 곳. 대여소 좌표에 대여 가능 대수와 수집 시각을 표시한다. 페이지 확인을 마친 최신 성공 회차를 통째로 사용하고 수집 실패 시 직전 성공 회차와 시각을 표시한다.'
+}
+
+Table analysis_station_context [headercolor: #0F766E] {
+  station_id varchar
+  dong_code varchar
+  boundary_version varchar
+  nearest_metro_distance_m double
+  nearest_bus_distance_m double
+
+  Note: '3·4·8·9·10·11·13번. 한 행은 선택한 대여소 기준정보·경계 버전에서 대여소 한 곳의 공간 정보. 같은 좌표계에서 좌표가 속한 행정동을 찾고 지하철역·버스 정류소까지의 최근접 직선거리를 각각 계산한다. 과거 위치 이력이 없으면 사용한 기준정보 시점을 기록한다.'
+}
+
+Table analysis_trip_enriched [headercolor: #0F766E] {
+  origin_station_id varchar
+  destination_station_id varchar
+  rent_at_kst timestamp
+  return_at_kst timestamp
+  origin_dong_code varchar
+  destination_dong_code varchar
+  origin_station_category varchar
+  destination_station_category varchar
+  duration_min double
+  distance_m double
+
+  Note: '5·6·13번. 한 행은 이용 1건. 출발과 도착을 각각 매핑하고 미매핑 이용 건을 보존한다. 출발 유형 비율은 미분류를 포함하고 유형 간 Top 10은 양쪽이 분류된 건을 사용한다. 행정동 이동은 출발 시각을 기준으로 집계하고 동 내부 이동과 미매핑 건은 구분한다. 도착 시각 기준 집계는 별도로 계산한다. 시간·거리는 각각 유효 건을 기준으로 분포·중앙값·P90을 계산하고 0값 정책은 확정 후 적용한다.'
+}
+
+Table analysis_station_hourly [headercolor: #0F766E] {
+  station_id varchar
+  hour_kst timestamp
+  available_bikes integer
+  rack_count integer
+  stock_observed boolean
+  stock_expected boolean
+  rentals bigint
+  returns bigint
+  rain_mm double
+
+  Note: '2·3·4·7·8·9·10·11·12번 공통. 한 행은 대여소 × KST 날짜·시간. 대여는 출발, 반납은 도착 시각으로 각각 시간 집계한 뒤 정시 관측과 결합한다. 수집이 완료된 이용 구간만 미발생을 0건으로 처리한다. 재고 미관측은 NULL이며 기대 관측 여부는 확인된 운영 기간과 예정 회차로 판단한다. 7번은 강수·무강수와 계절·요일·출퇴근 시간대를 맞춰 비교한다.'
+}
+
+Table analysis_station_neighbors [headercolor: #0F766E] {
+  station_id varchar
+  neighbor_station_id varchar
+  distance_m double
+
+  Note: '2·4·12번. 한 행은 선택한 대여소 기준정보에서 서로 다른 두 대여소의 방향 있는 쌍. 직선거리를 남겨 반경을 바꾸거나 운영 상태에 맞는 가장 가까운 대안을 찾는다. 반경 동시 부족 계산에서 중심 대여소를 별도로 포함한다.'
+}
+
+Table analysis_station_area_hourly [headercolor: #0F766E] {
+  station_id varchar
+  radius_m double
+  hour_kst timestamp
+  expected_station_count integer
+  observed_station_count integer
+  simultaneous_zero boolean
+  total_available_bikes bigint
+  total_racks bigint
+  nearest_alternative_station_id varchar
+  nearest_alternative_distance_m double
+  alternative_available_bikes integer
+
+  Note: '2·4·12번. 한 행은 중심 대여소 × 선택 반경 × KST 날짜·시간. 중심과 반경 내 운영 대여소가 모두 관측된 시각이 동시 부족률의 분모다. 인근 대여소가 없으면 별도로 표시한다. 풍족률은 총 거치대가 양수인 유효 관측에서 총재고 ÷ 총거치대로 판정한다. 통폐합 검토는 같은 시간대 대안의 재고와 대여소별 관측률·이용량을 함께 본다.'
+}
+
+Table analysis_station_transit_usage [headercolor: #0F766E] {
+  station_id varchar
+  period_start date
+  period_end_exclusive date
+  rentals bigint
+  nearest_metro_distance_m double
+  nearest_bus_distance_m double
+
+  Note: '8번. 한 행은 대여소 × 선택 기간. 지하철과 버스의 최근접 거리 각각을 같은 기간의 대여 건수와 비교한다.'
+}
+
+Table analysis_dong_hourly [headercolor: #0F766E] {
+  dong_code varchar
+  hour_kst timestamp
+  rentals bigint
+  returns bigint
+  active_station_count integer
+  zero_stock_observations bigint
+  valid_stock_observations bigint
+  total_available_bikes bigint
+  total_racks bigint
+  land_area_km2 double
+  work_population double
+  resident_population double
+  living_population double
+
+  Note: '3·4·9·10번. 한 행은 선택한 경계 버전에서 행정동 × KST 날짜·시간. 일단 행정동 단위로 대여소 지표를 집계한 뒤 인구를 결합한다. 월별 대여·반납과 전년 동월 증감은 기간이 같은 자료로 계산한다. 출퇴근 순유입은 반납 − 대여다. 분기 인구는 시간에 걸쳐 합산하지 않고 생활인구는 비교 기간·시간대 평균을 쓴다.'
+}
+
+Table analysis_event_station_hourly [headercolor: #0F766E] {
+  event_key varchar [note: '행사 목록 정제 단계에서 생성하는 식별자']
+  station_id varchar
+  hour_kst timestamp
+  distance_m double
+  comparison_group varchar [note: '행사 또는 같은 요일·시간대의 비교일']
+  rentals bigint
+  returns bigint
+
+  Note: '11번. 한 행은 행사 × 반경 안 대여소 × KST 날짜·시간. 기본 반경은 500m. 겹치는 다른 행사 관측은 비교일 선별에서 확인한다. PRO_TIME에서 시작 시각을 확인한 행사는 전후 시간대를 비교하고 확인이 어려운 행사는 날짜 단위로 집계한다.'
+}
+
+// 대여소 기준정보의 2026-11-18 CSV 표본에는 RENT_ID 중복이 없다.
+Ref trip_origin: bike_trip_history.RENT_STATION_ID > bike_station_master.RENT_ID
+Ref trip_destination: bike_trip_history.RETURN_STATION_ID >? bike_station_master.RENT_ID
+Ref hourly_stock_station: bike_stock_hourly.stationId > bike_station_master.RENT_ID
+Ref live_stock_station: bike_stock_live.stationId > bike_station_master.RENT_ID
+Ref planned_station_category: bike_station_category.station_id > bike_station_master.RENT_ID
+
+// ID 관계와 별도로, 공간·기간 조건을 거치는 계산 결과를 연결한다.
+Dep live_map_snapshot: bike_stock_live -> analysis_live_station_map [note: '페이지가 모두 확인된 가장 최신 회차의 재고와 수집 시각을 게시.']
+Dep live_map_station: bike_station_master -> analysis_live_station_map [note: 'stationId와 RENT_ID로 이름과 좌표를 연결. 좌표 미매핑 대여소를 집계.']
+
+Dep station_context_ids: bike_station_master -> analysis_station_context [note: '대여소 ID 및 좌표와 좌표 기준 시점을 사용.']
+Dep station_context_dong: dong_boundaries -> analysis_station_context [note: 'STA_LONG·STA_LAT 점을 선택한 버전의 경계 도형에 공간 매칭. 미매핑 보존.']
+Dep station_context_metro: metro_station_master -> analysis_station_context [note: 'LOT·LAT을 대여소 좌표와 비교해 최근접 역 직선거리 계산.']
+Dep station_context_bus: bus_stop_locations -> analysis_station_context [note: 'X좌표·Y좌표의 좌표계를 확인하고 대여소 좌표와 비교해 최근접 정류소 직선거리 계산.']
+
+Dep enriched_trip_source: bike_trip_history -> analysis_trip_enriched [note: '출발·도착 ID 및 각 시각을 유지하고 이용시간과 거리를 수치로 변환.']
+Dep enriched_trip_dongs: analysis_station_context -> analysis_trip_enriched [note: '출발 ID와 도착 ID로 각각 공간 정보 조회.']
+Dep enriched_trip_categories: bike_station_category -> analysis_trip_enriched [note: '출발 ID와 도착 ID로 유형표를 각각 조회하고 미분류를 보존.']
+
+Dep station_hourly_scope: bike_station_master -> analysis_station_hourly [note: '대여소 기준정보와 확인된 운영 기간을 이용해 기대 관측 범위를 판단.']
+Dep station_hourly_trip: bike_trip_history -> analysis_station_hourly [note: 'RENT_DT와 RENT_STATION_ID로 출발 건수, RTN_DT와 RETURN_STATION_ID로 도착 건수를 각각 집계. 이미 집계된 두 결과를 대여소·시간으로 결합.']
+Dep station_hourly_stock: bike_stock_hourly -> analysis_station_hourly [note: 'stationId·stationDt 기준 정시 관측을 연결. 중복 관측 및 누락을 확인.']
+Dep station_hourly_weather: asos_weather_hourly -> analysis_station_hourly [note: 'stnId 108의 tm을 stationDt와 같은 KST 정시로 맞춰 강수량을 연결. rn 공란의 분류 기준은 확인 후 적용.']
+
+Dep station_distances: bike_station_master -> analysis_station_neighbors [note: '표준화한 대여소 좌표로 서로 다른 대여소 쌍의 직선거리 계산.']
+Dep station_radius_members: analysis_station_neighbors -> analysis_station_area_hourly [note: '거리 m로 반경 내 대여소를 정하고 중심을 포함. MapLibre 클러스터는 지도 표시용.']
+Dep station_area_stock: analysis_station_hourly -> analysis_station_area_hourly [note: '같은 정시의 중심·주변 재고를 비교하고, 선택한 대안 대여소도 같은 정시로 연결.']
+
+Dep station_transit_distances: analysis_station_context -> analysis_station_transit_usage [note: '대여소 ID에 따른 지하철·버스 최근접 거리 조회.']
+Dep station_transit_rentals: analysis_station_hourly -> analysis_station_transit_usage [note: '선택 기간의 수집 완료 시간을 기준으로 대여소별 대여 건수를 집계.']
+
+Dep dong_hourly_activity: analysis_station_hourly -> analysis_dong_hourly [note: '대여·반납은 각 행위의 시간과 장소를 기준으로 집계. 재고 분자와 분모를 따로 합산.']
+Dep dong_hourly_station_map: analysis_station_context -> analysis_dong_hourly [note: '대여소 ID로 연결한 행정동 코드에 활동 배정.']
+Dep dong_hourly_geometry: dong_boundaries -> analysis_dong_hourly [note: '선택한 경계 버전에서 행정동 면적을 km²로 계산.']
+Dep dong_hourly_workers: dong_work_population -> analysis_dong_hourly [note: '변환·검증한 행정동 코드와 STDR_YYQU_CD 분기로 연결. 직장인구 밀도는 면적을 분모로 계산.']
+Dep dong_hourly_residents: dong_resident_population -> analysis_dong_hourly [note: '변환·검증한 행정동 코드와 STDR_YYQU_CD 분기로 연결.']
+Dep dong_hourly_living: dong_living_population -> analysis_dong_hourly [note: '변환·검증한 행정동 코드와 STDR_DE_ID·TMZON_PD_SE로 같은 KST 날짜·시간을 연결. 내국인 추정 인구.']
+
+Dep event_window: seoul_culture_events -> analysis_event_station_hourly [note: '행사 좌표와 유효한 일정으로 대상 반경 및 비교 구간을 정함.']
+Dep event_station_distance: bike_station_master -> analysis_event_station_hourly [note: '행사 LAT·LOT과 대여소 STA_LAT·STA_LONG로 직선거리를 계산해 기본 500m 이내 선정.']
+Dep event_station_activity: analysis_station_hourly -> analysis_event_station_hourly [note: '대상 대여소 ID와 시간 구간을 연결해 대여·반납을 비교.']
+
+TableGroup bike_sources {
+  bike_station_master
+  bike_trip_history
+  bike_stock_hourly
+  bike_stock_live
+  bike_station_category
+}
+
+TableGroup transport_sources {
+  metro_station_master
+  bus_stop_locations
+}
+
+TableGroup weather_sources {
+  asos_weather_hourly
+}
+
+TableGroup population_and_boundaries {
+  dong_resident_population
+  dong_work_population
+  dong_living_population
+  dong_boundaries
+}
+
+TableGroup events {
+  seoul_culture_events
+}
+
+TableGroup analysis_models {
+  analysis_live_station_map
+  analysis_station_context
+  analysis_trip_enriched
+  analysis_station_hourly
+  analysis_station_neighbors
+  analysis_station_area_hourly
+  analysis_station_transit_usage
+  analysis_dong_hourly
+  analysis_event_station_hourly
+}

@@ -1,0 +1,266 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1284" height="1646.8333333333335" viewBox="0 0 1284 1646.8333333333335" role="img" aria-labelledby="overview-title overview-desc">
+<title id="overview-title">공차 데이터 모델</title>
+<desc id="overview-desc">대시보드 1번부터 13번까지의 전체 표 22개. 파란 점선 화살표 27개는 분석 흐름이고, 하단의 실선 5개는 대여소 ID 관계다.</desc>
+<defs>
+  <marker id="arrow" viewBox="0 0 9 10" refX="8.2" refY="5" markerWidth="6" markerHeight="7" orient="auto">
+    <path d="M0,0 L9,5 L0,10 Z" fill="#2876AC"/>
+  </marker>
+</defs>
+<style>
+  svg{font-family:"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#F7FAFC}
+  .title{fill:#132D42;font-size:41px;font-weight:700}
+  .subtitle{fill:#476276;font-size:16px}
+  .legend{fill:#344F64;font-size:15px;font-weight:600}
+  .section-title{fill:#18394D;font-size:19px;font-weight:700}
+  .card-title{fill:#19384E;font-size:18px;font-weight:700}
+  .card-id{fill:#415A70;font-family:Menlo,"DejaVu Sans Mono",monospace;font-size:12px}
+  .card-grain{fill:#405D70;font-size:14px}
+  .card-question{fill:#145C3D;font-size:13px;font-weight:700}
+  .flow-line{fill:none;stroke:#2876AC;stroke-width:1.8;stroke-dasharray:6 4;stroke-opacity:.78;stroke-linejoin:round}
+  .ref-line{fill:none;stroke:#405668;stroke-width:2;stroke-linejoin:round}
+  .ref-field{fill:#415A70;font-family:Menlo,"DejaVu Sans Mono",monospace;font-size:11px}
+  .ref-role{fill:#405668;font-size:11px}
+  .flow-line:hover{stroke-width:4;stroke-opacity:1}
+</style>
+<rect x="0" y="0" width="1284" height="1646.8333333333335" rx="0" fill="#F7FAFC" stroke="none"/>
+<text x="44" y="60" class="title" text-anchor="start">공차 데이터 모델</text>
+<text x="47" y="89" class="subtitle" text-anchor="start">대시보드 질문 1~13 · 표 22개 · 연결 32개</text>
+<path d="M942,49 L982,49" class="flow-line" marker-end="url(#arrow)"/>
+<text x="995" y="54" class="legend" text-anchor="start">분석 데이터 흐름</text>
+<path d="M942,78 L982,78" class="ref-line"/>
+<text x="995" y="83" class="legend" text-anchor="start">대여소 ID 관계</text>
+<text x="49" y="130" class="section-title" text-anchor="start">원천과 기준정보</text><path d="M49,142 H314" stroke="#B4C6D4" stroke-width="2"/><text x="474" y="130" class="section-title" text-anchor="start">공통 분석 테이블</text><path d="M474,142 H761" stroke="#A5D9CD" stroke-width="2"/><text x="921" y="130" class="section-title" text-anchor="start">대시보드 분석 결과</text><path d="M921,142 H1235" stroke="#AED9BA" stroke-width="2"/>
+<g transform="translate(44 156)">
+<path class="flow-line" data-dependency="live_map_snapshot" d="M270,55 L735,55 L735,60.83333333333337 L877,60.833333333333336" marker-end="url(#arrow)"><title>페이지가 모두 확인된 가장 최신 회차의 재고와 수집 시각을 게시.</title></path><path class="flow-line" data-dependency="live_map_station" d="M270,213.50000000000014 L288,213.5000000000001 L288,84.16666666666663 L877,84.16666666666667" marker-end="url(#arrow)"><title>stationId와 RENT_ID로 이름과 좌표를 연결. 좌표 미매핑 대여소를 집계.</title></path><path class="flow-line" data-dependency="station_context_ids" d="M270,260.1666666666668 L299,260.16666666666686 L299,648.8333333333335 L430,648.8333333333335" marker-end="url(#arrow)"><title>대여소 ID 및 좌표와 좌표 기준 시점을 사용.</title></path><path class="flow-line" data-dependency="station_context_dong" d="M270,841.1666666666669 L288,841.1666666666669 L288,690.8333333333335 L430,690.8333333333335" marker-end="url(#arrow)"><title>STA_LONG·STA_LAT 점을 선택한 버전의 경계 도형에 공간 매칭. 미매핑 보존.</title></path><path class="flow-line" data-dependency="station_context_metro" d="M270,588.8333333333335 L288,588.8333333333335 L288,662.8333333333335 L430,662.8333333333335" marker-end="url(#arrow)"><title>LOT·LAT을 대여소 좌표와 비교해 최근접 역 직선거리 계산.</title></path><path class="flow-line" data-dependency="station_context_bus" d="M270,676.8333333333335 L430,676.8333333333335" marker-end="url(#arrow)"><title>X좌표·Y좌표의 좌표계를 확인하고 대여소 좌표와 비교해 최근접 정류소 직선거리 계산.</title></path><path class="flow-line" data-dependency="enriched_trip_source" d="M270,512.5000000000002 L746,512.5000000000001 L746,652.3333333333335 L877,652.3333333333335" marker-end="url(#arrow)"><title>출발·도착 ID 및 각 시각을 유지하고 이용시간과 거리를 수치로 변환.</title></path><path class="flow-line" data-dependency="enriched_trip_dongs" d="M717,669.8333333333335 L877,669.8333333333335" marker-end="url(#arrow)"><title>출발 ID와 도착 ID로 각각 공간 정보 조회.</title></path><path class="flow-line" data-dependency="enriched_trip_categories" d="M270,764.8333333333335 L757,764.8333333333335 L757,687.3333333333335 L877,687.3333333333335" marker-end="url(#arrow)"><title>출발 ID와 도착 ID로 유형표를 각각 조회하고 미분류를 보존.</title></path><path class="flow-line" data-dependency="station_hourly_scope" d="M270,248.50000000000014 L310,248.5000000000001 L310,384.8333333333335 L430,384.8333333333335" marker-end="url(#arrow)"><title>대여소 기준정보와 확인된 운영 기간을 이용해 기대 관측 범위를 판단.</title></path><path class="flow-line" data-dependency="station_hourly_trip" d="M270,489.1666666666668 L310,489.16666666666686 L310,426.8333333333335 L430,426.8333333333335" marker-end="url(#arrow)"><title>RENT_DT와 RENT_STATION_ID로 출발 건수, RTN_DT와 RETURN_STATION_ID로 도착 건수를 각각 집계. 이미 집계된 두 결과를 대여소·시간으로 결합.</title></path><path class="flow-line" data-dependency="station_hourly_stock" d="M270,324.8333333333335 L288,324.8333333333335 L288,398.8333333333335 L430,398.8333333333335" marker-end="url(#arrow)"><title>stationId·stationDt 기준 정시 관측을 연결. 중복 관측 및 누락을 확인.</title></path><path class="flow-line" data-dependency="station_hourly_weather" d="M270,412.8333333333335 L430,412.8333333333335" marker-end="url(#arrow)"><title>stnId 108의 tm을 stationDt와 같은 KST 정시로 맞춰 강수량을 연결. rn 공란의 분류 기준은 확인 후 적용.</title></path><path class="flow-line" data-dependency="station_distances" d="M270,236.83333333333348 L430,236.83333333333348" marker-end="url(#arrow)"><title>표준화한 대여소 좌표로 서로 다른 대여소 쌍의 직선거리 계산.</title></path><path class="flow-line" data-dependency="station_radius_members" d="M717,236.83333333333348 L877,236.83333333333346" marker-end="url(#arrow)"><title>거리 m로 반경 내 대여소를 정하고 중심을 포함. MapLibre 클러스터는 지도 표시용.</title></path><path class="flow-line" data-dependency="station_area_stock" d="M717,398.8333333333335 L746,398.8333333333335 L746,260.16666666666674 L877,260.1666666666668" marker-end="url(#arrow)"><title>같은 정시의 중심·주변 재고를 비교하고, 선택한 대안 대여소도 같은 정시로 연결.</title></path><path class="flow-line" data-dependency="station_transit_distances" d="M717,652.3333333333335 L735,652.3333333333335 L735,436.16666666666674 L877,436.1666666666668" marker-end="url(#arrow)"><title>대여소 ID에 따른 지하철·버스 최근접 거리 조회.</title></path><path class="flow-line" data-dependency="station_transit_rentals" d="M717,412.8333333333335 L877,412.8333333333334" marker-end="url(#arrow)"><title>선택 기간의 수집 완료 시간을 기준으로 대여소별 대여 건수를 집계.</title></path><path class="flow-line" data-dependency="dong_hourly_activity" d="M717,426.8333333333335 L768,426.8333333333335 L768,910.8333333333335 L877,910.8333333333335" marker-end="url(#arrow)"><title>대여·반납은 각 행위의 시간과 장소를 기준으로 집계. 재고 분자와 분모를 따로 합산.</title></path><path class="flow-line" data-dependency="dong_hourly_station_map" d="M717,687.3333333333335 L746,687.3333333333335 L746,920.8333333333335 L877,920.8333333333335" marker-end="url(#arrow)"><title>대여소 ID로 연결한 행정동 코드에 활동 배정.</title></path><path class="flow-line" data-dependency="dong_hourly_geometry" d="M270,864.5000000000001 L735,864.5000000000002 L735,930.8333333333335 L877,930.8333333333335" marker-end="url(#arrow)"><title>선택한 경계 버전에서 행정동 면적을 km²로 계산.</title></path><path class="flow-line" data-dependency="dong_hourly_workers" d="M270,940.8333333333335 L877,940.8333333333335" marker-end="url(#arrow)"><title>변환·검증한 행정동 코드와 STDR_YYQU_CD 분기로 연결. 직장인구 밀도는 면적을 분모로 계산.</title></path><path class="flow-line" data-dependency="dong_hourly_residents" d="M270,1028.8333333333335 L735,1028.8333333333335 L735,950.8333333333335 L877,950.8333333333335" marker-end="url(#arrow)"><title>변환·검증한 행정동 코드와 STDR_YYQU_CD 분기로 연결.</title></path><path class="flow-line" data-dependency="dong_hourly_living" d="M270,1116.8333333333335 L746,1116.8333333333335 L746,960.8333333333335 L877,960.8333333333335" marker-end="url(#arrow)"><title>변환·검증한 행정동 코드와 STDR_DE_ID·TMZON_PD_SE로 같은 KST 날짜·시간을 연결. 내국인 추정 인구.</title></path><path class="flow-line" data-dependency="event_window" d="M270,143.0000000000001 L877,143.0000000000001" marker-end="url(#arrow)"><title>행사 좌표와 유효한 일정으로 대상 반경 및 비교 구간을 정함.</title></path><path class="flow-line" data-dependency="event_station_distance" d="M270,225.16666666666683 L299,225.16666666666686 L299,160.5000000000001 L877,160.5000000000001" marker-end="url(#arrow)"><title>행사 LAT·LOT과 대여소 STA_LAT·STA_LONG로 직선거리를 계산해 기본 500m 이내 선정.</title></path><path class="flow-line" data-dependency="event_station_activity" d="M717,384.8333333333335 L735,384.8333333333335 L735,178.0000000000001 L877,178.0000000000001" marker-end="url(#arrow)"><title>대상 대여소 ID와 시간 구간을 연결해 대여·반납을 비교.</title></path>
+<g class="table-card" data-table="bike_stock_live"><title>실시간 재고
+bike_stock_live
+stationId, parkingBikeTotCnt, collected_at_kst
+1번. 따릉이 실시간 재고 · bikeList · 서울 열린데이터광장 OA-15493. 한 행은 수집 회차에서 받은 대여소 한 곳의 재고. 수집 시각은 저장 CSV에서 확인했다.</title>
+<rect x="5" y="20" width="265" height="70" rx="11" fill="#FFFFFF" stroke="#CDD7E2"/>
+<rect x="6" y="21" width="5" height="68" rx="2" fill="#51677C" stroke="none"/>
+<text x="20" y="44" class="card-title" text-anchor="start">실시간 재고</text>
+<text x="20" y="63" class="card-id" text-anchor="start">bike_stock_live</text>
+<text x="20" y="81" class="card-grain" text-anchor="start">대여소 × 수집 회차</text>
+
+</g><g class="table-card" data-table="bike_stock_hourly"><title>정시 재고
+bike_stock_hourly
+stationId, stationDt, parkingBikeTotCnt, rackTotCnt
+따릉이 정시 재고 · bikeListHist · 한 행은 대여소 한 곳의 정시 관측. 출처 서울 열린데이터광장 OA-20447. 2023-07-23~2026-11-18에 값이 있는 보관 구간.</title>
+<rect x="5" y="289.8333333333335" width="265" height="70" rx="11" fill="#FFFFFF" stroke="#CDD7E2"/>
+<rect x="6" y="290.8333333333335" width="5" height="68" rx="2" fill="#51677C" stroke="none"/>
+<text x="20" y="313.8333333333335" class="card-title" text-anchor="start">정시 재고</text>
+<text x="20" y="332.8333333333335" class="card-id" text-anchor="start">bike_stock_hourly</text>
+<text x="20" y="350.8333333333335" class="card-grain" text-anchor="start">대여소 × 정시</text>
+
+</g><g class="table-card" data-table="bike_station_master"><title>대여소 기준정보
+bike_station_master
+STA_LOC, RENT_ID, RENT_NO, RENT_NM, RENT_ID_NM, HOLD_NUM, STA_ADD1, STA_ADD2, STA_LAT, STA_LONG, START_INDEX, END_INDEX, RNUM
+따릉이 대여소 기준정보 · tbCycleStationInfo · 한 행은 대여소 조회 레코드. 출처 서울 열린데이터광장 OA-13252. 2026-11-19 조회분 3,250행.</title>
+<rect x="5" y="201.83333333333348" width="265" height="70" rx="11" fill="#FFFFFF" stroke="#CDD7E2"/>
+<rect x="6" y="202.83333333333348" width="5" height="68" rx="2" fill="#51677C" stroke="none"/>
+<text x="20" y="225.83333333333348" class="card-title" text-anchor="start">대여소 기준정보</text>
+<text x="20" y="244.83333333333348" class="card-id" text-anchor="start">bike_station_master</text>
+<text x="20" y="262.8333333333335" class="card-grain" text-anchor="start">대여소 ID · 위치 · 거치대</text>
+
+</g><g class="table-card" data-table="bike_trip_history"><title>건별 대여·반납
+bike_trip_history
+BIKE_ID, RENT_DT, RENT_STATION_ID, RTN_DT, RETURN_STATION_ID, USE_MIN, USE_DST
+따릉이 건별 대여·반납 · tbCycleRentData · 한 행은 이용 1건. 서울 열린데이터광장 OA-15182. 2026-11-17의 78,817건 중 출발 ID는 전수 매칭했고 도착 ID는 78,345건이 매칭됐다. 미매칭 472건 중 467건은 공란이다. BIKE_ID는 여러 이용 건에서 반복된다.</title>
+<rect x="5" y="465.8333333333335" width="265" height="70" rx="11" fill="#FFFFFF" stroke="#CDD7E2"/>
+<rect x="6" y="466.8333333333335" width="5" height="68" rx="2" fill="#51677C" stroke="none"/>
+<text x="20" y="489.8333333333335" class="card-title" text-anchor="start">건별 대여·반납</text>
+<text x="20" y="508.8333333333335" class="card-id" text-anchor="start">bike_trip_history</text>
+<text x="20" y="526.8333333333335" class="card-grain" text-anchor="start">이용 1건</text>
+
+</g><g class="table-card" data-table="asos_weather_hourly"><title>서울 ASOS 기상
+asos_weather_hourly
+tm, stnId, rn
+서울 ASOS 과거 기상 관측 · 한 행은 관측소의 시간별 관측. 7번 질문에는 서울 관측소 108의 값을 사용한다.</title>
+<rect x="5" y="377.8333333333335" width="265" height="70" rx="11" fill="#FFFFFF" stroke="#CDD7E2"/>
+<rect x="6" y="378.8333333333335" width="5" height="68" rx="2" fill="#51677C" stroke="none"/>
+<text x="20" y="401.8333333333335" class="card-title" text-anchor="start">서울 ASOS 기상</text>
+<text x="20" y="420.8333333333335" class="card-id" text-anchor="start">asos_weather_hourly</text>
+<text x="20" y="438.8333333333335" class="card-grain" text-anchor="start">서울 관측소 × 정시</text>
+
+</g><g class="table-card" data-table="dong_boundaries"><title>행정동 경계
+dong_boundaries
+ADM_CD, ADM_NM, BASE_DATE, geometry
+3·4·9·10·13번 질문에 필요한 경계 컬럼명으로 표시했다. 프로젝트가 보관한 seoul-dongs.geojson은 2026년 10월 버전의 가공본이다.</title>
+<rect x="5" y="817.8333333333335" width="265" height="70" rx="11" fill="#FFFFFF" stroke="#CDD7E2"/>
+<rect x="6" y="818.8333333333335" width="5" height="68" rx="2" fill="#51677C" stroke="none"/>
+<text x="20" y="841.8333333333335" class="card-title" text-anchor="start">행정동 경계</text>
+<text x="20" y="860.8333333333335" class="card-id" text-anchor="start">dong_boundaries</text>
+<text x="20" y="878.8333333333335" class="card-grain" text-anchor="start">행정동 × 경계 버전</text>
+
+</g><g class="table-card" data-table="metro_station_master"><title>지하철 역사마스터
+metro_station_master
+LAT, LOT
+지하철 역사마스터 · subwayStationMaster 공개 API 샘플 · 서울 열린데이터광장 OA-21232. 프로젝트의 metro-master.json은 LOT·LAT을 추출한 768개 좌표 쌍.</title>
+<rect x="5" y="553.8333333333335" width="265" height="70" rx="11" fill="#FFFFFF" stroke="#CDD7E2"/>
+<rect x="6" y="554.8333333333335" width="5" height="68" rx="2" fill="#51677C" stroke="none"/>
+<text x="20" y="577.8333333333335" class="card-title" text-anchor="start">지하철 역사마스터</text>
+<text x="20" y="596.8333333333335" class="card-id" text-anchor="start">metro_station_master</text>
+<text x="20" y="614.8333333333335" class="card-grain" text-anchor="start">역사 좌표</text>
+
+</g><g class="table-card" data-table="bus_stop_locations"><title>버스 정류소 위치
+bus_stop_locations
+NODE_ID, X좌표, Y좌표
+서울시 버스정류소 위치정보 · 한 행은 정류소 1곳. 서울 열린데이터광장 OA-15067의 2026-09-02 공개 XLSX 헤더로 확인.</title>
+<rect x="5" y="641.8333333333335" width="265" height="70" rx="11" fill="#FFFFFF" stroke="#CDD7E2"/>
+<rect x="6" y="642.8333333333335" width="5" height="68" rx="2" fill="#51677C" stroke="none"/>
+<text x="20" y="665.8333333333335" class="card-title" text-anchor="start">버스 정류소 위치</text>
+<text x="20" y="684.8333333333335" class="card-id" text-anchor="start">bus_stop_locations</text>
+<text x="20" y="702.8333333333335" class="card-grain" text-anchor="start">정류소 ID · 좌표</text>
+
+</g><g class="table-card" data-table="bike_station_category"><title>대여소 유형표
+bike_station_category
+station_id, station_category
+5번 질문에 필요한 신규 작성 예정 표. 한 행은 대여소 한 곳의 유형 분류.</title>
+<rect x="5" y="729.8333333333335" width="265" height="70" rx="11" fill="#FFFFFF" stroke="#CDD7E2"/>
+<rect x="6" y="730.8333333333335" width="5" height="68" rx="2" fill="#51677C" stroke="none"/>
+<text x="20" y="753.8333333333335" class="card-title" text-anchor="start">대여소 유형표</text>
+<text x="20" y="772.8333333333335" class="card-id" text-anchor="start">bike_station_category</text>
+<text x="20" y="790.8333333333335" class="card-grain" text-anchor="start">대여소별 유형 · 작성 예정</text>
+
+</g><g class="table-card" data-table="dong_work_population"><title>직장인구
+dong_work_population
+ADSTRD_CD, STDR_YYQU_CD, TOT_WRC_POPLTN_CO
+행정동별 직장인구 · VwsmAdstrdWrcPopltnW · 한 행은 분기·행정동별 직장인구 집계. 출처 서울 열린데이터광장 OA-22184. 2021년 1분기~2026년 2분기.</title>
+<rect x="5" y="905.8333333333335" width="265" height="70" rx="11" fill="#FFFFFF" stroke="#CDD7E2"/>
+<rect x="6" y="906.8333333333335" width="5" height="68" rx="2" fill="#51677C" stroke="none"/>
+<text x="20" y="929.8333333333335" class="card-title" text-anchor="start">직장인구</text>
+<text x="20" y="948.8333333333335" class="card-id" text-anchor="start">dong_work_population</text>
+<text x="20" y="966.8333333333335" class="card-grain" text-anchor="start">행정동 × 분기</text>
+
+</g><g class="table-card" data-table="dong_resident_population"><title>상주인구
+dong_resident_population
+ADSTRD_CD, STDR_YYQU_CD, TOT_REPOP_CO
+행정동별 상주인구 · VwsmAdstrdRepopW · 한 행은 분기·행정동별 인구 집계. 출처 서울 열린데이터광장 OA-22183. 2021년 1분기~2026년 2분기.</title>
+<rect x="5" y="993.8333333333335" width="265" height="70" rx="11" fill="#FFFFFF" stroke="#CDD7E2"/>
+<rect x="6" y="994.8333333333335" width="5" height="68" rx="2" fill="#51677C" stroke="none"/>
+<text x="20" y="1017.8333333333335" class="card-title" text-anchor="start">상주인구</text>
+<text x="20" y="1036.8333333333335" class="card-id" text-anchor="start">dong_resident_population</text>
+<text x="20" y="1054.8333333333335" class="card-grain" text-anchor="start">행정동 × 분기</text>
+
+</g><g class="table-card" data-table="dong_living_population"><title>생활인구
+dong_living_population
+ADSTRD_CODE_SE, STDR_DE_ID, TMZON_PD_SE, TOT_LVPOP_CO
+서울 생활인구 내국인 · SPOP_LOCAL_RESD_DONG · 한 행은 일자·시간대·행정동별 추정 인구. 출처 서울 열린데이터광장 OA-14991. 연속 확보 구간 2026-06-01~07-31.</title>
+<rect x="5" y="1081.8333333333335" width="265" height="70" rx="11" fill="#FFFFFF" stroke="#CDD7E2"/>
+<rect x="6" y="1082.8333333333335" width="5" height="68" rx="2" fill="#51677C" stroke="none"/>
+<text x="20" y="1105.8333333333335" class="card-title" text-anchor="start">생활인구</text>
+<text x="20" y="1124.8333333333335" class="card-id" text-anchor="start">dong_living_population</text>
+<text x="20" y="1142.8333333333335" class="card-grain" text-anchor="start">행정동 × 날짜·시간</text>
+
+</g><g class="table-card" data-table="seoul_culture_events"><title>문화행사 일정
+seoul_culture_events
+TITLE, STRTDATE, END_DATE, LAT, LOT, PRO_TIME
+서울시 문화행사 일정 · culturalEventInfo · 한 행은 공개 행사 목록의 레코드 1건. 출처 서울 열린데이터광장 OA-23041.</title>
+<rect x="5" y="108.00000000000011" width="265" height="70" rx="11" fill="#FFFFFF" stroke="#CDD7E2"/>
+<rect x="6" y="109.00000000000011" width="5" height="68" rx="2" fill="#51677C" stroke="none"/>
+<text x="20" y="132.0000000000001" class="card-title" text-anchor="start">문화행사 일정</text>
+<text x="20" y="151.0000000000001" class="card-id" text-anchor="start">seoul_culture_events</text>
+<text x="20" y="169.0000000000001" class="card-grain" text-anchor="start">행사 1건 · 장소와 날짜</text>
+
+</g><g class="table-card" data-table="analysis_station_hourly"><title>대여소별 시간 집계
+analysis_station_hourly
+station_id, hour_kst, available_bikes, rack_count, stock_observed, stock_expected, rentals, returns, rain_mm
+2·3·4·7·8·9·10·11·12번 공통. 한 행은 대여소 × KST 날짜·시간. 대여는 출발, 반납은 도착 시각으로 각각 시간 집계한 뒤 정시 관측과 결합한다. 수집이 완료된 이용 구간만 미발생을 0건으로 처리한다. 재고 미관측은 NULL이며 기대 관측 여부는 확인된 운영 기간과 예정 회차로 판단한다. 7번은 강수·무강수와 계절·요일·출퇴근 시간대를 맞춰 비교한다.</title>
+<rect x="430" y="370.8333333333335" width="287" height="70" rx="11" fill="#F0FDFA" stroke="#86D7CC"/>
+<rect x="431" y="371.8333333333335" width="5" height="68" rx="2" fill="#168179" stroke="none"/>
+<text x="445" y="394.8333333333335" class="card-title" text-anchor="start">대여소별 시간 집계</text>
+<text x="445" y="413.8333333333335" class="card-id" text-anchor="start">analysis_station_hourly</text>
+<text x="445" y="431.8333333333335" class="card-grain" text-anchor="start">대여·반납 · 재고 · 강수</text>
+<text x="704" y="393.8333333333335" class="card-question" text-anchor="end">7번</text>
+</g><g class="table-card" data-table="analysis_station_neighbors"><title>인근 대여소 거리
+analysis_station_neighbors
+station_id, neighbor_station_id, distance_m
+2·4·12번. 한 행은 선택한 대여소 기준정보에서 서로 다른 두 대여소의 방향 있는 쌍. 직선거리를 남겨 반경을 바꾸거나 운영 상태에 맞는 가장 가까운 대안을 찾는다. 반경 동시 부족 계산에서 중심 대여소를 별도로 포함한다.</title>
+<rect x="430" y="201.83333333333348" width="287" height="70" rx="11" fill="#F0FDFA" stroke="#86D7CC"/>
+<rect x="431" y="202.83333333333348" width="5" height="68" rx="2" fill="#168179" stroke="none"/>
+<text x="445" y="225.83333333333348" class="card-title" text-anchor="start">인근 대여소 거리</text>
+<text x="445" y="244.83333333333348" class="card-id" text-anchor="start">analysis_station_neighbors</text>
+<text x="445" y="262.8333333333335" class="card-grain" text-anchor="start">대여소와 인근 대여소의 쌍</text>
+
+</g><g class="table-card" data-table="analysis_station_context"><title>대여소 공간 정보
+analysis_station_context
+station_id, dong_code, boundary_version, nearest_metro_distance_m, nearest_bus_distance_m
+3·4·8·9·10·11·13번. 한 행은 선택한 대여소 기준정보·경계 버전에서 대여소 한 곳의 공간 정보. 같은 좌표계에서 좌표가 속한 행정동을 찾고 지하철역·버스 정류소까지의 최근접 직선거리를 각각 계산한다. 과거 위치 이력이 없으면 사용한 기준정보 시점을 기록한다.</title>
+<rect x="430" y="634.8333333333335" width="287" height="70" rx="11" fill="#F0FDFA" stroke="#86D7CC"/>
+<rect x="431" y="635.8333333333335" width="5" height="68" rx="2" fill="#168179" stroke="none"/>
+<text x="445" y="658.8333333333335" class="card-title" text-anchor="start">대여소 공간 정보</text>
+<text x="445" y="677.8333333333335" class="card-id" text-anchor="start">analysis_station_context</text>
+<text x="445" y="695.8333333333335" class="card-grain" text-anchor="start">행정동 · 최근접 역과 정류소</text>
+
+</g><g class="table-card" data-table="analysis_live_station_map"><title>실시간 재고 지도
+analysis_live_station_map
+station_id, station_name, latitude, longitude, available_bikes, collected_at_kst
+1번. 한 행은 최신 정상 스냅샷의 대여소 한 곳. 대여소 좌표에 대여 가능 대수와 수집 시각을 표시한다. 페이지 확인을 마친 최신 성공 회차를 통째로 사용하고 수집 실패 시 직전 성공 회차와 시각을 표시한다.</title>
+<rect x="877" y="37.5" width="314" height="70" rx="11" fill="#E9F8EF" stroke="#8BC9A4"/>
+<rect x="878" y="38.5" width="5" height="68" rx="2" fill="#278A56" stroke="none"/>
+<text x="892" y="61.5" class="card-title" text-anchor="start">실시간 재고 지도</text>
+<text x="892" y="80.5" class="card-id" text-anchor="start">analysis_live_station_map</text>
+<text x="892" y="98.5" class="card-grain" text-anchor="start">정상 수집된 최신 회차</text>
+<text x="1178" y="60.5" class="card-question" text-anchor="end">1번</text>
+</g><g class="table-card" data-table="analysis_station_area_hourly"><title>반경별 재고·대안
+analysis_station_area_hourly
+station_id, radius_m, hour_kst, expected_station_count, observed_station_count, simultaneous_zero, total_available_bikes, total_racks, nearest_alternative_station_id, nearest_alternative_distance_m, alternative_available_bikes
+2·4·12번. 한 행은 중심 대여소 × 선택 반경 × KST 날짜·시간. 중심과 반경 내 운영 대여소가 모두 관측된 시각이 동시 부족률의 분모다. 인근 대여소가 없으면 별도로 표시한다. 풍족률은 총 거치대가 양수인 유효 관측에서 총재고 ÷ 총거치대로 판정한다. 통폐합 검토는 같은 시간대 대안의 재고와 대여소별 관측률·이용량을 함께 본다.</title>
+<rect x="877" y="213.5000000000001" width="314" height="70" rx="11" fill="#E9F8EF" stroke="#8BC9A4"/>
+<rect x="878" y="214.5000000000001" width="5" height="68" rx="2" fill="#278A56" stroke="none"/>
+<text x="892" y="237.5000000000001" class="card-title" text-anchor="start">반경별 재고·대안</text>
+<text x="892" y="256.5000000000001" class="card-id" text-anchor="start">analysis_station_area_hourly</text>
+<text x="892" y="274.5000000000001" class="card-grain" text-anchor="start">동시 부족 · 풍족 · 통폐합</text>
+<text x="1178" y="236.5000000000001" class="card-question" text-anchor="end">2·4·12번</text>
+</g><g class="table-card" data-table="analysis_trip_enriched"><title>이용 유형·이동 분석
+analysis_trip_enriched
+origin_station_id, destination_station_id, rent_at_kst, return_at_kst, origin_dong_code, destination_dong_code, origin_station_category, destination_station_category, duration_min, distance_m
+5·6·13번. 한 행은 이용 1건. 출발과 도착을 각각 매핑하고 미매핑 이용 건을 보존한다. 출발 유형 비율은 미분류를 포함하고 유형 간 Top 10은 양쪽이 분류된 건을 사용한다. 행정동 이동은 출발 시각을 기준으로 집계하고 동 내부 이동과 미매핑 건은 구분한다. 도착 시각 기준 집계는 별도로 계산한다. 시간·거리는 각각 유효 건을 기준으로 분포·중앙값·P90을 계산하고 0값 정책은 확정 후 적용한다.</title>
+<rect x="877" y="634.8333333333335" width="314" height="70" rx="11" fill="#E9F8EF" stroke="#8BC9A4"/>
+<rect x="878" y="635.8333333333335" width="5" height="68" rx="2" fill="#278A56" stroke="none"/>
+<text x="892" y="658.8333333333335" class="card-title" text-anchor="start">이용 유형·이동 분석</text>
+<text x="892" y="677.8333333333335" class="card-id" text-anchor="start">analysis_trip_enriched</text>
+<text x="892" y="695.8333333333335" class="card-grain" text-anchor="start">유형 · 시간·거리 · 행정동 이동</text>
+<text x="1178" y="657.8333333333335" class="card-question" text-anchor="end">5·6·13번</text>
+</g><g class="table-card" data-table="analysis_station_transit_usage"><title>대중교통 접근성
+analysis_station_transit_usage
+station_id, period_start, period_end_exclusive, rentals, nearest_metro_distance_m, nearest_bus_distance_m
+8번. 한 행은 대여소 × 선택 기간. 지하철과 버스의 최근접 거리 각각을 같은 기간의 대여 건수와 비교한다.</title>
+<rect x="877" y="389.5000000000001" width="314" height="70" rx="11" fill="#E9F8EF" stroke="#8BC9A4"/>
+<rect x="878" y="390.5000000000001" width="5" height="68" rx="2" fill="#278A56" stroke="none"/>
+<text x="892" y="413.5000000000001" class="card-title" text-anchor="start">대중교통 접근성</text>
+<text x="892" y="432.5000000000001" class="card-id" text-anchor="start">analysis_station_transit_usage</text>
+<text x="892" y="450.5000000000001" class="card-grain" text-anchor="start">최근접 거리와 대여량</text>
+<text x="1178" y="412.5000000000001" class="card-question" text-anchor="end">8번</text>
+</g><g class="table-card" data-table="analysis_dong_hourly"><title>행정동별 시간 집계
+analysis_dong_hourly
+dong_code, hour_kst, rentals, returns, active_station_count, zero_stock_observations, valid_stock_observations, total_available_bikes, total_racks, land_area_km2, work_population, resident_population, living_population
+3·4·9·10번. 한 행은 선택한 경계 버전에서 행정동 × KST 날짜·시간. 일단 행정동 단위로 대여소 지표를 집계한 뒤 인구를 결합한다. 월별 대여·반납과 전년 동월 증감은 기간이 같은 자료로 계산한다. 출퇴근 순유입은 반납 − 대여다. 분기 인구는 시간에 걸쳐 합산하지 않고 생활인구는 비교 기간·시간대 평균을 쓴다.</title>
+<rect x="877" y="900.8333333333335" width="314" height="70" rx="11" fill="#E9F8EF" stroke="#8BC9A4"/>
+<rect x="878" y="901.8333333333335" width="5" height="68" rx="2" fill="#278A56" stroke="none"/>
+<text x="892" y="924.8333333333335" class="card-title" text-anchor="start">행정동별 시간 집계</text>
+<text x="892" y="943.8333333333335" class="card-id" text-anchor="start">analysis_dong_hourly</text>
+<text x="892" y="961.8333333333335" class="card-grain" text-anchor="start">이용량 · 부족 · 인구 비교</text>
+<text x="1178" y="923.8333333333335" class="card-question" text-anchor="end">3·4·9·10번</text>
+</g><g class="table-card" data-table="analysis_event_station_hourly"><title>행사 주변 이용량
+analysis_event_station_hourly
+event_key, station_id, hour_kst, distance_m, comparison_group, rentals, returns
+11번. 한 행은 행사 × 반경 안 대여소 × KST 날짜·시간. 기본 반경은 500m. 겹치는 다른 행사 관측은 비교일 선별에서 확인한다. PRO_TIME에서 시작 시각을 확인한 행사는 전후 시간대를 비교하고 확인이 어려운 행사는 날짜 단위로 집계한다.</title>
+<rect x="877" y="125.50000000000011" width="314" height="70" rx="11" fill="#E9F8EF" stroke="#8BC9A4"/>
+<rect x="878" y="126.50000000000011" width="5" height="68" rx="2" fill="#278A56" stroke="none"/>
+<text x="892" y="149.5000000000001" class="card-title" text-anchor="start">행사 주변 이용량</text>
+<text x="892" y="168.5000000000001" class="card-id" text-anchor="start">analysis_event_station_hourly</text>
+<text x="892" y="186.5000000000001" class="card-grain" text-anchor="start">행사일 · 비교일 / 500m</text>
+<text x="1178" y="148.5000000000001" class="card-question" text-anchor="end">11번</text>
+</g>
+</g>
+<g>
+<rect x="23" y="1362.8333333333335" width="1238" height="255" rx="18" fill="#EEF3F7" stroke="#CCD8E4"/>
+<text x="44" y="1397.8333333333335" class="section-title" text-anchor="start">대여소 ID 연결</text>
+<g class="reference" data-reference="stationId"><path class="ref-line" d="M186,1487.8333333333335 V1529.8333333333335 H519.5 V1543.8333333333335"><title>stationId → RENT_ID</title></path></g><g class="reference" data-reference="stationId"><path class="ref-line" d="M490,1487.8333333333335 V1516.8333333333335 H580.75 V1543.8333333333335"><title>stationId → RENT_ID</title></path></g><g class="reference" data-reference="RENT_STATION_ID"><text x="723" y="1501.8333333333335" class="ref-role" text-anchor="middle">대여</text><path class="ref-line" d="M723,1505.8333333333335 V1511.8333333333335 H642 V1543.8333333333335"><title>RENT_STATION_ID → RENT_ID</title></path></g><g class="reference" data-reference="RETURN_STATION_ID"><text x="865" y="1501.8333333333335" class="ref-role" text-anchor="middle">반납</text><path class="ref-line" d="M865,1505.8333333333335 V1518.8333333333335 H703.25 V1543.8333333333335"><title>RETURN_STATION_ID → RENT_ID · 미매핑 허용</title></path></g><g class="reference" data-reference="station_id"><path class="ref-line" d="M1098,1487.8333333333335 V1531.8333333333335 H764.5 V1543.8333333333335"><title>station_id → RENT_ID</title></path></g>
+<g><rect x="44" y="1421.8333333333335" width="284" height="66" rx="10" fill="#FFF" stroke="#CDD7E2"/><text x="186" y="1446.8333333333335" class="card-title" text-anchor="middle">실시간 재고</text><text x="186" y="1470.8333333333335" class="card-id" text-anchor="middle">stationId</text></g><g><rect x="348" y="1421.8333333333335" width="284" height="66" rx="10" fill="#FFF" stroke="#CDD7E2"/><text x="490" y="1446.8333333333335" class="card-title" text-anchor="middle">정시 재고</text><text x="490" y="1470.8333333333335" class="card-id" text-anchor="middle">stationId</text></g><g><rect x="652" y="1421.8333333333335" width="284" height="66" rx="10" fill="#FFF" stroke="#CDD7E2"/><text x="794" y="1446.8333333333335" class="card-title" text-anchor="middle">건별 대여·반납</text><text x="723" y="1468.8333333333335" class="ref-field" text-anchor="middle">RENT_STATION_ID</text><text x="865" y="1468.8333333333335" class="ref-field" text-anchor="middle">RETURN_STATION_ID</text></g><g><rect x="956" y="1421.8333333333335" width="284" height="66" rx="10" fill="#FFF" stroke="#CDD7E2"/><text x="1098" y="1446.8333333333335" class="card-title" text-anchor="middle">대여소 유형표</text><text x="1098" y="1470.8333333333335" class="card-id" text-anchor="middle">station_id</text></g>
+<rect x="494.5" y="1543.8333333333335" width="295" height="56" rx="10" fill="#E3ECF4" stroke="#8BA0B4"/>
+<text x="642" y="1565.8333333333335" class="card-title" text-anchor="middle">대여소 기준정보</text>
+<text x="642" y="1585.8333333333335" class="card-id" text-anchor="middle">RENT_ID</text>
+</g>
+</svg>
