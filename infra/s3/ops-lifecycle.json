@@ -1,0 +1,28 @@
+{
+  "Rules": [
+    {
+      "ID": "abort-incomplete-multipart-7d",
+      "Filter": {"Prefix": ""},
+      "Status": "Enabled",
+      "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 7}
+    },
+    {
+      "ID": "expire-athena-results-7d",
+      "Filter": {"Prefix": "athena-results/"},
+      "Status": "Enabled",
+      "Expiration": {"Days": 7}
+    },
+    {
+      "ID": "expire-glue-temp-7d",
+      "Filter": {"Prefix": "glue-temp/"},
+      "Status": "Enabled",
+      "Expiration": {"Days": 7}
+    },
+    {
+      "ID": "expire-old-versions-30d",
+      "Filter": {"Prefix": ""},
+      "Status": "Enabled",
+      "NoncurrentVersionExpiration": {"NoncurrentDays": 30}
+    }
+  ]
+}

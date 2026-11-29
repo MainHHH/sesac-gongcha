@@ -1,0 +1,47 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadWriteRawBatch",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:AbortMultipartUpload"],
+      "Resource": [
+        "arn:aws:s3:::__BUCKET_RAW__/raw/batch/*",
+        "arn:aws:s3:::__BUCKET_RAW__/raw/batch_status/*"
+      ]
+    },
+    {
+      "Sid": "ListRawSoMissingKeysReturn404",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::__BUCKET_RAW__"
+    },
+    {
+      "Sid": "ReadScriptsAndState",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::__BUCKET_OPS__/glue-scripts/*",
+        "arn:aws:s3:::__BUCKET_OPS__/state/*"
+      ]
+    },
+    {
+      "Sid": "ListOpsSoMissingKeysReturn404",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::__BUCKET_OPS__"
+    },
+    {
+      "Sid": "ReadApiKeys",
+      "Effect": "Allow",
+      "Action": "secretsmanager:GetSecretValue",
+      "Resource": "arn:aws:secretsmanager:__REGION__:__ACCOUNT_ID__:secret:gongcha/dev/source-api-keys-*"
+    },
+    {
+      "Sid": "GlueJobLogs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": "arn:aws:logs:__REGION__:__ACCOUNT_ID__:log-group:/aws-glue/*"
+    }
+  ]
+}

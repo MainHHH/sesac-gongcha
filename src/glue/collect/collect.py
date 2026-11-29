@@ -1,0 +1,323 @@
+"""Gongcha periodic batch collector. Runs as an AWS Glue Python Shell job (Python 3.9) or locally.
+
+Writes the same layout as the initial load (docs/인프라_이름규칙.md 3~4장):
+    raw/batch/<source>/<partition key>=<value>/data.jsonl.gz
+    raw/batch_status/<source>/<value>.json     (service, partition, rows, bytes, raw_bytes, fetched_at, source, sha256)
+A unit that is collected again overwrites the same two objects, unless the new data has clearly fewer rows
+than what is already there (see MAX_DECREASE).
+
+Arguments (--name value; Glue's own system arguments are ignored):
+    --source        one of SOURCES below
+    --start --end   KST dates (YYYY-MM-DD), both inclusive. Give both, or neither.
+    --process_date  When --start/--end are not given: the last data date (default: yesterday KST).
+                    Daily sources start 3 days before the last published date read from --state_uri,
+                    or 3 days before the process date when there is no state.
+                    Monthly published sources take the two months before the process date's month.
+    --state_uri     s3://bucket/key of {"last_published_date": "YYYY-MM-DD"} (optional)
+    --raw_bucket    S3 bucket to write to
+    --local_dir     write under this folder instead of S3 (local test)
+    --secret_id     Secrets Manager secret with seoul_open_data and data_go_kr (default gongcha/dev/source-api-keys)
+    --workers       units collected in parallel (default 3)
+    --allow_decrease  "true" to overwrite even when the row count drops (manual repair only)
+
+Unit kinds:
+    day        one KST date (dt=). Up to yesterday.
+    obs_month  one month of observations (ym=), always the whole month up to yesterday.
+    pub_month  one published month (ym=). A month that is not published yet is skipped, not failed.
+    snapshot   the whole dataset as of today (snapshot=<collection date>).
+The run fails if any unit fails; units that succeeded are kept.
+"""
+
+import calendar
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta, timezone
+import gzip
+import hashlib
+import json
+import os
+import sys
+import tempfile
+
+try:
+    import gongcha_openapi as api
+except ImportError:                                   # local run from the repository
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'common'))
+    import gongcha_openapi as api
+
+KST = timezone(timedelta(hours=9))
+REPROCESS_DAYS = 3
+PUBLISHED_MONTHS_BACK = 2
+MAX_DECREASE = 0.01                                   # refuse to overwrite when rows drop by more than 1%
+DEFAULT_SECRET = 'gongcha/dev/source-api-keys'
+
+# source: (partition key, unit kind, service name)
+SOURCES = {
+    'rent': ('dt', 'day', 'tbCycleRentData'),
+    'stock_hourly': ('dt', 'day', 'bikeListHist'),
+    'asos': ('ym', 'obs_month', 'getWthrDataList'),
+    'culture_events': ('snapshot', 'snapshot', 'aiViewCulture'),
+    'station': ('snapshot', 'snapshot', 'tbCycleStationInfo'),
+    'bus_monthly': ('ym', 'pub_month', 'CardBusTimeNew'),
+    'metro_monthly': ('ym', 'pub_month', 'CardSubwayTime'),
+    'metro_station_master': ('snapshot', 'snapshot', 'subwayStationMaster'),
+    'bus_stop_locations': ('snapshot', 'snapshot', 'busStopLocationXyInfo'),
+    'work': ('snapshot', 'snapshot', 'VwsmAdstrdWrcPopltnW'),
+    'resident': ('snapshot', 'snapshot', 'VwsmAdstrdRepopW'),
+}
+MONTH_FIELD = {'bus_monthly': 'USE_YM', 'metro_monthly': 'USE_MM'}
+
+
+class NotPublished(Exception):
+    """A published-month source has no data for that month yet."""
+
+
+def parse_args(argv):
+    args = {}
+    i = 0
+    while i < len(argv):
+        if argv[i].startswith('--') and i + 1 < len(argv) and not argv[i + 1].startswith('--'):
+            args[argv[i][2:]] = argv[i + 1]
+            i += 2
+        else:
+            i += 1
+    return args
+
+
+def today_kst():
+    return datetime.now(KST).date()
+
+
+def month_start(day):
+    return day.replace(day=1)
+
+
+def add_months(first_of_month, count):
+    index = first_of_month.year * 12 + first_of_month.month - 1 + count
+    return date(index // 12, index % 12 + 1, 1)
+
+
+def read_state(uri):
+    """Last published date from the state object, or None when it does not exist yet."""
+    if not uri:
+        return None
+    import boto3
+    from botocore.exceptions import ClientError
+    bucket, key = uri[5:].split('/', 1)
+    try:
+        body = boto3.client('s3').get_object(Bucket=bucket, Key=key)['Body'].read()
+    except ClientError as error:
+        if error.response['Error']['Code'] in ('NoSuchKey', '404'):
+            return None
+        raise
+    return date.fromisoformat(json.loads(body)['last_published_date'])
+
+
+def window(source, args):
+    """(first, last) dates of the run. Snapshot sources ignore it."""
+    kind = SOURCES[source][1]
+    if 'start' in args or 'end' in args:
+        if not ('start' in args and 'end' in args):
+            raise SystemExit('give both --start and --end, or neither')
+        first, last = date.fromisoformat(args['start']), date.fromisoformat(args['end'])
+    else:
+        last = date.fromisoformat(args['process_date']) if 'process_date' in args else today_kst() - timedelta(days=1)
+        if kind == 'pub_month':
+            first = add_months(month_start(last), -PUBLISHED_MONTHS_BACK)
+            last = add_months(month_start(last), -1)
+        else:
+            base = read_state(args.get('state_uri')) or last
+            first = min(base, last) - timedelta(days=REPROCESS_DAYS)
+    if first > last:
+        raise SystemExit(f'empty window {first}..{last}')
+    return first, last
+
+
+def units(source, first, last):
+    """(partition value, unit argument) for every unit of the run."""
+    kind = SOURCES[source][1]
+    yesterday = today_kst() - timedelta(days=1)
+    if kind == 'snapshot':
+        yield today_kst().isoformat(), None
+    elif kind == 'day':
+        if last > yesterday:
+            print(json.dumps({'warning': f'{source}: end {last} is clipped to yesterday {yesterday}'}))
+            last = yesterday
+        day = first
+        while day <= last:
+            yield day.isoformat(), day
+            day += timedelta(days=1)
+    elif kind == 'obs_month':                         # always the whole month, up to yesterday
+        month = month_start(first)
+        while month <= min(last, yesterday):
+            month_end = month.replace(day=calendar.monthrange(month.year, month.month)[1])
+            yield month.strftime('%Y-%m'), (month, min(month_end, yesterday))
+            month = month_end + timedelta(days=1)
+    else:                                             # pub_month: never the current month
+        month = month_start(first)
+        while month <= month_start(last) and month < month_start(today_kst()):
+            yield month.strftime('%Y-%m'), month
+            month = add_months(month, 1)
+
+
+def records(source, keys, unit):
+    seoul = keys['seoul_open_data']
+    if source == 'rent':
+        for hour in range(24):
+            yield from api.seoul_rows('tbCycleRentData', seoul, (unit.isoformat(), f'{hour:02d}'),
+                                      expected=('RENT_DT', unit.strftime('%Y%m%d') + f'{hour:02d}'))
+    elif source == 'stock_hourly':
+        for hour in range(24):
+            stamp = unit.strftime('%Y%m%d') + f'{hour:02d}'
+            yield from api.seoul_rows('bikeListHist', seoul, (stamp,), inventory=True, expected=('stationDt', stamp))
+    elif source == 'asos':
+        yield from api.asos_rows(keys['data_go_kr'], *unit)
+    elif source in MONTH_FIELD:
+        stamp = unit.strftime('%Y%m')
+        yield from api.seoul_rows(SOURCES[source][2], seoul, (stamp,), expected=(MONTH_FIELD[source], stamp))
+    else:                                             # snapshots: the whole dataset, no filter
+        yield from api.seoul_rows(SOURCES[source][2], seoul)
+
+
+class Target:
+    """Reads and writes objects in S3, or in a local folder for tests.
+    Only raw/batch and raw/batch_status can be written."""
+
+    def __init__(self, bucket=None, local_dir=None):
+        self.bucket, self.local_dir = bucket, local_dir
+        if bucket:
+            import boto3
+            self.s3 = boto3.client('s3')
+
+    def read_json(self, key):
+        """The JSON object at key, or None when it does not exist."""
+        if self.local_dir:
+            path = os.path.join(self.local_dir, key)
+            if not os.path.exists(path):
+                return None
+            with open(path, 'rb') as stream:
+                return json.loads(stream.read())
+        from botocore.exceptions import ClientError
+        try:
+            return json.loads(self.s3.get_object(Bucket=self.bucket, Key=key)['Body'].read())
+        except ClientError as error:
+            if error.response['Error']['Code'] in ('NoSuchKey', '404'):
+                return None
+            raise
+
+    def put_file(self, key, path):
+        self._check(key)
+        if self.local_dir:
+            target = os.path.join(self.local_dir, key)
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            os.replace(path, target)
+        else:
+            self.s3.upload_file(path, self.bucket, key)
+
+    def put_bytes(self, key, body):
+        self._check(key)
+        if self.local_dir:
+            target = os.path.join(self.local_dir, key)
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with open(target, 'wb') as stream:
+                stream.write(body)
+        else:
+            self.s3.put_object(Bucket=self.bucket, Key=key, Body=body, ContentType='application/json')
+
+    @staticmethod
+    def _check(key):
+        if not (key.startswith('raw/batch/') or key.startswith('raw/batch_status/')):
+            raise ValueError(f'refusing to write outside raw/batch and raw/batch_status: {key}')
+
+
+def collect_unit(source, keys, target, value, unit, allow_decrease=False):
+    partition_key, kind, service = SOURCES[source]
+    status_key = f'raw/batch_status/{source}/{value}.json'
+    handle, path = tempfile.mkstemp(suffix='.jsonl.gz')
+    os.close(handle)
+    try:
+        count = raw_bytes = 0
+        with gzip.open(path, 'wb', compresslevel=3) as store:
+            for row in records(source, keys, unit):
+                raw_bytes += store.write((json.dumps(row, ensure_ascii=False, separators=(',', ':')) + '\n')
+                                         .encode('utf-8'))
+                count += 1
+        if count == 0:
+            if kind == 'pub_month':
+                raise NotPublished(f'{source} {value} is not published yet')
+            raise api.CollectionError('the source returned no rows; nothing saved')
+        previous = target.read_json(status_key)
+        if previous and not allow_decrease and count < previous['rows'] * (1 - MAX_DECREASE):
+            raise api.CollectionError(f'rows dropped from {previous["rows"]} to {count}; existing data kept')
+        digest = hashlib.sha256()
+        with open(path, 'rb') as stream:
+            for chunk in iter(lambda: stream.read(1 << 20), b''):
+                digest.update(chunk)
+        size = os.path.getsize(path)
+        status = {'service': service, 'partition': value, 'rows': count, 'bytes': size, 'raw_bytes': raw_bytes,
+                  'fetched_at': datetime.now(KST).isoformat(timespec='seconds'), 'source': 'api',
+                  'sha256': digest.hexdigest()}
+        # data first, then the status record: a record always points at data that is already there
+        target.put_file(f'raw/batch/{source}/{partition_key}={value}/data.jsonl.gz', path)
+        target.put_bytes(status_key, (json.dumps(status, ensure_ascii=False) + '\n').encode('utf-8'))
+        result = {'source': source, 'partition': value, 'rows': count, 'bytes': size, 'outcome': 'saved'}
+        if previous:
+            result['previous_rows'] = previous['rows']
+        return result
+    finally:
+        if os.path.exists(path):
+            os.remove(path)
+
+
+def load_keys(args):
+    if os.environ.get('SEOUL_OPEN_DATA_KEY') and os.environ.get('DATA_GO_KR_KEY'):
+        return {'seoul_open_data': os.environ['SEOUL_OPEN_DATA_KEY'], 'data_go_kr': os.environ['DATA_GO_KR_KEY']}
+    import boto3
+    secret = boto3.client('secretsmanager').get_secret_value(SecretId=args.get('secret_id', DEFAULT_SECRET))
+    return json.loads(secret['SecretString'])
+
+
+def main(argv):
+    args = parse_args(argv)
+    source = args.get('source')
+    if source not in SOURCES:
+        raise SystemExit(f'--source must be one of {", ".join(SOURCES)}')
+    if bool(args.get('raw_bucket')) == bool(args.get('local_dir')):
+        raise SystemExit('give exactly one of --raw_bucket or --local_dir')
+    allow_decrease = args.get('allow_decrease', 'false').lower() == 'true'
+    first, last = window(source, args)
+    todo = list(units(source, first, last))
+    print(json.dumps({'source': source, 'window': [str(first), str(last)], 'units': [v for v, _ in todo]}))
+    if not todo:
+        print(json.dumps({'source': source, 'outcome': 'nothing to collect'}))
+        return
+
+    keys = load_keys(args)
+    target = Target(args.get('raw_bucket'), args.get('local_dir'))
+    fatal = []
+
+    def run(item):
+        value, unit = item
+        if fatal:
+            return {'source': source, 'partition': value, 'outcome': 'skipped after fatal error'}
+        try:
+            return collect_unit(source, keys, target, value, unit, allow_decrease)
+        except NotPublished as note:
+            return {'source': source, 'partition': value, 'outcome': 'not published', 'note': str(note)}
+        except api.FatalError as error:
+            fatal.append(str(error))
+            return {'source': source, 'partition': value, 'outcome': f'fatal: {error}'}
+        except (api.CollectionError, KeyError, TypeError, ValueError) as error:
+            return {'source': source, 'partition': value, 'outcome': f'failed: {type(error).__name__}: {error}'}
+
+    failures = []
+    with ThreadPoolExecutor(max_workers=int(args.get('workers', 3))) as pool:
+        for result in pool.map(run, todo):
+            print(json.dumps(result, ensure_ascii=False), flush=True)
+            if result['outcome'] not in ('saved', 'not published'):
+                failures.append(result)
+    if failures:
+        raise SystemExit(f'{len(failures)} of {len(todo)} units were not saved')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])
