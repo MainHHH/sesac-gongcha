@@ -4,6 +4,7 @@ Ported from 데이터검증/scripts/collect_project_history.py, which collected 
 that was loaded into S3. Standard library only, Python 3.9 compatible (AWS Glue Python Shell).
 """
 
+from http.client import HTTPException
 import json
 import re
 import time
@@ -41,7 +42,9 @@ def fetch(request, timeout=35, attempts=3):
                 raise FatalError(f'HTTP {error.code}') from None
             if error.code not in (502, 503, 504) or attempt == attempts - 1:
                 raise CollectionError(f'HTTP {error.code}') from None
-        except (URLError, TimeoutError, OSError) as error:
+        except (URLError, TimeoutError, OSError, HTTPException) as error:
+            # HTTPException covers a body cut off mid-read (IncompleteRead) and bad status lines,
+            # which are not OSError and would otherwise skip the retry.
             if attempt == attempts - 1:
                 raise CollectionError(type(error).__name__) from None
         else:

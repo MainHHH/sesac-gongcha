@@ -4,7 +4,11 @@
     {
       "Sid": "ReadWriteRawBatch",
       "Effect": "Allow",
-      "Action": ["s3:GetObject", "s3:PutObject", "s3:AbortMultipartUpload"],
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:AbortMultipartUpload"
+      ],
       "Resource": [
         "arn:aws:s3:::__BUCKET_RAW__/raw/batch/*",
         "arn:aws:s3:::__BUCKET_RAW__/raw/batch_status/*"
@@ -40,8 +44,23 @@
     {
       "Sid": "GlueJobLogs",
       "Effect": "Allow",
-      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
       "Resource": "arn:aws:logs:__REGION__:__ACCOUNT_ID__:log-group:/aws-glue/*"
+    },
+    {
+      "Sid": "PutBatchSuccessMetric",
+      "Effect": "Allow",
+      "Action": "cloudwatch:PutMetricData",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "cloudwatch:namespace": "Gongcha/Batch"
+        }
+      }
     }
   ]
 }

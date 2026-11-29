@@ -35,6 +35,7 @@ gongcha_dev_batch_quarterly:
       run_job_kwargs: {}
       script_args:
         --source: work
+        --cadence: quarterly
       sleep_before_return: 0
       start_date:
         __type__: datetime.datetime
@@ -75,6 +76,7 @@ gongcha_dev_batch_quarterly:
       run_job_kwargs: {}
       script_args:
         --source: resident
+        --cadence: quarterly
       sleep_before_return: 0
       start_date:
         __type__: datetime.datetime

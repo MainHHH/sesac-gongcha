@@ -18,9 +18,9 @@ AWS CLI 스크립트로 인프라를 만든다(Terraform 미사용). 이름과 �
 | 05 | `05_glue_catalog.sh [테이블 ...]` | Glue DB `gongcha_dev_raw`, 원본 테이블 18개(`catalog/<테이블>.sql`: 배치 14, 실시간 3, `batch_status`). 컬럼은 모두 string, JSON 줄(OpenX SerDe), 파티션 projection(새 파티션 등록 불필요). 행정동 경계는 GeoJSON이라 제외. 정의를 바꾸면 지우고 다시 만든다(외부 테이블이라 자료는 그대로) | 완료(2026-11-29) |
 | 06 | `06_athena.sh` | Athena 작업 그룹 `gongcha-dev`(엔진 3, 결과 ops `athena-results/`, 쿼리당 스캔 한도 `SCAN_LIMIT_GB`=10, 설정 강제) | 완료(2026-11-29) |
 | 07 | `07_glue_jobs.sh` | 스크립트 업로드(ops `glue-scripts/`), 상태 초기값 `state/last_published.json`(없을 때만, 2026-11-25), Glue 작업 `gongcha-dev-collect`(동시 실행 6), 로그 보존 14일 | 완료. Glue 로그 그룹 보존 14일은 2026-11-29 설정 |
-| 08 | `08_mwaa_workflows.sh` | MWAA Serverless 워크플로 3개(`src/workflows/*.yaml` → ops `workflows/`, TriggerMode `scheduled`), 로그 그룹 `/aws/mwaa-serverless/gongcha-dev`(14일). YAML의 `seconds`는 정수여야 한다(dag-converter가 `300.0`처럼 내보내면 등록이 거부된다) | 완료(2026-11-29). 매일 워크플로 수동 실행 성공(4분, Glue 5개 성공). 첫 예약 실행: 매일 11-30 03:00, 매월 12-07 04:00, 분기 2027-01-15 05:00 KST |
-| 09 | `ALERT_EMAIL=… 09_alerts.sh` | SNS 토픽 `gongcha-dev-alerts`(토픽 정책: 실패 규칙 2개만 게시), 이메일 구독, EventBridge 규칙 `gongcha-dev-batch-failure`(MWAA 실패·시간 초과), `gongcha-dev-collect-job-failure`(Glue 수집 작업 실패). 메일 본문은 `alerts/<규칙>.txt` 한글 문안(한 줄에 따옴표 문자열 하나, 문안에 큰따옴표 금지) | 완료. 구독 확인됨, Glue 실패 메일 수신 확인(2026-11-29). 메일 제목은 SNS 고정값이라 바꿀 수 없다. 실시간 연속 실패 CloudWatch 경보 `gongcha-dev-live-<원천>-failed`(5분 원천 `LIVE_FAIL_ROUNDS`=3회, weather_grid `WEATHER_FAIL_ROUNDS`=2회, 기록 없음도 실패로 침, 회복 시 OK 메일) 생성·메일 수신 확인 |
-| 10 | `10_realtime.sh` | Lambda `gongcha-dev-live-collector`(Python 3.12, 60초, 비동기 재시도 0), Scheduler 그룹 `gongcha-dev`와 일정 3개(재고·도시데이터 5분, 기상 매시 15분, Asia/Seoul). 회차마다 사용자 지표 `Gongcha/Live` `Failed{Source}`=0/1을 로그(EMF)로 남긴다 | 완료(2026-11-29 20:36부터 수집). 09를 먼저 실행했어도 경보는 지표가 생긴 뒤에 맞게 동작한다 |
+| 08 | `08_mwaa_workflows.sh` | MWAA Serverless 워크플로 3개 + 알림 시험용 `gongcha-dev-batch-alert-test`(예약 없음, 수동 실행 시 일부러 실패)(`src/workflows/*.yaml` → ops `workflows/`, TriggerMode `scheduled`), 로그 그룹 `/aws/mwaa-serverless/gongcha-dev`(14일). YAML의 `seconds`는 정수여야 한다(dag-converter가 `300.0`처럼 내보내면 등록이 거부된다) | 완료(2026-11-29). 태스크는 `--cadence daily|monthly|quarterly`를 넘긴다(성공 지표용). 매일 워크플로 수동 실행 성공(4분, Glue 5개 성공). 첫 예약 실행: 매일 11-30 03:00, 매월 12-07 04:00, 분기 2027-01-15 05:00 KST |
+| 09 | `ALERT_EMAIL=… 09_alerts.sh` | SNS 토픽 `gongcha-dev-alerts`(토픽 정책: 실패 규칙 2개와 `gongcha-dev-live-*`·`gongcha-dev-batch-*` 경보만 게시), 이메일 구독, EventBridge 규칙 `gongcha-dev-batch-failure`(워크플로 실패·시간 초과·중지), `gongcha-dev-collect-job-failure`(Glue 수집 작업 실패), CloudWatch 경보 `gongcha-dev-live-<원천>-failed`(실시간 연속 실패: 5분 원천 `LIVE_FAIL_ROUNDS`=3회, weather_grid `WEATHER_FAIL_ROUNDS`=2회, 기록 없음도 실패), `gongcha-dev-batch-daily-no-success`(매일 수집 성공 지표 `Gongcha/Batch CollectSucceeded{Cadence=daily}`가 26시간 없음: 예약 꺼짐·미실행·중지. 지표가 생긴 뒤에만 만든다). 메일 본문은 `alerts/<규칙>.txt` 한글 문안(한 줄에 따옴표 문자열 하나, 문안에 큰따옴표 금지), 제목은 SNS 고정값 | 완료. 수신 확인(2026-11-29): Glue 실패, 워크플로 실패(`MWAA Serverless Workflow Run Failed`), 워크플로 중지(`… Run Stopped`), CloudWatch 경보 |
+| 10 | `10_realtime.sh` | Lambda `gongcha-dev-live-collector`(Python 3.12, 60초, 비동기 재시도 0), Scheduler 그룹 `gongcha-dev`와 일정 3개(재고·도시데이터 5분, 기상 매시 15분, Asia/Seoul). 기상은 회차 저장 뒤 앞선 3시간 중 파일이 없는 회차를 다시 받는다(기준 시각을 지정해 요청하므로 늦게 받아도 같은 값). 회차마다 사용자 지표 `Gongcha/Live` `Failed{Source}`=0/1을 로그(EMF)로 남긴다 | 완료(2026-11-29 20:36부터 수집). 09를 먼저 실행했어도 경보는 지표가 생긴 뒤에 맞게 동작한다 |
 
 예산 알림은 콘솔에서 만들었다.
 
@@ -49,7 +49,7 @@ AWS 관리형 사용자 정책이 없어서(`AmazonMWAAServerlessServiceRolePoli
 
 ## 주기 수집 실행 (MWAA 연결 전까지 수동, 연결 후에는 워크플로가 실행)
 
-재처리 구간은 기본으로 **"그 원천에서 마지막으로 수집에 성공한 날짜의 3일 전 ~ 어제"**다(`--window_base collected`). 매일 돌리면 4일이고, 며칠 빠지면 빠진 날까지 받는다. 기획안 4장의 "마지막 게시 성공일 기준"(`--window_base published`)은 정제·게시 단계가 생기면 쓴다(2026-11-29 결정, 그 전까지의 임시 규칙).
+재처리 구간은 기본으로 **"그 원천에서 마지막으로 수집에 성공한 날짜의 3일 전 ~ 어제"**다(`--window_base collected`). 매일 돌리면 4일이고, 며칠 빠지면 빠진 날까지 받는다. 또 최근 14일(월 단위 원천은 이번 달과 앞선 2개월) 안에 완료 기록이 없는 날이 있으면 그날부터 받는다. 그래서 중간의 하루만 계속 실패해도 구간에서 빠지지 않고, 14일 동안 매일 실패 메일이 온다. 기획안 4장의 "마지막 게시 성공일 기준"(`--window_base published`)은 정제·게시 단계가 생기면 쓴다(2026-11-29 결정, 그 전까지의 임시 규칙).
 
 ```sh
 # 재처리 구간 자동 계산

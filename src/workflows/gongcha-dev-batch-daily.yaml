@@ -35,6 +35,7 @@ gongcha_dev_batch_daily:
       run_job_kwargs: {}
       script_args:
         --source: rent
+        --cadence: daily
       sleep_before_return: 0
       start_date:
         __type__: datetime.datetime
@@ -75,6 +76,7 @@ gongcha_dev_batch_daily:
       run_job_kwargs: {}
       script_args:
         --source: stock_hourly
+        --cadence: daily
       sleep_before_return: 0
       start_date:
         __type__: datetime.datetime
@@ -115,6 +117,7 @@ gongcha_dev_batch_daily:
       run_job_kwargs: {}
       script_args:
         --source: asos
+        --cadence: daily
       sleep_before_return: 0
       start_date:
         __type__: datetime.datetime
@@ -155,6 +158,7 @@ gongcha_dev_batch_daily:
       run_job_kwargs: {}
       script_args:
         --source: culture_events
+        --cadence: daily
       sleep_before_return: 0
       start_date:
         __type__: datetime.datetime
@@ -195,6 +199,7 @@ gongcha_dev_batch_daily:
       run_job_kwargs: {}
       script_args:
         --source: station
+        --cadence: daily
       sleep_before_return: 0
       start_date:
         __type__: datetime.datetime

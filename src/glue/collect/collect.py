@@ -14,7 +14,10 @@ Arguments (--name value; Glue's own system arguments are ignored):
                     or 3 days before the process date when there is no base yet.
                     Monthly published sources take the two months before the process date's month.
     --window_base   collected (default): the latest partition already in raw/batch_status for the source.
-                        A day that was missed is picked up by the next run; normally the window is 4 days.
+                        Normally the window is 4 days. It also reaches back to the earliest day (or month)
+                        within the last GAP_LOOKBACK_DAYS (months: GAP_LOOKBACK_MONTHS) that has no status record, so a day that keeps
+                        failing while later days succeed is retried (and keeps alerting) instead of being
+                        dropped once it falls out of the 4-day window.
                         Temporary rule until the publish step exists (2026-11-29).
                     published: the last published date read from --state_uri (기획안 4장, after the publish step).
     --state_uri     s3://bucket/key of {"last_published_date": "YYYY-MM-DD"} (for --window_base published)
@@ -24,6 +27,9 @@ Arguments (--name value; Glue's own system arguments are ignored):
     --secret_id     Secrets Manager secret with seoul_open_data and data_go_kr (default gongcha/dev/source-api-keys)
     --workers       units collected in parallel (default 3)
     --allow_decrease  "true" to overwrite even when the row count drops (manual repair only)
+    --cadence       daily | monthly | quarterly (set by the workflows). When the run succeeds, it adds 1 to the
+                    CloudWatch metric Gongcha/Batch CollectSucceeded{Cadence}. An alarm (09_alerts.sh) fires
+                    when the daily cadence has no success for 26 hours: schedule off, workflow not started, stopped.
 
 Unit kinds:
     day        one KST date (dt=). Up to yesterday.
@@ -51,6 +57,8 @@ except ImportError:                                   # local run from the repos
 
 KST = timezone(timedelta(hours=9))
 REPROCESS_DAYS = 3
+GAP_LOOKBACK_DAYS = 14                                # days checked for missing partitions (collected mode)
+GAP_LOOKBACK_MONTHS = 2                               # months before the current one checked for obs_month sources
 PUBLISHED_MONTHS_BACK = 2
 MAX_DECREASE = 0.01                                   # refuse to overwrite when rows drop by more than 1%
 DEFAULT_SECRET = 'gongcha/dev/source-api-keys'
@@ -117,11 +125,11 @@ def read_state(uri):
     return date.fromisoformat(json.loads(body)['last_published_date'])
 
 
-def last_collected(source, target):
-    """Latest data date already recorded in raw/batch_status for a day or obs_month source, or None.
-    A month partition counts as collected up to its last day."""
+def collected_dates(source, target):
+    """Data dates already recorded in raw/batch_status for a day or obs_month source.
+    A month partition counts as collected up to its last day. Returns {date: partition value}."""
     kind = SOURCES[source][1]
-    latest = None
+    found = {}
     for value in target.list_status_values(source):
         try:
             if kind == 'day':
@@ -131,8 +139,39 @@ def last_collected(source, target):
                 day = month.replace(day=calendar.monthrange(month.year, month.month)[1])
         except ValueError:
             continue
-        latest = day if latest is None or day > latest else latest
-    return latest
+        found[day] = value
+    return found
+
+
+def earliest_gap(source, found, last):
+    """Earliest day with no status record in the last GAP_LOOKBACK_DAYS up to `last` (day sources), or the
+    earliest missing month in the current and GAP_LOOKBACK_MONTHS previous months (obs_month), or None.
+    Dates before the first record ever are not gaps."""
+    if not found:
+        return None
+    kind = SOURCES[source][1]
+    first_record = min(found)
+    start = max(last - timedelta(days=GAP_LOOKBACK_DAYS - 1), first_record)
+    if kind == 'day':
+        day = start
+        while day <= last:
+            if day not in found:
+                return day
+            day += timedelta(days=1)
+        return None
+    months = set(found.values())
+    month = max(add_months(month_start(last), -GAP_LOOKBACK_MONTHS), month_start(first_record))
+    while month <= month_start(last):
+        if month.strftime('%Y-%m') not in months:
+            return month
+        month = add_months(month, 1)
+    return None
+
+
+def last_collected(source, target):
+    """Latest data date already recorded in raw/batch_status for a day or obs_month source, or None."""
+    found = collected_dates(source, target)
+    return max(found) if found else None
 
 
 def window(source, args, target):
@@ -152,13 +191,19 @@ def window(source, args, target):
             first = last
         else:
             mode = args.get('window_base', 'collected')
+            gap = None
             if mode == 'collected':
-                base = last_collected(source, target)
+                found = collected_dates(source, target)
+                base = max(found) if found else None
+                gap = earliest_gap(source, found, last)
             elif mode == 'published':
                 base = read_state(args.get('state_uri'))
             else:
                 raise SystemExit('--window_base must be collected or published')
             first = min(base or last, last) - timedelta(days=REPROCESS_DAYS)
+            if gap and gap < first:
+                print(json.dumps({'note': f'{source}: missing partition from {gap}; window starts there'}))
+                first = gap
     if first > last:
         raise SystemExit(f'empty window {first}..{last}')
     return first, last, base
@@ -320,6 +365,20 @@ def load_keys(args):
     return json.loads(secret['SecretString'])
 
 
+def report_success(args):
+    """Heartbeat for the "no successful run" alarm. Never fails the run."""
+    cadence = args.get('cadence')
+    if not cadence or args.get('local_dir'):
+        return
+    try:
+        import boto3
+        boto3.client('cloudwatch').put_metric_data(Namespace='Gongcha/Batch', MetricData=[{
+            'MetricName': 'CollectSucceeded', 'Dimensions': [{'Name': 'Cadence', 'Value': cadence}],
+            'Value': 1, 'Unit': 'Count'}])
+    except Exception as error:
+        print(json.dumps({'warning': f'success metric not sent: {type(error).__name__}: {error}'}))
+
+
 def main(argv):
     args = parse_args(argv)
     source = args.get('source')
@@ -337,6 +396,7 @@ def main(argv):
         return
     if not todo:
         print(json.dumps({'source': source, 'outcome': 'nothing to collect'}))
+        report_success(args)
         return
 
     keys = load_keys(args)
@@ -353,7 +413,7 @@ def main(argv):
         except api.FatalError as error:
             fatal.append(str(error))
             return {'source': source, 'partition': value, 'outcome': f'fatal: {error}'}
-        except (api.CollectionError, KeyError, TypeError, ValueError) as error:
+        except Exception as error:                    # anything else (S3 ClientError, parsing): record and go on
             return {'source': source, 'partition': value, 'outcome': f'failed: {type(error).__name__}: {error}'}
 
     failures = []
@@ -364,6 +424,7 @@ def main(argv):
                 failures.append(result)
     if failures:
         raise SystemExit(f'{len(failures)} of {len(todo)} units were not saved')
+    report_success(args)
 
 
 if __name__ == '__main__':

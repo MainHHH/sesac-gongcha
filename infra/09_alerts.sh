@@ -2,10 +2,11 @@
 # 배치 실패·실시간 연속 실패 알림 (기획안 4장). 여러 번 실행해도 안전하다.
 #   SNS 토픽 gongcha-dev-alerts (+ 이메일 구독: ALERT_EMAIL 환경 변수. 받은 메일의 확인 링크를 눌러야 시작된다)
 #   EventBridge 규칙
-#     gongcha-dev-batch-failure        MWAA Serverless 워크플로 실행 실패·시간 초과
+#     gongcha-dev-batch-failure        MWAA Serverless 워크플로 실행 실패·시간 초과·중지 (이벤트 이름은 2026-11-29 실제 메일로 확인)
 #     gongcha-dev-collect-job-failure  Glue 작업 gongcha-dev-collect 실패·시간 초과·오류 (수동 실행 포함)
 #   CloudWatch 경보 gongcha-dev-live-<원천>-failed  실시간 수집 연속 실패 (맨 아래)
-# 토픽 정책은 위 두 규칙과 gongcha-dev-live-* 경보만 이 토픽에 게시하도록 허용한다.
+#   CloudWatch 경보 gongcha-dev-batch-daily-no-success  매일 배치 수집이 26시간 동안 한 번도 성공하지 않음
+# 토픽 정책은 위 두 규칙과 gongcha-dev-live-*, gongcha-dev-batch-* 경보만 이 토픽에 게시하도록 허용한다.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/env.sh"
@@ -14,9 +15,9 @@ source "$HERE/lib.sh"
 TOPIC_ARN=$(aws sns create-topic --name "${PREFIX}-alerts" --tags "$(iam_tags ops 김범식)" --query TopicArn --output text)
 log "SNS 토픽: ${PREFIX}-alerts"
 RULE_PREFIX="arn:aws:events:${REGION}:${ACCOUNT_ID}:rule"
-POLICY=$(printf '{"Version":"2012-10-17","Statement":[{"Sid":"OwnerManage","Effect":"Allow","Principal":{"AWS":"arn:aws:iam::%s:root"},"Action":["SNS:GetTopicAttributes","SNS:SetTopicAttributes","SNS:Subscribe","SNS:ListSubscriptionsByTopic","SNS:Publish"],"Resource":"%s"},{"Sid":"EventBridgeFailureRules","Effect":"Allow","Principal":{"Service":"events.amazonaws.com"},"Action":"sns:Publish","Resource":"%s","Condition":{"ArnEquals":{"aws:SourceArn":["%s/%s-batch-failure","%s/%s-collect-job-failure"]}}},{"Sid":"CloudWatchLiveAlarms","Effect":"Allow","Principal":{"Service":"cloudwatch.amazonaws.com"},"Action":"sns:Publish","Resource":"%s","Condition":{"ArnLike":{"aws:SourceArn":"arn:aws:cloudwatch:%s:%s:alarm:%s-live-*"}}}]}' \
+POLICY=$(printf '{"Version":"2012-10-17","Statement":[{"Sid":"OwnerManage","Effect":"Allow","Principal":{"AWS":"arn:aws:iam::%s:root"},"Action":["SNS:GetTopicAttributes","SNS:SetTopicAttributes","SNS:Subscribe","SNS:ListSubscriptionsByTopic","SNS:Publish"],"Resource":"%s"},{"Sid":"EventBridgeFailureRules","Effect":"Allow","Principal":{"Service":"events.amazonaws.com"},"Action":"sns:Publish","Resource":"%s","Condition":{"ArnEquals":{"aws:SourceArn":["%s/%s-batch-failure","%s/%s-collect-job-failure"]}}},{"Sid":"CloudWatchAlarms","Effect":"Allow","Principal":{"Service":"cloudwatch.amazonaws.com"},"Action":"sns:Publish","Resource":"%s","Condition":{"ArnLike":{"aws:SourceArn":["arn:aws:cloudwatch:%s:%s:alarm:%s-live-*","arn:aws:cloudwatch:%s:%s:alarm:%s-batch-*"]}}}]}' \
   "$ACCOUNT_ID" "$TOPIC_ARN" "$TOPIC_ARN" "$RULE_PREFIX" "$PREFIX" "$RULE_PREFIX" "$PREFIX" \
-  "$TOPIC_ARN" "$REGION" "$ACCOUNT_ID" "$PREFIX")
+  "$TOPIC_ARN" "$REGION" "$ACCOUNT_ID" "$PREFIX" "$REGION" "$ACCOUNT_ID" "$PREFIX")
 aws sns set-topic-attributes --topic-arn "$TOPIC_ARN" --attribute-name Policy --attribute-value "$POLICY"
 
 if [ -n "${ALERT_EMAIL:-}" ]; then
@@ -49,8 +50,8 @@ ensure_rule() {   # 규칙 이름(접두사 뒤), 이벤트 패턴, 설명, 입�
   log "규칙: ${PREFIX}-$1 -> ${PREFIX}-alerts"
 }
 ensure_rule batch-failure \
-  '{"source":["aws.airflow-serverless"],"detail-type":["MWAA Serverless Workflow Run Failed","MWAA Serverless Workflow Run Timeout"]}' \
-  "Gongcha MWAA Serverless workflow run failed or timed out" \
+  '{"source":["aws.airflow-serverless"],"detail-type":["MWAA Serverless Workflow Run Failed","MWAA Serverless Workflow Run Timeout","MWAA Serverless Workflow Run Stopped"]}' \
+  "Gongcha MWAA Serverless workflow run failed, timed out or stopped" \
   '{"type":"$.detail-type","res":"$.resources","time":"$.time","detail":"$.detail"}'
 ensure_rule collect-job-failure \
   "$(printf '{"source":["aws.glue"],"detail-type":["Glue Job State Change"],"detail":{"jobName":["%s-collect"],"state":["FAILED","TIMEOUT","ERROR"]}}' "$PREFIX")" \
@@ -79,3 +80,20 @@ for s in station_live city_data; do
 done
 ensure_live_alarm weather_grid 3600 "$WEATHER_FAIL_ROUNDS" \
   "[공차] 실시간 수집 weather_grid ${WEATHER_FAIL_ROUNDS}회 연속 실패(1시간 간격). 원인: s3://${BUCKET_RAW}/raw/live_status/weather_grid/failed/ 또는 로그 그룹 /aws/lambda/${PREFIX}-live-collector"
+
+# 매일 배치 "성공 없음" 경보. collect.py가 성공할 때마다 Gongcha/Batch CollectSucceeded{Cadence=daily}에 1을 더한다.
+#   26시간(1시간 x 26) 동안 합이 한 번도 1 이상이 아니면 경보: 예약이 꺼졌거나, 워크플로가 시작되지 않았거나, 중지된 경우.
+#   개별 원천 실패는 위의 실패 규칙이 따로 알린다. 매월·분기는 경보 평가 기간(최대 7일)보다 길어 이 방식을 쓰지 않는다.
+#   지표가 처음 생기기 전에 만들면 "자료 없음"을 실패로 보고 바로 경보가 오므로, 첫 성공 실행 뒤에 만든다.
+if [ "$(aws cloudwatch list-metrics --namespace Gongcha/Batch --metric-name CollectSucceeded \
+      --dimensions Name=Cadence,Value=daily --query 'length(Metrics)' --output text)" != "0" ]; then
+  aws cloudwatch put-metric-alarm --alarm-name "${PREFIX}-batch-daily-no-success" \
+    --alarm-description "[공차] 매일 배치 수집이 26시간 동안 한 번도 성공하지 않았습니다. 워크플로 ${PREFIX}-batch-daily의 예약 상태와 실행 기록을 확인하세요(aws mwaa-serverless list-workflow-runs)." \
+    --namespace Gongcha/Batch --metric-name CollectSucceeded --dimensions Name=Cadence,Value=daily \
+    --statistic Sum --period 3600 --evaluation-periods 26 --datapoints-to-alarm 26 \
+    --threshold 1 --comparison-operator LessThanThreshold --treat-missing-data breaching \
+    --alarm-actions "$TOPIC_ARN" --ok-actions "$TOPIC_ARN" --tags "$(iam_tags ops 김범식)"
+  log "경보: ${PREFIX}-batch-daily-no-success (26시간 성공 없음)"
+else
+  log "건너뜀: 매일 배치 성공 지표가 아직 없습니다. 매일 워크플로가 한 번 성공한 뒤 다시 실행하세요."
+fi

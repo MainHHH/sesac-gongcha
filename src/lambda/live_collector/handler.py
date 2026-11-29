@@ -20,6 +20,10 @@ Checks before saving (기획안 4장 실시간 수집의 확인 항목). A round
     city_data     every place returned with its name and the expected sections
     weather_grid  every grid returned all categories for the requested base hour
 
+Missed rounds: station_live and city_data have no history, so a missed round stays missing (재시도 0).
+weather_grid is requested by base hour, so after a saved round the previous WEATHER_BACKFILL_HOURS rounds
+without a data file are fetched again (object metadata backfilled=true).
+
 Environment: RAW_BUCKET (or LOCAL_DIR for local tests), SECRET_ID (default gongcha/dev/source-api-keys).
 """
 
@@ -46,6 +50,7 @@ GRIDS = [(57, 125), (57, 126), (57, 127), (58, 124), (58, 125), (58, 126), (58, 
          (60, 129), (61, 124), (61, 125), (61, 126), (61, 127), (61, 128), (61, 129), (62, 124), (62, 125),
          (62, 126), (62, 127), (62, 128), (62, 129), (63, 125), (63, 126), (63, 127)]
 INTERVAL_MINUTES = {'station_live': 5, 'city_data': 5, 'weather_grid': 60}
+WEATHER_BACKFILL_HOURS = 3                            # earlier weather rounds re-fetched when their file is missing
 
 _keys = None
 _s3 = None
@@ -150,21 +155,64 @@ def handler(event, context=None):
     source = event.get('source')
     if source not in INTERVAL_MINUTES:
         raise ValueError(f'unknown source {source!r}')
+    round_at = round_time(source, event.get('scheduled_time'))
     try:
-        result = collect_round(source, event)
+        result = collect_round(source, round_at)
     except Exception:
         if context is not None:                       # only in Lambda; local runs do not publish metrics
             emit_failed_metric(source, 1)
         raise
     if context is not None:
         emit_failed_metric(source, 0)
+    if source == 'weather_grid':
+        result['backfilled'] = backfill_weather(round_at, context)
     return result
 
 
-def collect_round(source, event):
-    round_at = round_time(source, event.get('scheduled_time'))
+def data_key(source, round_at):
+    return (f'raw/live/{source}/dt={round_at.strftime("%Y-%m-%d")}/hour={round_at.strftime("%H")}/'
+            f'{round_at.strftime("%Y%m%dT%H%M")}.jsonl.gz')
+
+
+def exists(key):
+    if os.environ.get('LOCAL_DIR'):
+        return os.path.exists(os.path.join(os.environ['LOCAL_DIR'], key))
+    from botocore.exceptions import ClientError
+    try:
+        s3().head_object(Bucket=os.environ['RAW_BUCKET'], Key=key)
+        return True
+    except ClientError as error:
+        if error.response['Error']['Code'] in ('404', 'NoSuchKey', 'NotFound'):
+            return False
+        raise
+
+
+def backfill_weather(round_at, context=None):
+    """After a saved weather round, fetch the WEATHER_BACKFILL_HOURS earlier rounds that have no data file.
+    The nowcast is requested by base date and time, so a late fetch stores the values of that hour
+    (unlike station_live and city_data, which only have a "now"). Failures here are logged, not raised:
+    the round itself was saved and the failure record of the missed round already exists."""
+    done = []
+    for back in range(1, WEATHER_BACKFILL_HOURS + 1):
+        if context is not None and context.get_remaining_time_in_millis() < 20000:
+            break                                     # leave time to finish inside the Lambda timeout
+        earlier = round_at - timedelta(hours=back)
+        if exists(data_key('weather_grid', earlier)):
+            continue
+        try:
+            saved = collect_round('weather_grid', earlier, update_latest=False, record_failure=False,
+                                  extra_metadata={'backfilled': 'true'})
+            done.append(saved['round'])
+        except Exception as error:
+            print(json.dumps({'source': 'weather_grid', 'round': earlier.strftime('%Y%m%dT%H%M'),
+                              'outcome': 'backfill failed', 'error': f'{type(error).__name__}: {error}'},
+                             ensure_ascii=False))
+    return done
+
+
+def collect_round(source, round_at, update_latest=True, record_failure=True, extra_metadata=None):
     stamp = round_at.strftime('%Y%m%dT%H%M')
-    day, hour = round_at.strftime('%Y-%m-%d'), round_at.strftime('%H')
+    day = round_at.strftime('%Y-%m-%d')
     status_key = f'raw/live_status/{source}/latest.json'
     collected_at = datetime.now(KST).isoformat(timespec='seconds')
     try:
@@ -174,23 +222,25 @@ def collect_round(source, event):
             rows = collect_city_data()
         else:
             rows = collect_weather_grid(round_at)
-    except (api.CollectionError, KeyError, TypeError, ValueError) as error:
+    except Exception as error:                        # any failure leaves a missing-round record (결측 기록)
         failure = {'source': source, 'round': stamp, 'collected_at': collected_at,
                    'error': f'{type(error).__name__}: {error}'}
-        put(f'raw/live_status/{source}/failed/dt={day}/{stamp}.json',
-            (json.dumps(failure, ensure_ascii=False) + '\n').encode('utf-8'))
-        print(json.dumps(dict(failure, outcome='not saved'), ensure_ascii=False))
+        if record_failure:
+            put(f'raw/live_status/{source}/failed/dt={day}/{stamp}.json',
+                (json.dumps(failure, ensure_ascii=False) + '\n').encode('utf-8'))
+            print(json.dumps(dict(failure, outcome='not saved'), ensure_ascii=False))
         raise
 
     body = gzip.compress(b''.join((json.dumps(row, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8')
                                   for row in rows), compresslevel=6)
-    data_key = f'raw/live/{source}/dt={day}/hour={hour}/{stamp}.jsonl.gz'
-    put(data_key, body, {'collected-at': collected_at, 'round': stamp, 'rows': str(len(rows))},
+    key = data_key(source, round_at)
+    put(key, body, dict({'collected-at': collected_at, 'round': stamp, 'rows': str(len(rows))}, **(extra_metadata or {})),
         content_type='application/gzip')
     latest = {'source': source, 'round': stamp, 'collected_at': collected_at, 'rows': len(rows),
-              'bytes': len(body), 'key': data_key}
-    put(status_key, (json.dumps(latest, ensure_ascii=False) + '\n').encode('utf-8'))
-    print(json.dumps(dict(latest, outcome='saved'), ensure_ascii=False))
+              'bytes': len(body), 'key': key}
+    if update_latest:
+        put(status_key, (json.dumps(latest, ensure_ascii=False) + '\n').encode('utf-8'))
+    print(json.dumps(dict(latest, outcome='saved' if update_latest else 'backfilled'), ensure_ascii=False))
     return latest
 
 
