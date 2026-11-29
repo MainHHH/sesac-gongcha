@@ -3,7 +3,7 @@
 #   미리보기: bash infra/04_initial_load.sh --dryrun
 #   올리기  : bash infra/04_initial_load.sh
 #
-# 적재본의 구조가 S3 경로 그대로다 (docs/인프라_이름규칙.md 3장).
+# 적재본의 구조가 S3 경로 그대로다 (docs/프로젝트/인프라_이름규칙.md 3장).
 #   <적재본>/batch/…         ->  s3://<원본 버킷>/raw/batch/…
 #   <적재본>/batch_status/…  ->  s3://<원본 버킷>/raw/batch_status/…
 #

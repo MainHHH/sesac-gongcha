@@ -1,6 +1,6 @@
 #!/bin/bash
 # 공통 변수. 모든 구축 스크립트가 맨 처음 불러온다: source "$(dirname "$0")/env.sh"
-# 리소스 이름은 이 파일에서만 만든다. 규칙은 docs/인프라_이름규칙.md를 따른다.
+# 리소스 이름은 이 파일에서만 만든다. 규칙은 docs/프로젝트/인프라_이름규칙.md를 따른다.
 
 export PROJECT="gongcha"
 export ENV="${ENV:-dev}"

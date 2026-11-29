@@ -1,6 +1,6 @@
 """Gongcha periodic batch collector. Runs as an AWS Glue Python Shell job (Python 3.9) or locally.
 
-Writes the same layout as the initial load (docs/인프라_이름규칙.md 3~4장):
+Writes the same layout as the initial load (docs/프로젝트/인프라_이름규칙.md 3~4장):
     raw/batch/<source>/<partition key>=<value>/data.jsonl.gz
     raw/batch_status/<source>/<value>.json     (service, partition, rows, bytes, raw_bytes, fetched_at, source, sha256)
 A unit that is collected again overwrites the same two objects, unless the new data has clearly fewer rows
