@@ -1,0 +1,23 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "RunCollectJob",
+      "Effect": "Allow",
+      "Action": ["glue:GetJob", "glue:StartJobRun", "glue:GetJobRun", "glue:GetJobRuns", "glue:BatchStopJobRun"],
+      "Resource": "arn:aws:glue:__REGION__:__ACCOUNT_ID__:job/gongcha-dev-collect"
+    },
+    {
+      "Sid": "ReadWorkflowDefinitions",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:GetObjectVersion"],
+      "Resource": "arn:aws:s3:::__BUCKET_OPS__/workflows/*"
+    },
+    {
+      "Sid": "WorkflowLogs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"],
+      "Resource": "arn:aws:logs:__REGION__:__ACCOUNT_ID__:log-group:/aws/mwaa-serverless/gongcha-dev*"
+    }
+  ]
+}

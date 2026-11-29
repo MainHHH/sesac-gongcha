@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 
 SEOUL = 'http://openapi.seoul.go.kr:8088'
 ASOS = 'https://apis.data.go.kr/1360000/AsosHourlyInfoService/getWthrDataList'
+ULTRA_NOWCAST = 'https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst'
 SEOUL_PAGE_SIZE = 1000
 
 # Codes that mean the key or the request itself is wrong. Retrying other dates will not help.
@@ -173,3 +174,31 @@ def asos_rows(key, first, last, station='108'):
         if received > total or not rows:
             raise CollectionError(f'ASOS received {received}; expected {total}')
         params['pageNo'] += 1
+
+
+def citydata(key, place):
+    """One place of Seoul real-time City Data (JSON). Raises if the place is not returned."""
+    payload = fetch(f'{SEOUL}/{quote(key, safe="")}/json/citydata/1/5/{quote(place, safe="")}', timeout=20)
+    code = (payload.get('RESULT') or {}).get('RESULT.CODE') or (payload.get('RESULT') or {}).get('CODE')
+    if code in SEOUL_FATAL:
+        raise FatalError(f'Seoul OpenAPI result {code}')
+    data = payload.get('CITYDATA')
+    if code != 'INFO-000' or not isinstance(data, dict) or data.get('AREA_NM') != place:
+        raise CollectionError(f'City Data for {place} is not available ({code})')
+    return data
+
+
+def nowcast_rows(key, base_time, grids):
+    """KMA ultra-short-term nowcast (observed) for every (nx, ny) grid at one base hour (KST datetime)."""
+    params = dict(serviceKey=unquote(key), pageNo=1, numOfRows=100, dataType='JSON',
+                  base_date=base_time.strftime('%Y%m%d'), base_time=base_time.strftime('%H%M'))
+    for nx, ny in grids:
+        total, rows = response_rows(fetch(ULTRA_NOWCAST + '?' + urlencode(dict(params, nx=nx, ny=ny))))
+        categories = {row['category'] for row in rows}
+        if not rows or len(rows) != total or len(categories) != total:
+            raise CollectionError(f'incomplete nowcast at ({nx}, {ny})')
+        for row in rows:
+            if ((int(row['nx']), int(row['ny'])) != (nx, ny) or str(row['baseDate']) != params['base_date']
+                    or str(row['baseTime']).zfill(4) != params['base_time']):
+                raise CollectionError(f'nowcast disagrees with the requested grid or time at ({nx}, {ny})')
+            yield row

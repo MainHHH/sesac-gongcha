@@ -12,14 +12,31 @@ AWS CLI 스크립트로 인프라를 만든다(Terraform 미사용). 이름과 �
 | 순서 | 스크립트 | 만드는 것 | 상태 (2026-11-29) |
 | --- | --- | --- | --- |
 | 01 | `01_s3.sh` | ops 버킷 `gongcha-dev-ops-{계정}`(퍼블릭 차단, 암호화, 버전 관리, 수명주기 `s3/ops-lifecycle.json`, 태그). 원본 버킷 버전 관리와 수명주기 `s3/raw-lifecycle.json` | 완료 |
-| 02 | `02_iam_roles.sh` | 실행 역할 `gongcha-dev-glue-collect-role`과 인라인 정책 `gongcha-dev-glue-collect-policy`(`policies/gongcha-dev-glue-collect-role.json`) | 완료(사용자 승인 후 생성) |
+| 02 | `02_iam_roles.sh [역할...]` | 실행 역할과 인라인 정책(`policies/<역할>.json`, 신뢰 정책 `policies/trust/`): `glue-collect`, `lambda-collector`, `scheduler`, `mwaa` | 4개 완료(사용자 승인 후 생성) |
 | 03 | — | 시크릿 `gongcha/dev/source-api-keys`. **콘솔에서 직접 만든다**(키 `seoul_open_data`, `data_go_kr`) | 완료(콘솔) |
 | 04 | `04_initial_load.sh` | 최초 적재: 로컬 적재본 → `raw/batch/`, `raw/batch_status/`, 표식 `raw/_initial_load.json` | 완료(15,802개, 37.70GB) |
-| 07 | `07_glue_jobs.sh` | 스크립트 업로드(ops `glue-scripts/`), 상태 초기값 `state/last_published.json`(없을 때만, 2026-11-25), Glue 작업 `gongcha-dev-collect`, 로그 보존 14일 | 완료. 로그 보존은 권한 부족으로 미설정 |
+| 07 | `07_glue_jobs.sh` | 스크립트 업로드(ops `glue-scripts/`), 상태 초기값 `state/last_published.json`(없을 때만, 2026-11-25), Glue 작업 `gongcha-dev-collect`(동시 실행 6), 로그 보존 14일 | 완료. 로그 보존은 권한 부족으로 미설정 |
+| 08 | `08_mwaa_workflows.sh` | MWAA Serverless 워크플로 3개(`src/workflows/*.yaml` → ops `workflows/`), 로그 그룹 `/aws/mwaa-serverless/gongcha-dev` | **대기**: `jmlee-user`에 MWAA Serverless 권한이 필요하다(아래) |
+| 09 | `ALERT_EMAIL=… 09_alerts.sh` | SNS 토픽 `gongcha-dev-alerts`(토픽 정책: 실패 규칙 2개만 게시), 이메일 구독, EventBridge 규칙 `gongcha-dev-batch-failure`(MWAA 실패·시간 초과), `gongcha-dev-collect-job-failure`(Glue 수집 작업 실패). 메일 본문은 `alerts/<규칙>.txt` 한글 문안(한 줄에 따옴표 문자열 하나, 문안에 큰따옴표 금지) | 완료. 구독 확인됨, Glue 실패 메일 수신 확인(2026-11-29). 메일 제목은 SNS 고정값이라 바꿀 수 없다. 실시간 연속 실패 CloudWatch 경보 `gongcha-dev-live-<원천>-failed`(5분 원천 `LIVE_FAIL_ROUNDS`=3회, weather_grid `WEATHER_FAIL_ROUNDS`=2회, 기록 없음도 실패로 침, 회복 시 OK 메일) 생성·메일 수신 확인 |
+| 10 | `10_realtime.sh` | Lambda `gongcha-dev-live-collector`(Python 3.12, 60초, 비동기 재시도 0), Scheduler 그룹 `gongcha-dev`와 일정 3개(재고·도시데이터 5분, 기상 매시 15분, Asia/Seoul). 회차마다 사용자 지표 `Gongcha/Live` `Failed{Source}`=0/1을 로그(EMF)로 남긴다 | 완료(2026-11-29 20:36부터 수집). 09를 먼저 실행했어도 경보는 지표가 생긴 뒤에 맞게 동작한다 |
 
 예산 알림은 콘솔에서 만들었다.
 
-## 주기 수집 실행 (MWAA 연결 전까지 수동)
+### MWAA Serverless에 필요한 사용자 권한 (08 실행 전, 콘솔에서 추가)
+- `airflow-serverless:CreateWorkflow`, `UpdateWorkflow`, `GetWorkflow`, `ListWorkflows`, `StartWorkflowRun`, `GetWorkflowRun`, `ListWorkflowRuns`, `ListTaskInstances`, `GetTaskInstance`, `TagResource`
+- `iam:PassRole`: `gongcha-dev-mwaa-role`을 `airflow-serverless.amazonaws.com`에 넘길 때
+- `iam:CreateServiceLinkedRole`: `airflow-serverless.amazonaws.com`(첫 워크플로 생성 때 서비스 연결 역할 `AWSServiceRoleForAmazonMWAAServerless` 생성)
+
+권한을 추가한 뒤 `bash infra/08_mwaa_workflows.sh`를 실행한다. 첫 생성 결과에서 실행 방식(TriggerMode) 값을 확인하고, 일정 실행이 꺼져 있으면 `TRIGGER_MODE=<값>`으로 다시 실행한다.
+
+## 실시간 수집
+
+- 확인: `aws s3 ls s3://gongcha-dev-raw-<계정>/raw/live/station_live/ --recursive | tail`
+- 결측 회차: `raw/live_status/<원천>/failed/`
+- 일정 멈추기: `SCHEDULE_STATE=DISABLED bash infra/10_realtime.sh` (다시 켜기는 `ENABLED`)
+- 한 회차 직접 실행: `aws lambda invoke --function-name gongcha-dev-live-collector --cli-binary-format raw-in-base64-out --payload '{"source":"weather_grid"}' out.json`
+
+## 주기 수집 실행 (MWAA 연결 전까지 수동, 연결 후에는 워크플로가 실행)
 
 재처리 구간은 기본으로 **"그 원천에서 마지막으로 수집에 성공한 날짜의 3일 전 ~ 어제"**다(`--window_base collected`). 매일 돌리면 4일이고, 며칠 빠지면 빠진 날까지 받는다. 기획안 4장의 "마지막 게시 성공일 기준"(`--window_base published`)은 정제·게시 단계가 생기면 쓴다(2026-11-29 결정, 그 전까지의 임시 규칙).
 

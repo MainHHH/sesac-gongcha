@@ -1,0 +1,44 @@
+#!/bin/bash
+# 배치 조율 (기획안 4장): MWAA Serverless 워크플로 3개. 여러 번 실행해도 안전하다.
+#   gongcha-dev-batch-daily      매일 03:00 KST  rent, stock_hourly, asos, culture_events, station
+#   gongcha-dev-batch-monthly    매월 7일 04:00 KST  bus_monthly, metro_monthly, metro_station_master, bus_stop_locations
+#   gongcha-dev-batch-quarterly  1·4·7·10월 15일 05:00 KST  work, resident
+# 정의는 src/workflows/*.yaml (Python DAG를 AWS dag-converter로 변환·검증한 YAML). 일정은 YAML의 schedule(UTC cron)이다.
+# 이미 있는 워크플로를 고치면 MWAA Serverless가 새 버전을 만들고 이전 버전의 일정을 끈다.
+# 앞 단계: 02_iam_roles.sh mwaa, 07_glue_jobs.sh
+# TRIGGER_MODE 환경 변수를 주면 그 값으로 실행 방식을 정한다(값의 형식은 첫 생성 결과로 확인).
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO="$(cd "$HERE/.." && pwd)"
+source "$HERE/env.sh"
+source "$HERE/lib.sh"
+
+ROLE_ARN="arn:aws:iam::${ACCOUNT_ID}:role/${PREFIX}-mwaa-role"
+LOG_GROUP="/aws/mwaa-serverless/${PREFIX}"
+aws logs create-log-group --log-group-name "$LOG_GROUP" 2>/dev/null || true
+aws logs put-retention-policy --log-group-name "$LOG_GROUP" --retention-in-days 14 2>/dev/null \
+  || log "경고: 로그 보존 기간을 설정하지 못했습니다: $LOG_GROUP"
+
+for file in "$REPO"/src/workflows/*.yaml; do
+  name="$(basename "$file" .yaml)"
+  key="workflows/$name.yaml"
+  aws s3 cp "$file" "s3://$BUCKET_OPS/$key" --only-show-errors
+  version=$(aws s3api head-object --bucket "$BUCKET_OPS" --key "$key" --query VersionId --output text)
+  location="Bucket=$BUCKET_OPS,ObjectKey=$key,VersionId=$version"
+  extra=()
+  [ -n "${TRIGGER_MODE:-}" ] && extra+=(--trigger-mode "$TRIGGER_MODE")
+  arn=$(aws mwaa-serverless list-workflows --query "Workflows[?Name=='$name'].WorkflowArn | [0]" --output text 2>/dev/null || echo None)
+  if [ -n "$arn" ] && [ "$arn" != "None" ]; then
+    aws mwaa-serverless update-workflow --workflow-arn "$arn" --definition-s3-location "$location" \
+      --role-arn "$ROLE_ARN" --logging-configuration "LogGroupName=$LOG_GROUP" "${extra[@]}" >/dev/null
+    log "워크플로 새 버전: $name"
+  else
+    arn=$(aws mwaa-serverless create-workflow --name "$name" --definition-s3-location "$location" \
+      --role-arn "$ROLE_ARN" --logging-configuration "LogGroupName=$LOG_GROUP" \
+      --description "Gongcha periodic collection" --tags "$(map_tags batch 조우현)" "${extra[@]}" \
+      --query WorkflowArn --output text)
+    log "워크플로를 만들었습니다: $name"
+  fi
+  aws mwaa-serverless get-workflow --workflow-arn "$arn" \
+    --query '{name:Name,status:WorkflowStatus,trigger:TriggerMode,version:WorkflowVersion}' --output json
+done

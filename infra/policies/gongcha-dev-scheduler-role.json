@@ -1,0 +1,14 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InvokeLiveCollector",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": [
+        "arn:aws:lambda:__REGION__:__ACCOUNT_ID__:function:gongcha-dev-live-collector",
+        "arn:aws:lambda:__REGION__:__ACCOUNT_ID__:function:gongcha-dev-live-collector:*"
+      ]
+    }
+  ]
+}

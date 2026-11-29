@@ -1,0 +1,183 @@
+gongcha_dev_batch_monthly:
+  dag_id: gongcha_dev_batch_monthly
+  params: {}
+  default_args:
+    retries: 1
+    retry_delay:
+      __type__: datetime.timedelta
+      seconds: 300.0
+    execution_timeout:
+      __type__: datetime.timedelta
+      seconds: 3600.0
+  schedule: 0 19 6 * *
+  tasks:
+    collect_bus_monthly:
+      operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
+      aws_conn_id: aws_default
+      concurrent_run_limit: 1
+      deferrable: false
+      execution_timeout:
+        __type__: datetime.timedelta
+        seconds: 3600.0
+      job_desc: AWS Glue Job with Airflow
+      job_name: gongcha-dev-collect
+      job_poll_interval: 6
+      outlets: []
+      priority_weight: 1
+      region_name: ap-northeast-2
+      replace_script_file: false
+      retries: 1
+      retry_delay:
+        __type__: datetime.timedelta
+        seconds: 300.0
+      retry_exponential_backoff: false
+      retry_limit: 0
+      run_job_kwargs: {}
+      script_args:
+        --source: bus_monthly
+      sleep_before_return: 0
+      start_date:
+        __type__: datetime.datetime
+        year: 2026
+        month: 12
+        day: 1
+      stop_job_run_on_kill: false
+      task_id: collect_bus_monthly
+      trigger_rule: all_success
+      update_config: false
+      verbose: false
+      wait_for_completion: true
+      wait_for_downstream: false
+      waiter_delay: 60
+      waiter_max_attempts: 75
+      dependencies: []
+    collect_metro_monthly:
+      operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
+      aws_conn_id: aws_default
+      concurrent_run_limit: 1
+      deferrable: false
+      execution_timeout:
+        __type__: datetime.timedelta
+        seconds: 3600.0
+      job_desc: AWS Glue Job with Airflow
+      job_name: gongcha-dev-collect
+      job_poll_interval: 6
+      outlets: []
+      priority_weight: 1
+      region_name: ap-northeast-2
+      replace_script_file: false
+      retries: 1
+      retry_delay:
+        __type__: datetime.timedelta
+        seconds: 300.0
+      retry_exponential_backoff: false
+      retry_limit: 0
+      run_job_kwargs: {}
+      script_args:
+        --source: metro_monthly
+      sleep_before_return: 0
+      start_date:
+        __type__: datetime.datetime
+        year: 2026
+        month: 12
+        day: 1
+      stop_job_run_on_kill: false
+      task_id: collect_metro_monthly
+      trigger_rule: all_success
+      update_config: false
+      verbose: false
+      wait_for_completion: true
+      wait_for_downstream: false
+      waiter_delay: 60
+      waiter_max_attempts: 75
+      dependencies: []
+    collect_metro_station_master:
+      operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
+      aws_conn_id: aws_default
+      concurrent_run_limit: 1
+      deferrable: false
+      execution_timeout:
+        __type__: datetime.timedelta
+        seconds: 3600.0
+      job_desc: AWS Glue Job with Airflow
+      job_name: gongcha-dev-collect
+      job_poll_interval: 6
+      outlets: []
+      priority_weight: 1
+      region_name: ap-northeast-2
+      replace_script_file: false
+      retries: 1
+      retry_delay:
+        __type__: datetime.timedelta
+        seconds: 300.0
+      retry_exponential_backoff: false
+      retry_limit: 0
+      run_job_kwargs: {}
+      script_args:
+        --source: metro_station_master
+      sleep_before_return: 0
+      start_date:
+        __type__: datetime.datetime
+        year: 2026
+        month: 12
+        day: 1
+      stop_job_run_on_kill: false
+      task_id: collect_metro_station_master
+      trigger_rule: all_success
+      update_config: false
+      verbose: false
+      wait_for_completion: true
+      wait_for_downstream: false
+      waiter_delay: 60
+      waiter_max_attempts: 75
+      dependencies: []
+    collect_bus_stop_locations:
+      operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
+      aws_conn_id: aws_default
+      concurrent_run_limit: 1
+      deferrable: false
+      execution_timeout:
+        __type__: datetime.timedelta
+        seconds: 3600.0
+      job_desc: AWS Glue Job with Airflow
+      job_name: gongcha-dev-collect
+      job_poll_interval: 6
+      outlets: []
+      priority_weight: 1
+      region_name: ap-northeast-2
+      replace_script_file: false
+      retries: 1
+      retry_delay:
+        __type__: datetime.timedelta
+        seconds: 300.0
+      retry_exponential_backoff: false
+      retry_limit: 0
+      run_job_kwargs: {}
+      script_args:
+        --source: bus_stop_locations
+      sleep_before_return: 0
+      start_date:
+        __type__: datetime.datetime
+        year: 2026
+        month: 12
+        day: 1
+      stop_job_run_on_kill: false
+      task_id: collect_bus_stop_locations
+      trigger_rule: all_success
+      update_config: false
+      verbose: false
+      wait_for_completion: true
+      wait_for_downstream: false
+      waiter_delay: 60
+      waiter_max_attempts: 75
+      dependencies: []
+  catchup: false
+  dag_display_name: gongcha_dev_batch_monthly
+  max_active_runs: 1
+  owner_links: {}
+  start_date:
+    __type__: datetime.datetime
+    year: 2026
+    month: 12
+    day: 1
+  tags: []

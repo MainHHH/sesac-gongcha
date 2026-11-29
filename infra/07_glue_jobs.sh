@@ -32,13 +32,13 @@ DEFAULT_ARGS=$(printf '{"--raw_bucket":"%s","--secret_id":"gongcha/%s/source-api
   "$BUCKET_RAW" "$ENV" "$STATE_URI" "$COMMON")
 COMMAND=$(printf '{"Name":"pythonshell","ScriptLocation":"%s","PythonVersion":"3.9"}' "$SCRIPT")
 if aws glue get-job --job-name "$JOB" >/dev/null 2>&1; then
-  aws glue update-job --job-name "$JOB" --job-update "$(printf '{"Role":"%s","Command":%s,"DefaultArguments":%s,"MaxCapacity":0.0625,"Timeout":60,"MaxRetries":0,"ExecutionProperty":{"MaxConcurrentRuns":3},"Description":"Gongcha periodic batch collection"}' \
+  aws glue update-job --job-name "$JOB" --job-update "$(printf '{"Role":"%s","Command":%s,"DefaultArguments":%s,"MaxCapacity":0.0625,"Timeout":60,"MaxRetries":0,"ExecutionProperty":{"MaxConcurrentRuns":6},"Description":"Gongcha periodic batch collection"}' \
     "$ROLE_ARN" "$COMMAND" "$DEFAULT_ARGS")" >/dev/null
   log "작업 설정을 다시 맞췄습니다: $JOB"
 else
   aws glue create-job --name "$JOB" --role "$ROLE_ARN" --command "$COMMAND" \
     --default-arguments "$DEFAULT_ARGS" --max-capacity 0.0625 --timeout 60 --max-retries 0 \
-    --execution-property MaxConcurrentRuns=3 --description "Gongcha periodic batch collection" \
+    --execution-property MaxConcurrentRuns=6 --description "Gongcha periodic batch collection" \
     --tags "$(map_tags batch 조우현)" >/dev/null
   log "작업을 만들었습니다: $JOB"
 fi

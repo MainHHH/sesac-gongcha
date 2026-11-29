@@ -1,0 +1,13 @@
+[공차] 주기 수집 작업 실패
+
+작업: <job>
+상태: <state>
+실행 ID: <run>
+오류 메시지: <msg>
+발생 시각: <time> (UTC, 한국 시각은 +9시간)
+
+어느 원천에서 왜 실패했는지는 오류 로그에 있습니다.
+- 오류 로그: https://ap-northeast-2.console.aws.amazon.com/cloudwatch/home?region=ap-northeast-2#logsV2:log-groups/log-group/$252Faws-glue$252Fpython-jobs$252Ferror/log-events/<run>
+- 실행 정보(CLI): aws glue get-job-run --job-name <job> --run-id <run>
+
+재처리: 같은 원천으로 작업을 다시 실행하면 됩니다. 이미 저장된 구간은 같은 내용으로 덮어씁니다.

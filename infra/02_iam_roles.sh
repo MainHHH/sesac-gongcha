@@ -1,7 +1,11 @@
 #!/bin/bash
 # 실행 역할 (이름 규칙 5장). 여러 번 실행해도 안전하다: 역할이 있으면 신뢰 정책과 권한 정책만 다시 맞춘다.
 # 사람(IAM 사용자·그룹)의 권한은 다루지 않는다. 서비스가 실행할 때 쓰는 역할만 만든다.
-#   gongcha-dev-glue-collect-role : 주기 수집 Glue 작업
+#   gongcha-dev-glue-collect-role     : 주기 수집 Glue 작업
+#   gongcha-dev-lambda-collector-role : 실시간 수집 Lambda
+#   gongcha-dev-scheduler-role        : EventBridge Scheduler가 실시간 수집 Lambda를 호출할 때
+#   gongcha-dev-mwaa-role             : MWAA Serverless 워크플로가 Glue 작업을 실행할 때
+# 인자로 역할 이름(접두사 제외)을 주면 그 역할만 맞춘다: bash infra/02_iam_roles.sh lambda-collector scheduler
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/env.sh"
@@ -23,4 +27,10 @@ ensure_role() {   # 역할 이름, 신뢰 정책 파일, component, owner
   log "권한 정책 적용: ${role%-role}-policy"
 }
 
-ensure_role "${PREFIX}-glue-collect-role" "$HERE/policies/trust/glue.json" batch 조우현
+wanted() { [ -z "$SELECTED" ] || [[ " $SELECTED " == *" $1 "* ]]; }
+SELECTED="$*"
+wanted glue-collect     && ensure_role "${PREFIX}-glue-collect-role"     "$HERE/policies/trust/glue.json"               batch    조우현
+wanted lambda-collector && ensure_role "${PREFIX}-lambda-collector-role" "$HERE/policies/trust/lambda.json"             realtime 홍현기
+wanted scheduler        && ensure_role "${PREFIX}-scheduler-role"        "$HERE/policies/trust/scheduler.json"          realtime 홍현기
+wanted mwaa             && ensure_role "${PREFIX}-mwaa-role"             "$HERE/policies/trust/airflow-serverless.json" batch    조우현
+true
