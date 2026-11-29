@@ -11,7 +11,7 @@ AWS CLI 스크립트로 인프라를 만든다(Terraform 미사용). 이름과 �
 
 | 순서 | 스크립트 | 만드는 것 | 상태 (2026-11-29) |
 | --- | --- | --- | --- |
-| 01 | `01_s3.sh` | ops 버킷 `gongcha-dev-ops-{계정}`(퍼블릭 차단, 암호화, 버전 관리, 수명주기 `s3/ops-lifecycle.json`, 태그). 원본 버킷 버전 관리와 수명주기 `s3/raw-lifecycle.json` | 완료 |
+| 01 | `01_s3.sh` | ops 버킷 `gongcha-dev-ops-{계정}`(퍼블릭 차단, 소유권 강제, 암호화, 버전 관리, 수명주기 `s3/ops-lifecycle.json`, 태그). 원본 버킷도 같은 보안 설정·태그, 버전 관리와 수명주기 `s3/raw-lifecycle.json`. 두 버킷 모두 HTTPS가 아닌 요청 거부(`s3/<용도>-policy.json`) | 완료(보안 설정·정책 11-30) |
 | 02 | `02_iam_roles.sh [역할...]` | 실행 역할과 인라인 정책(`policies/<역할>.json`, 신뢰 정책 `policies/trust/`): `glue-collect`, `lambda-collector`, `scheduler`, `mwaa` | 4개 완료(사용자 승인 후 생성) |
 | 03 | — | 시크릿 `gongcha/dev/source-api-keys`. **콘솔에서 직접 만든다**(키 `seoul_open_data`, `data_go_kr`) | 완료(콘솔) |
 | 04 | `04_initial_load.sh` | 최초 적재: 로컬 적재본 → `raw/batch/`, `raw/batch_status/`, 표식 `raw/_initial_load.json` | 완료(15,802개, 37.70GB) |

@@ -10,18 +10,21 @@
       "ID": "expire-athena-results-7d",
       "Filter": {"Prefix": "athena-results/"},
       "Status": "Enabled",
-      "Expiration": {"Days": 7}
+      "Expiration": {"Days": 7},
+      "NoncurrentVersionExpiration": {"NoncurrentDays": 1}
     },
     {
       "ID": "expire-glue-temp-7d",
       "Filter": {"Prefix": "glue-temp/"},
       "Status": "Enabled",
-      "Expiration": {"Days": 7}
+      "Expiration": {"Days": 7},
+      "NoncurrentVersionExpiration": {"NoncurrentDays": 1}
     },
     {
       "ID": "expire-old-versions-30d",
       "Filter": {"Prefix": ""},
       "Status": "Enabled",
+      "Expiration": {"ExpiredObjectDeleteMarker": true},
       "NoncurrentVersionExpiration": {"NoncurrentDays": 30}
     }
   ]
