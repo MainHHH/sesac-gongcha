@@ -15,6 +15,8 @@ AWS CLI 스크립트로 인프라를 만든다(Terraform 미사용). 이름과 �
 | 02 | `02_iam_roles.sh [역할...]` | 실행 역할과 인라인 정책(`policies/<역할>.json`, 신뢰 정책 `policies/trust/`): `glue-collect`, `lambda-collector`, `scheduler`, `mwaa` | 4개 완료(사용자 승인 후 생성) |
 | 03 | — | 시크릿 `gongcha/dev/source-api-keys`. **콘솔에서 직접 만든다**(키 `seoul_open_data`, `data_go_kr`) | 완료(콘솔) |
 | 04 | `04_initial_load.sh` | 최초 적재: 로컬 적재본 → `raw/batch/`, `raw/batch_status/`, 표식 `raw/_initial_load.json` | 완료(15,802개, 37.70GB) |
+| 05 | `05_glue_catalog.sh [테이블 ...]` | Glue DB `gongcha_dev_raw`, 원본 테이블 18개(`catalog/<테이블>.sql`: 배치 14, 실시간 3, `batch_status`). 컬럼은 모두 string, JSON 줄(OpenX SerDe), 파티션 projection(새 파티션 등록 불필요). 행정동 경계는 GeoJSON이라 제외. 정의를 바꾸면 지우고 다시 만든다(외부 테이블이라 자료는 그대로) | 완료(2026-11-29) |
+| 06 | `06_athena.sh` | Athena 작업 그룹 `gongcha-dev`(엔진 3, 결과 ops `athena-results/`, 쿼리당 스캔 한도 `SCAN_LIMIT_GB`=10, 설정 강제) | 완료(2026-11-29) |
 | 07 | `07_glue_jobs.sh` | 스크립트 업로드(ops `glue-scripts/`), 상태 초기값 `state/last_published.json`(없을 때만, 2026-11-25), Glue 작업 `gongcha-dev-collect`(동시 실행 6), 로그 보존 14일 | 완료. 로그 보존은 권한 부족으로 미설정 |
 | 08 | `08_mwaa_workflows.sh` | MWAA Serverless 워크플로 3개(`src/workflows/*.yaml` → ops `workflows/`), 로그 그룹 `/aws/mwaa-serverless/gongcha-dev` | **대기**: `jmlee-user`에 MWAA Serverless 권한이 필요하다(아래) |
 | 09 | `ALERT_EMAIL=… 09_alerts.sh` | SNS 토픽 `gongcha-dev-alerts`(토픽 정책: 실패 규칙 2개만 게시), 이메일 구독, EventBridge 규칙 `gongcha-dev-batch-failure`(MWAA 실패·시간 초과), `gongcha-dev-collect-job-failure`(Glue 수집 작업 실패). 메일 본문은 `alerts/<규칙>.txt` 한글 문안(한 줄에 따옴표 문자열 하나, 문안에 큰따옴표 금지) | 완료. 구독 확인됨, Glue 실패 메일 수신 확인(2026-11-29). 메일 제목은 SNS 고정값이라 바꿀 수 없다. 실시간 연속 실패 CloudWatch 경보 `gongcha-dev-live-<원천>-failed`(5분 원천 `LIVE_FAIL_ROUNDS`=3회, weather_grid `WEATHER_FAIL_ROUNDS`=2회, 기록 없음도 실패로 침, 회복 시 OK 메일) 생성·메일 수신 확인 |
@@ -28,6 +30,13 @@ AWS CLI 스크립트로 인프라를 만든다(Terraform 미사용). 이름과 �
 - `iam:CreateServiceLinkedRole`: `airflow-serverless.amazonaws.com`(첫 워크플로 생성 때 서비스 연결 역할 `AWSServiceRoleForAmazonMWAAServerless` 생성)
 
 권한을 추가한 뒤 `bash infra/08_mwaa_workflows.sh`를 실행한다. 첫 생성 결과에서 실행 방식(TriggerMode) 값을 확인하고, 일정 실행이 꺼져 있으면 `TRIGGER_MODE=<값>`으로 다시 실행한다.
+
+## 원본 조회 (Athena)
+- 작업 그룹 `gongcha-dev`, 데이터베이스 `gongcha_dev_raw`를 고른다. 콘솔 쿼리 편집기 또는 `lib.sh`의 `athena_sql`.
+- **파티션 조건을 넣는다.** 원본은 gzip JSON이라 조건 없이 대여 전체를 읽으면 22GB로 스캔 한도(10GB)에 걸린다. 예: `SELECT count(*) FROM rent WHERE dt BETWEEN '2025-05-01' AND '2025-05-31'`
+- 파티션 열: 대여·재고 `dt`(yyyy-MM-dd), ASOS·버스·지하철 월별·생활인구 `ym`(yyyy-MM), 스냅샷 원천 `snapshot`(yyyy-MM-dd), 실시간 `dt` + `hour`(00~23), `batch_status`는 `src`(원천 키).
+- city_data의 중첩 항목은 JSON 문자열이고 안의 키는 소문자다: `json_extract_scalar(live_ppltn_stts, '$[0].area_congest_lvl')`.
+- 행 수 대조: `bash sql/validation/run_raw_counts.sh [테이블 ...]` — 파티션별 행 수를 `batch_status`와 비교한다.
 
 ## 실시간 수집
 

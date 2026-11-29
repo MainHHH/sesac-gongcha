@@ -39,8 +39,8 @@ gongcha_dev_batch_daily:
       start_date:
         __type__: datetime.datetime
         year: 2026
-        month: 12
-        day: 1
+        month: 11
+        day: 28
       stop_job_run_on_kill: false
       task_id: collect_rent
       trigger_rule: all_success
@@ -79,8 +79,8 @@ gongcha_dev_batch_daily:
       start_date:
         __type__: datetime.datetime
         year: 2026
-        month: 12
-        day: 1
+        month: 11
+        day: 28
       stop_job_run_on_kill: false
       task_id: collect_stock_hourly
       trigger_rule: all_success
@@ -119,8 +119,8 @@ gongcha_dev_batch_daily:
       start_date:
         __type__: datetime.datetime
         year: 2026
-        month: 12
-        day: 1
+        month: 11
+        day: 28
       stop_job_run_on_kill: false
       task_id: collect_asos
       trigger_rule: all_success
@@ -159,8 +159,8 @@ gongcha_dev_batch_daily:
       start_date:
         __type__: datetime.datetime
         year: 2026
-        month: 12
-        day: 1
+        month: 11
+        day: 28
       stop_job_run_on_kill: false
       task_id: collect_culture_events
       trigger_rule: all_success
@@ -199,8 +199,8 @@ gongcha_dev_batch_daily:
       start_date:
         __type__: datetime.datetime
         year: 2026
-        month: 12
-        day: 1
+        month: 11
+        day: 28
       stop_job_run_on_kill: false
       task_id: collect_station
       trigger_rule: all_success
@@ -218,6 +218,6 @@ gongcha_dev_batch_daily:
   start_date:
     __type__: datetime.datetime
     year: 2026
-    month: 12
-    day: 1
+    month: 11
+    day: 28
   tags: []

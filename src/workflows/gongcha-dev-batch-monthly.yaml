@@ -39,7 +39,7 @@ gongcha_dev_batch_monthly:
       start_date:
         __type__: datetime.datetime
         year: 2026
-        month: 12
+        month: 11
         day: 1
       stop_job_run_on_kill: false
       task_id: collect_bus_monthly
@@ -79,7 +79,7 @@ gongcha_dev_batch_monthly:
       start_date:
         __type__: datetime.datetime
         year: 2026
-        month: 12
+        month: 11
         day: 1
       stop_job_run_on_kill: false
       task_id: collect_metro_monthly
@@ -119,7 +119,7 @@ gongcha_dev_batch_monthly:
       start_date:
         __type__: datetime.datetime
         year: 2026
-        month: 12
+        month: 11
         day: 1
       stop_job_run_on_kill: false
       task_id: collect_metro_station_master
@@ -159,7 +159,7 @@ gongcha_dev_batch_monthly:
       start_date:
         __type__: datetime.datetime
         year: 2026
-        month: 12
+        month: 11
         day: 1
       stop_job_run_on_kill: false
       task_id: collect_bus_stop_locations
@@ -178,6 +178,6 @@ gongcha_dev_batch_monthly:
   start_date:
     __type__: datetime.datetime
     year: 2026
-    month: 12
+    month: 11
     day: 1
   tags: []

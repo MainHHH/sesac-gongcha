@@ -27,3 +27,30 @@ render() {
 }
 
 bucket_exists() { aws s3api head-bucket --bucket "$1" >/dev/null 2>&1; }
+
+# Athena 쿼리를 실행하고 끝날 때까지 기다린다. 성공하면 쿼리 ID를 출력하고, 실패하면 이유를 출력하고 1을 돌려준다.
+# 인자: SQL [데이터베이스]. 작업 그룹은 ATHENA_WORKGROUP(기본 gongcha-dev가 없으면 primary).
+athena_sql() {
+  local wg="${ATHENA_WORKGROUP:-}" id state
+  local ctx=()
+  [ -n "${2:-}" ] && ctx=(--query-execution-context "Database=$2")
+  if [ -z "$wg" ]; then
+    wg=primary
+    aws athena get-work-group --work-group "${PREFIX}" >/dev/null 2>&1 && wg="${PREFIX}"
+  fi
+  id=$(aws athena start-query-execution --work-group "$wg" --query-string "$1" \
+        "${ctx[@]}" \
+        --result-configuration "OutputLocation=s3://${BUCKET_OPS}/athena-results/" \
+        --query QueryExecutionId --output text) || return 1
+  while :; do
+    state=$(aws athena get-query-execution --query-execution-id "$id" --query QueryExecution.Status.State --output text)
+    case "$state" in
+      SUCCEEDED) echo "$id"; return 0 ;;
+      FAILED|CANCELLED)
+        aws athena get-query-execution --query-execution-id "$id" \
+          --query QueryExecution.Status.StateChangeReason --output text >&2
+        return 1 ;;
+    esac
+    sleep 1
+  done
+}
