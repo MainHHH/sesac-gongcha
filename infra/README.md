@@ -21,9 +21,13 @@ AWS CLI 스크립트로 인프라를 만든다(Terraform 미사용). 이름과 �
 
 ## 주기 수집 실행 (MWAA 연결 전까지 수동)
 
+재처리 구간은 기본으로 **"그 원천에서 마지막으로 수집에 성공한 날짜의 3일 전 ~ 어제"**다(`--window_base collected`). 매일 돌리면 4일이고, 며칠 빠지면 빠진 날까지 받는다. 기획안 4장의 "마지막 게시 성공일 기준"(`--window_base published`)은 정제·게시 단계가 생기면 쓴다(2026-11-29 결정, 그 전까지의 임시 규칙).
+
 ```sh
-# 재처리 구간 자동 계산(마지막 게시일 3일 전 ~ 어제)
+# 재처리 구간 자동 계산
 aws glue start-job-run --job-name gongcha-dev-collect --arguments '{"--source":"rent"}'
+# 구간만 확인하고 수집은 하지 않음
+aws glue start-job-run --job-name gongcha-dev-collect --arguments '{"--source":"rent","--plan_only":"true"}'
 # 구간 직접 지정
 aws glue start-job-run --job-name gongcha-dev-collect --arguments '{"--source":"rent","--start":"2026-11-22","--end":"2026-11-28"}'
 # 결과 확인

@@ -10,10 +10,15 @@ Arguments (--name value; Glue's own system arguments are ignored):
     --source        one of SOURCES below
     --start --end   KST dates (YYYY-MM-DD), both inclusive. Give both, or neither.
     --process_date  When --start/--end are not given: the last data date (default: yesterday KST).
-                    Daily sources start 3 days before the last published date read from --state_uri,
-                    or 3 days before the process date when there is no state.
+                    Daily and observed-month sources start 3 days before a base date (see --window_base),
+                    or 3 days before the process date when there is no base yet.
                     Monthly published sources take the two months before the process date's month.
-    --state_uri     s3://bucket/key of {"last_published_date": "YYYY-MM-DD"} (optional)
+    --window_base   collected (default): the latest partition already in raw/batch_status for the source.
+                        A day that was missed is picked up by the next run; normally the window is 4 days.
+                        Temporary rule until the publish step exists (2026-11-29).
+                    published: the last published date read from --state_uri (기획안 4장, after the publish step).
+    --state_uri     s3://bucket/key of {"last_published_date": "YYYY-MM-DD"} (for --window_base published)
+    --plan_only     "true" to print the window and units and stop (nothing is collected or written)
     --raw_bucket    S3 bucket to write to
     --local_dir     write under this folder instead of S3 (local test)
     --secret_id     Secrets Manager secret with seoul_open_data and data_go_kr (default gongcha/dev/source-api-keys)
@@ -112,9 +117,28 @@ def read_state(uri):
     return date.fromisoformat(json.loads(body)['last_published_date'])
 
 
-def window(source, args):
-    """(first, last) dates of the run. Snapshot sources ignore it."""
+def last_collected(source, target):
+    """Latest data date already recorded in raw/batch_status for a day or obs_month source, or None.
+    A month partition counts as collected up to its last day."""
     kind = SOURCES[source][1]
+    latest = None
+    for value in target.list_status_values(source):
+        try:
+            if kind == 'day':
+                day = date.fromisoformat(value)
+            else:
+                month = date.fromisoformat(value + '-01')
+                day = month.replace(day=calendar.monthrange(month.year, month.month)[1])
+        except ValueError:
+            continue
+        latest = day if latest is None or day > latest else latest
+    return latest
+
+
+def window(source, args, target):
+    """(first, last) dates of the run, and the base date used. Snapshot sources ignore it."""
+    kind = SOURCES[source][1]
+    base = None
     if 'start' in args or 'end' in args:
         if not ('start' in args and 'end' in args):
             raise SystemExit('give both --start and --end, or neither')
@@ -124,12 +148,20 @@ def window(source, args):
         if kind == 'pub_month':
             first = add_months(month_start(last), -PUBLISHED_MONTHS_BACK)
             last = add_months(month_start(last), -1)
+        elif kind == 'snapshot':
+            first = last
         else:
-            base = read_state(args.get('state_uri')) or last
-            first = min(base, last) - timedelta(days=REPROCESS_DAYS)
+            mode = args.get('window_base', 'collected')
+            if mode == 'collected':
+                base = last_collected(source, target)
+            elif mode == 'published':
+                base = read_state(args.get('state_uri'))
+            else:
+                raise SystemExit('--window_base must be collected or published')
+            first = min(base or last, last) - timedelta(days=REPROCESS_DAYS)
     if first > last:
         raise SystemExit(f'empty window {first}..{last}')
-    return first, last
+    return first, last, base
 
 
 def units(source, first, last):
@@ -187,6 +219,18 @@ class Target:
         if bucket:
             import boto3
             self.s3 = boto3.client('s3')
+
+    def list_status_values(self, source):
+        """Partition values that have a status record, e.g. ['2026-11-27', '2026-11-28']."""
+        prefix = f'raw/batch_status/{source}/'
+        if self.local_dir:
+            folder = os.path.join(self.local_dir, prefix)
+            names = os.listdir(folder) if os.path.isdir(folder) else []
+        else:
+            names = []
+            for page in self.s3.get_paginator('list_objects_v2').paginate(Bucket=self.bucket, Prefix=prefix):
+                names.extend(item['Key'][len(prefix):] for item in page.get('Contents', []))
+        return [name[:-5] for name in names if name.endswith('.json')]
 
     def read_json(self, key):
         """The JSON object at key, or None when it does not exist."""
@@ -284,15 +328,18 @@ def main(argv):
     if bool(args.get('raw_bucket')) == bool(args.get('local_dir')):
         raise SystemExit('give exactly one of --raw_bucket or --local_dir')
     allow_decrease = args.get('allow_decrease', 'false').lower() == 'true'
-    first, last = window(source, args)
+    target = Target(args.get('raw_bucket'), args.get('local_dir'))
+    first, last, base = window(source, args, target)
     todo = list(units(source, first, last))
-    print(json.dumps({'source': source, 'window': [str(first), str(last)], 'units': [v for v, _ in todo]}))
+    print(json.dumps({'source': source, 'window': [str(first), str(last)], 'base': str(base) if base else None,
+                      'window_base': args.get('window_base', 'collected'), 'units': [v for v, _ in todo]}))
+    if args.get('plan_only', 'false').lower() == 'true':
+        return
     if not todo:
         print(json.dumps({'source': source, 'outcome': 'nothing to collect'}))
         return
 
     keys = load_keys(args)
-    target = Target(args.get('raw_bucket'), args.get('local_dir'))
     fatal = []
 
     def run(item):
