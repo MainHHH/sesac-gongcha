@@ -4,6 +4,7 @@
 #   gongcha-dev-batch-monthly    매월 7일 04:00 KST  bus_monthly, metro_monthly, metro_station_master, bus_stop_locations
 #   gongcha-dev-batch-quarterly  1·4·7·10월 15일 05:00 KST  work, resident
 # 정의는 src/workflows/*.yaml (Python DAG를 AWS dag-converter로 변환·검증한 YAML). 일정은 YAML의 schedule(UTC cron)이다.
+# timedelta의 seconds는 정수로 둔다. dag-converter는 300.0처럼 소수로 내보내는데, 그러면 "For input string: 3600.0"으로 등록이 거부된다.
 # 이미 있는 워크플로를 고치면 MWAA Serverless가 새 버전을 만들고 이전 버전의 일정을 끈다.
 # 앞 단계: 02_iam_roles.sh mwaa, 07_glue_jobs.sh
 # TRIGGER_MODE 환경 변수를 주면 그 값으로 실행 방식을 정한다(값의 형식은 첫 생성 결과로 확인).
@@ -30,12 +31,12 @@ for file in "$REPO"/src/workflows/*.yaml; do
   arn=$(aws mwaa-serverless list-workflows --query "Workflows[?Name=='$name'].WorkflowArn | [0]" --output text 2>/dev/null || echo None)
   if [ -n "$arn" ] && [ "$arn" != "None" ]; then
     aws mwaa-serverless update-workflow --workflow-arn "$arn" --definition-s3-location "$location" \
-      --role-arn "$ROLE_ARN" --logging-configuration "LogGroupName=$LOG_GROUP" "${extra[@]}" >/dev/null
+      --role-arn "$ROLE_ARN" --logging-configuration "LogGroupName=$LOG_GROUP" ${extra[@]+"${extra[@]}"} >/dev/null
     log "워크플로 새 버전: $name"
   else
     arn=$(aws mwaa-serverless create-workflow --name "$name" --definition-s3-location "$location" \
       --role-arn "$ROLE_ARN" --logging-configuration "LogGroupName=$LOG_GROUP" \
-      --description "Gongcha periodic collection" --tags "$(map_tags batch 조우현)" "${extra[@]}" \
+      --description "Gongcha periodic collection" --tags "$(map_tags batch 조우현)" ${extra[@]+"${extra[@]}"} \
       --query WorkflowArn --output text)
     log "워크플로를 만들었습니다: $name"
   fi

@@ -17,19 +17,21 @@ AWS CLI 스크립트로 인프라를 만든다(Terraform 미사용). 이름과 �
 | 04 | `04_initial_load.sh` | 최초 적재: 로컬 적재본 → `raw/batch/`, `raw/batch_status/`, 표식 `raw/_initial_load.json` | 완료(15,802개, 37.70GB) |
 | 05 | `05_glue_catalog.sh [테이블 ...]` | Glue DB `gongcha_dev_raw`, 원본 테이블 18개(`catalog/<테이블>.sql`: 배치 14, 실시간 3, `batch_status`). 컬럼은 모두 string, JSON 줄(OpenX SerDe), 파티션 projection(새 파티션 등록 불필요). 행정동 경계는 GeoJSON이라 제외. 정의를 바꾸면 지우고 다시 만든다(외부 테이블이라 자료는 그대로) | 완료(2026-11-29) |
 | 06 | `06_athena.sh` | Athena 작업 그룹 `gongcha-dev`(엔진 3, 결과 ops `athena-results/`, 쿼리당 스캔 한도 `SCAN_LIMIT_GB`=10, 설정 강제) | 완료(2026-11-29) |
-| 07 | `07_glue_jobs.sh` | 스크립트 업로드(ops `glue-scripts/`), 상태 초기값 `state/last_published.json`(없을 때만, 2026-11-25), Glue 작업 `gongcha-dev-collect`(동시 실행 6), 로그 보존 14일 | 완료. 로그 보존은 권한 부족으로 미설정 |
-| 08 | `08_mwaa_workflows.sh` | MWAA Serverless 워크플로 3개(`src/workflows/*.yaml` → ops `workflows/`), 로그 그룹 `/aws/mwaa-serverless/gongcha-dev` | **대기**: `jmlee-user`에 MWAA Serverless 권한이 필요하다(아래) |
+| 07 | `07_glue_jobs.sh` | 스크립트 업로드(ops `glue-scripts/`), 상태 초기값 `state/last_published.json`(없을 때만, 2026-11-25), Glue 작업 `gongcha-dev-collect`(동시 실행 6), 로그 보존 14일 | 완료. Glue 로그 그룹 보존 14일은 2026-11-29 설정 |
+| 08 | `08_mwaa_workflows.sh` | MWAA Serverless 워크플로 3개(`src/workflows/*.yaml` → ops `workflows/`, TriggerMode `scheduled`), 로그 그룹 `/aws/mwaa-serverless/gongcha-dev`(14일). YAML의 `seconds`는 정수여야 한다(dag-converter가 `300.0`처럼 내보내면 등록이 거부된다) | 완료(2026-11-29). 매일 워크플로 수동 실행 성공(4분, Glue 5개 성공). 첫 예약 실행: 매일 11-30 03:00, 매월 12-07 04:00, 분기 2027-01-15 05:00 KST |
 | 09 | `ALERT_EMAIL=… 09_alerts.sh` | SNS 토픽 `gongcha-dev-alerts`(토픽 정책: 실패 규칙 2개만 게시), 이메일 구독, EventBridge 규칙 `gongcha-dev-batch-failure`(MWAA 실패·시간 초과), `gongcha-dev-collect-job-failure`(Glue 수집 작업 실패). 메일 본문은 `alerts/<규칙>.txt` 한글 문안(한 줄에 따옴표 문자열 하나, 문안에 큰따옴표 금지) | 완료. 구독 확인됨, Glue 실패 메일 수신 확인(2026-11-29). 메일 제목은 SNS 고정값이라 바꿀 수 없다. 실시간 연속 실패 CloudWatch 경보 `gongcha-dev-live-<원천>-failed`(5분 원천 `LIVE_FAIL_ROUNDS`=3회, weather_grid `WEATHER_FAIL_ROUNDS`=2회, 기록 없음도 실패로 침, 회복 시 OK 메일) 생성·메일 수신 확인 |
 | 10 | `10_realtime.sh` | Lambda `gongcha-dev-live-collector`(Python 3.12, 60초, 비동기 재시도 0), Scheduler 그룹 `gongcha-dev`와 일정 3개(재고·도시데이터 5분, 기상 매시 15분, Asia/Seoul). 회차마다 사용자 지표 `Gongcha/Live` `Failed{Source}`=0/1을 로그(EMF)로 남긴다 | 완료(2026-11-29 20:36부터 수집). 09를 먼저 실행했어도 경보는 지표가 생긴 뒤에 맞게 동작한다 |
 
 예산 알림은 콘솔에서 만들었다.
 
-### MWAA Serverless에 필요한 사용자 권한 (08 실행 전, 콘솔에서 추가)
-- `airflow-serverless:CreateWorkflow`, `UpdateWorkflow`, `GetWorkflow`, `ListWorkflows`, `StartWorkflowRun`, `GetWorkflowRun`, `ListWorkflowRuns`, `ListTaskInstances`, `GetTaskInstance`, `TagResource`
-- `iam:PassRole`: `gongcha-dev-mwaa-role`을 `airflow-serverless.amazonaws.com`에 넘길 때
+### MWAA Serverless에 필요한 사용자 권한
+AWS 관리형 사용자 정책이 없어서(`AmazonMWAAServerlessServiceRolePolicy`는 서비스 연결 역할용 EC2 네트워크 권한뿐) 고객 관리형 정책 `gongcha-mwaa-serverless-policy`를 콘솔에서 만들어 사용자에게 직접 연결했다(2026-11-29).
+- `airflow-serverless:` `CreateWorkflow`, `UpdateWorkflow`, `GetWorkflow`, `ListWorkflows`, `ListWorkflowVersions`, `StartWorkflowRun`, `StopWorkflowRun`, `GetWorkflowRun`, `ListWorkflowRuns`, `GetTaskInstance`, `ListTaskInstances`, `TagResource`, `ListTagsForResource` (서울 리전만). `DeleteWorkflow`는 넣지 않았다.
+- `iam:PassRole`: `gongcha-dev-mwaa-role`을 `airflow-serverless.amazonaws.com`에 넘길 때만
 - `iam:CreateServiceLinkedRole`: `airflow-serverless.amazonaws.com`(첫 워크플로 생성 때 서비스 연결 역할 `AWSServiceRoleForAmazonMWAAServerless` 생성)
+- `logs:` `CreateLogGroup`, `DescribeLogGroups`, `DescribeLogStreams`, `PutRetentionPolicy`, `GetLogEvents`, `FilterLogEvents`
 
-권한을 추가한 뒤 `bash infra/08_mwaa_workflows.sh`를 실행한다. 첫 생성 결과에서 실행 방식(TriggerMode) 값을 확인하고, 일정 실행이 꺼져 있으면 `TRIGGER_MODE=<값>`으로 다시 실행한다.
+워크플로 수동 실행: `aws mwaa-serverless start-workflow-run --workflow-arn <ARN>` (ARN은 `aws mwaa-serverless list-workflows`). 상태는 `get-workflow-run --workflow-arn <ARN> --run-id <RunId> --query RunDetail.RunState`.
 
 ## 원본 조회 (Athena)
 - 작업 그룹 `gongcha-dev`, 데이터베이스 `gongcha_dev_raw`를 고른다. 콘솔 쿼리 편집기 또는 `lib.sh`의 `athena_sql`.
