@@ -24,7 +24,7 @@ Arguments (--name value; Glue's own system arguments are ignored):
     --plan_only     "true" to print the window and units and stop (nothing is collected or written)
     --raw_bucket    S3 bucket to write to
     --local_dir     write under this folder instead of S3 (local test)
-    --secret_id     Secrets Manager secret with seoul_open_data and data_go_kr (default gongcha/dev/source-api-keys)
+    --secret_id     Secrets Manager secret with seoul_open_data (default gongcha/dev/source-api-keys)
     --workers       units collected in parallel (default 3)
     --allow_decrease  "true" to overwrite even when the row count drops (manual repair only)
     --cadence       daily | monthly | quarterly (set by the workflows). When the run succeeds, it adds 1 to the
@@ -64,10 +64,11 @@ MAX_DECREASE = 0.01                                   # refuse to overwrite when
 DEFAULT_SECRET = 'gongcha/dev/source-api-keys'
 
 # source: (partition key, unit kind, service name)
+# asos (ASOS weather) and resident (resident population) were collected until 2026-12-02 and then dropped from the
+# plan; their partitions stay in S3. The obs_month kind is kept for a monthly-observation source in the future.
 SOURCES = {
     'rent': ('dt', 'day', 'tbCycleRentData'),
     'stock_hourly': ('dt', 'day', 'bikeListHist'),
-    'asos': ('ym', 'obs_month', 'getWthrDataList'),
     'culture_events': ('snapshot', 'snapshot', 'aiViewCulture'),
     'station': ('snapshot', 'snapshot', 'tbCycleStationInfo'),
     'bus_monthly': ('ym', 'pub_month', 'CardBusTimeNew'),
@@ -75,7 +76,6 @@ SOURCES = {
     'metro_station_master': ('snapshot', 'snapshot', 'subwayStationMaster'),
     'bus_stop_locations': ('snapshot', 'snapshot', 'busStopLocationXyInfo'),
     'work': ('snapshot', 'snapshot', 'VwsmAdstrdWrcPopltnW'),
-    'resident': ('snapshot', 'snapshot', 'VwsmAdstrdRepopW'),
 }
 MONTH_FIELD = {'bus_monthly': 'USE_YM', 'metro_monthly': 'USE_MM'}
 
@@ -246,8 +246,6 @@ def records(source, keys, unit):
         for hour in range(24):
             stamp = unit.strftime('%Y%m%d') + f'{hour:02d}'
             yield from api.seoul_rows('bikeListHist', seoul, (stamp,), inventory=True, expected=('stationDt', stamp))
-    elif source == 'asos':
-        yield from api.asos_rows(keys['data_go_kr'], *unit)
     elif source in MONTH_FIELD:
         stamp = unit.strftime('%Y%m')
         yield from api.seoul_rows(SOURCES[source][2], seoul, (stamp,), expected=(MONTH_FIELD[source], stamp))
@@ -358,8 +356,8 @@ def collect_unit(source, keys, target, value, unit, allow_decrease=False):
 
 
 def load_keys(args):
-    if os.environ.get('SEOUL_OPEN_DATA_KEY') and os.environ.get('DATA_GO_KR_KEY'):
-        return {'seoul_open_data': os.environ['SEOUL_OPEN_DATA_KEY'], 'data_go_kr': os.environ['DATA_GO_KR_KEY']}
+    if os.environ.get('SEOUL_OPEN_DATA_KEY'):
+        return {'seoul_open_data': os.environ['SEOUL_OPEN_DATA_KEY']}
     import boto3
     secret = boto3.client('secretsmanager').get_secret_value(SecretId=args.get('secret_id', DEFAULT_SECRET))
     return json.loads(secret['SecretString'])

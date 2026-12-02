@@ -1,10 +1,10 @@
 #!/bin/bash
 # 실시간 수집 (기획안 4장). 여러 번 실행해도 안전하다: 코드를 다시 올리고 일정을 맞춘다.
 #   Lambda gongcha-dev-live-collector  (src/lambda/live_collector + src/common)
-#   Scheduler 그룹 gongcha-dev, 일정 3개:
+#   Scheduler 그룹 gongcha-dev, 일정 1개:
 #     gongcha-dev-station_live-5min    5분마다
-#     gongcha-dev-city_data-5min       5분마다
-#     gongcha-dev-weather_grid-hourly  매시 15분 (초단기실황은 정시 10분 이후 제공)
+#   city_data(5분), weather_grid(매시)는 2026-12-02 수집에서 빠졌다. 남아 있으면 일정을 지운다(자료는 S3에 남긴다).
+#   경보를 먼저 지운 뒤(09_alerts.sh) 실행한다. 순서가 바뀌면 "기록 없음" 경보가 울린다.
 # 앞 단계: 02_iam_roles.sh lambda-collector scheduler
 # 일정만 멈추려면: SCHEDULE_STATE=DISABLED bash infra/10_realtime.sh
 set -euo pipefail
@@ -67,8 +67,12 @@ ensure_schedule() {   # 원천, 일정 표현식
   log "일정 $STATE: $name ($expression)"
 }
 ensure_schedule station_live "cron(0/5 * * * ? *)" 5min
-ensure_schedule city_data "cron(0/5 * * * ? *)" 5min
-ensure_schedule weather_grid "cron(15 * * * ? *)" hourly
+for retired in "${PREFIX}-city_data-5min" "${PREFIX}-weather_grid-hourly"; do
+  if aws scheduler get-schedule --name "$retired" --group-name "$GROUP" >/dev/null 2>&1; then
+    aws scheduler delete-schedule --name "$retired" --group-name "$GROUP"
+    log "일정 삭제(수집 제외): $retired"
+  fi
+done
 
 # 4) 로그 보존 14일 (권한이 없으면 경고만)
 GROUP_LOG="/aws/lambda/$FUNCTION"

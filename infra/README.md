@@ -20,7 +20,7 @@ AWS CLI 스크립트로 인프라를 만든다(Terraform 미사용). 이름과 �
 | 07 | `07_glue_jobs.sh` | 스크립트 업로드(ops `glue-scripts/`), 상태 초기값 `state/last_published.json`(없을 때만, 2026-11-25), Glue 작업 `gongcha-dev-collect`(동시 실행 6), 로그 보존 14일 | 완료. Glue 로그 그룹 보존 14일은 2026-11-29 설정 |
 | 08 | `08_mwaa_workflows.sh` | MWAA Serverless 워크플로 3개 + 알림 시험용 `gongcha-dev-batch-alert-test`(예약 없음, 수동 실행 시 일부러 실패)(`src/workflows/*.yaml` → ops `workflows/`, TriggerMode `scheduled`), 로그 그룹 `/aws/mwaa-serverless/gongcha-dev`(14일). YAML의 `seconds`는 정수여야 한다(dag-converter가 `300.0`처럼 내보내면 등록이 거부된다) | 완료(2026-11-29). 태스크는 `--cadence daily|monthly|quarterly`를 넘긴다(성공 지표용). 매일 워크플로 수동 실행 성공(4분, Glue 5개 성공). 첫 예약 실행: 매일 11-30 03:00, 매월 12-07 04:00, 분기 2027-01-15 05:00 KST |
 | 09 | `ALERT_EMAIL=… 09_alerts.sh` | SNS 토픽 `gongcha-dev-alerts`(토픽 정책: 실패 규칙 2개와 `gongcha-dev-live-*`·`gongcha-dev-batch-*` 경보만 게시), 이메일 구독, EventBridge 규칙 `gongcha-dev-batch-failure`(워크플로 실패·시간 초과·중지), `gongcha-dev-collect-job-failure`(Glue 수집 작업 실패), CloudWatch 경보 `gongcha-dev-live-<원천>-failed`(실시간 연속 실패: 5분 원천 `LIVE_FAIL_ROUNDS`=3회, weather_grid `WEATHER_FAIL_ROUNDS`=2회, 기록 없음도 실패), `gongcha-dev-batch-daily-no-success`(매일 수집 성공 지표 `Gongcha/Batch CollectSucceeded{Cadence=daily}`가 26시간 없음: 예약 꺼짐·미실행·중지. 지표가 생긴 뒤에만 만든다). 메일 본문은 `alerts/<규칙>.txt` 한글 문안(한 줄에 따옴표 문자열 하나, 문안에 큰따옴표 금지), 제목은 SNS 고정값 | 완료. 수신 확인(2026-11-29): Glue 실패, 워크플로 실패(`MWAA Serverless Workflow Run Failed`), 워크플로 중지(`… Run Stopped`), CloudWatch 경보 |
-| 10 | `10_realtime.sh` | Lambda `gongcha-dev-live-collector`(Python 3.12, 60초, 비동기 재시도 0), Scheduler 그룹 `gongcha-dev`와 일정 3개(재고·도시데이터 5분, 기상 매시 15분, Asia/Seoul). 기상은 회차 저장 뒤 앞선 3시간 중 파일이 없는 회차를 다시 받는다(기준 시각을 지정해 요청하므로 늦게 받아도 같은 값). 회차마다 사용자 지표 `Gongcha/Live` `Failed{Source}`=0/1을 로그(EMF)로 남긴다 | 완료(2026-11-29 20:36부터 수집). 09를 먼저 실행했어도 경보는 지표가 생긴 뒤에 맞게 동작한다 |
+| 10 | `10_realtime.sh` | Lambda `gongcha-dev-live-collector`(Python 3.12, 60초, 비동기 재시도 0), Scheduler 그룹 `gongcha-dev`와 일정 1개(재고 5분, Asia/Seoul). 도시데이터·기상 일정은 2026-12-02 수집 제외로 지웠다(재실행하면 남은 일정을 지운다). 회차마다 사용자 지표 `Gongcha/Live` `Failed{Source}`=0/1을 로그(EMF)로 남긴다 | 완료(2026-11-29 20:36부터 수집). 09를 먼저 실행했어도 경보는 지표가 생긴 뒤에 맞게 동작한다 |
 
 예산 알림은 콘솔에서 만들었다.
 
@@ -37,6 +37,7 @@ AWS 관리형 사용자 정책이 없어서(`AmazonMWAAServerlessServiceRolePoli
 - 작업 그룹 `gongcha-dev`, 데이터베이스 `gongcha_dev_raw`를 고른다. 콘솔 쿼리 편집기 또는 `lib.sh`의 `athena_sql`.
 - **파티션 조건을 넣는다.** 원본은 gzip JSON이라 조건 없이 대여 전체를 읽으면 22GB로 스캔 한도(10GB)에 걸린다. 예: `SELECT count(*) FROM rent WHERE dt BETWEEN '2025-05-01' AND '2025-05-31'`
 - 파티션 열: 대여·재고 `dt`(yyyy-MM-dd), ASOS·버스·지하철 월별·생활인구 `ym`(yyyy-MM), 스냅샷 원천 `snapshot`(yyyy-MM-dd), 실시간 `dt` + `hour`(00~23), `batch_status`는 `src`(원천 키).
+- 수집을 멈춘 원천(`asos`, `resident`, `living_population`, `city_data`, `weather_grid`)의 테이블도 남겨 두었다. 기존 자료만 조회된다.
 - city_data의 중첩 항목은 JSON 문자열이고 안의 키는 소문자다: `json_extract_scalar(live_ppltn_stts, '$[0].area_congest_lvl')`.
 - 행 수 대조: `bash sql/validation/run_raw_counts.sh [테이블 ...]` — 파티션별 행 수를 `batch_status`와 비교한다.
 
@@ -45,7 +46,7 @@ AWS 관리형 사용자 정책이 없어서(`AmazonMWAAServerlessServiceRolePoli
 - 확인: `aws s3 ls s3://gongcha-dev-raw-<계정>/raw/live/station_live/ --recursive | tail`
 - 결측 회차: `raw/live_status/<원천>/failed/`
 - 일정 멈추기: `SCHEDULE_STATE=DISABLED bash infra/10_realtime.sh` (다시 켜기는 `ENABLED`)
-- 한 회차 직접 실행: `aws lambda invoke --function-name gongcha-dev-live-collector --cli-binary-format raw-in-base64-out --payload '{"source":"weather_grid"}' out.json`
+- 한 회차 직접 실행: `aws lambda invoke --function-name gongcha-dev-live-collector --cli-binary-format raw-in-base64-out --payload '{"source":"station_live"}' out.json`
 
 ## 주기 수집 실행 (MWAA 연결 전까지 수동, 연결 후에는 워크플로가 실행)
 
@@ -62,7 +63,7 @@ aws glue start-job-run --job-name gongcha-dev-collect --arguments '{"--source":"
 aws glue get-job-runs --job-name gongcha-dev-collect --max-results 5
 ```
 
-원천: 매일 `rent`, `stock_hourly`, `asos`, `culture_events`, `station` / 매월 `bus_monthly`, `metro_monthly`, `metro_station_master`, `bus_stop_locations` / 분기 `work`, `resident`.
+원천: 매일 `rent`, `stock_hourly`, `culture_events`, `station` / 매월 `bus_monthly`, `metro_monthly`, `metro_station_master`, `bus_stop_locations` / 분기 `work`. (`asos`, `resident`는 2026-12-02 수집 제외)
 
 로컬 시험(S3 대신 로컬 폴더):
 
