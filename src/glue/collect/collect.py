@@ -64,12 +64,11 @@ MAX_DECREASE = 0.01                                   # refuse to overwrite when
 DEFAULT_SECRET = 'gongcha/dev/source-api-keys'
 
 # source: (partition key, unit kind, service name)
-# asos (ASOS weather) and resident (resident population) were collected until 2026-12-02 and then dropped from the
-# plan; their partitions stay in S3. The obs_month kind is kept for a monthly-observation source in the future.
+# asos (ASOS weather) and resident (resident population) were collected until 2026-12-02, culture_events (cultural
+# events) until 2026-12-03; they were then dropped from the plan and their partitions stay in S3. The obs_month kind is kept for a monthly-observation source in the future.
 SOURCES = {
     'rent': ('dt', 'day', 'tbCycleRentData'),
     'stock_hourly': ('dt', 'day', 'bikeListHist'),
-    'culture_events': ('snapshot', 'snapshot', 'aiViewCulture'),
     'station': ('snapshot', 'snapshot', 'tbCycleStationInfo'),
     'bus_monthly': ('ym', 'pub_month', 'CardBusTimeNew'),
     'metro_monthly': ('ym', 'pub_month', 'CardSubwayTime'),

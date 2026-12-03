@@ -1,6 +1,6 @@
 #!/bin/bash
 # 배치 조율 (기획안 4장): MWAA Serverless 워크플로 3개. 여러 번 실행해도 안전하다.
-#   gongcha-dev-batch-daily      매일 03:00 KST  rent, stock_hourly, culture_events, station
+#   gongcha-dev-batch-daily      매일 03:00 KST  rent, stock_hourly, station
 #   gongcha-dev-batch-monthly    매월 7일 04:00 KST  bus_monthly, metro_monthly, metro_station_master, bus_stop_locations
 #   gongcha-dev-batch-quarterly  1·4·7·10월 15일 05:00 KST  work
 # 정의는 src/workflows/*.yaml (Python DAG를 AWS dag-converter로 변환·검증한 YAML). 일정은 YAML의 schedule(UTC cron)이다.

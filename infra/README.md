@@ -37,7 +37,7 @@ AWS 관리형 사용자 정책이 없어서(`AmazonMWAAServerlessServiceRolePoli
 - 작업 그룹 `gongcha-dev`, 데이터베이스 `gongcha_dev_raw`를 고른다. 콘솔 쿼리 편집기 또는 `lib.sh`의 `athena_sql`.
 - **파티션 조건을 넣는다.** 원본은 gzip JSON이라 조건 없이 대여 전체를 읽으면 22GB로 스캔 한도(10GB)에 걸린다. 예: `SELECT count(*) FROM rent WHERE dt BETWEEN '2025-05-01' AND '2025-05-31'`
 - 파티션 열: 대여·재고 `dt`(yyyy-MM-dd), ASOS·버스·지하철 월별·생활인구 `ym`(yyyy-MM), 스냅샷 원천 `snapshot`(yyyy-MM-dd), 실시간 `dt` + `hour`(00~23), `batch_status`는 `src`(원천 키).
-- 수집을 멈춘 원천(`asos`, `resident`, `living_population`, `city_data`, `weather_grid`)의 테이블도 남겨 두었다. 기존 자료만 조회된다.
+- 수집을 멈춘 원천(`asos`, `resident`, `living_population`, `culture_events`, `city_data`, `weather_grid`)의 테이블도 남겨 두었다. 기존 자료만 조회된다.
 - city_data의 중첩 항목은 JSON 문자열이고 안의 키는 소문자다: `json_extract_scalar(live_ppltn_stts, '$[0].area_congest_lvl')`.
 - 행 수 대조: `bash sql/validation/run_raw_counts.sh [테이블 ...]` — 파티션별 행 수를 `batch_status`와 비교한다.
 
@@ -63,7 +63,7 @@ aws glue start-job-run --job-name gongcha-dev-collect --arguments '{"--source":"
 aws glue get-job-runs --job-name gongcha-dev-collect --max-results 5
 ```
 
-원천: 매일 `rent`, `stock_hourly`, `culture_events`, `station` / 매월 `bus_monthly`, `metro_monthly`, `metro_station_master`, `bus_stop_locations` / 분기 `work`. (`asos`, `resident`는 2026-12-02 수집 제외)
+원천: 매일 `rent`, `stock_hourly`, `station` / 매월 `bus_monthly`, `metro_monthly`, `metro_station_master`, `bus_stop_locations` / 분기 `work`. (`asos`, `resident`는 2026-12-02, `culture_events`는 2026-12-03 수집 제외)
 
 로컬 시험(S3 대신 로컬 폴더):
 
