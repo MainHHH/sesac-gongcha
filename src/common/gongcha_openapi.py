@@ -189,17 +189,6 @@ def kma_monthly(operation, key, year, month, **params):
     return items[0]
 
 
-def kma_aws_stations(key, year, month):
-    """Every AWS station in the monthly report of that month: stn_id, stn_ko, lat, lon, ht, addr, ..."""
-    item = kma_monthly('getAwsStnLstTbl', key, year, month)
-    rows = (item or {}).get('stn_aws', {}).get('info') or []
-    if not rows:
-        raise CollectionError(f'KMA station list {year}-{month:02d}: no stations')
-    # Kept as returned. A station can appear twice: word for word (2020-01, 19 stations) or with two positions
-    # when it moved during the month (2010-12, station 939). Choosing a position is left to the cleaning step.
-    return rows
-
-
 def kma_aws_daily(key, year, month, station):
     """Daily rows of one station and month. Besides days '01'..'31' the report adds 상순/중순/하순 and a
     monthly row (tm 'null'); they are kept as returned. Each row gets stn_id, stn_ko and ym."""
@@ -267,3 +256,44 @@ def fetch_text(url, timeout=35, attempts=3):
             return body.decode('euc-kr', 'replace')
         time.sleep(1 + attempt)
     raise CollectionError('no response')
+
+
+KMA_STATION_INFO = KMA_HUB + '/typ01/url/stn_inf.php'
+
+
+def kma_station_info(key, kind, moment=None):
+    """Stations of one kind (AWS, SFC = ASOS, ...) that existed at `moment` (KST datetime, default now).
+    Fixed-width text; the last column (법정동 주소) contains spaces, so columns are split by the header names.
+    Returns dicts keyed by the header names (STN_ID, LON, LAT, ..., LAW_ID, BASIN, LAW_ADDR)."""
+    query = dict(inf=kind, help=0, authKey=key)
+    if moment is not None:
+        query['tm'] = moment.strftime('%Y%m%d%H%M')
+    body = fetch_text(KMA_STATION_INFO + '?' + urlencode(query))
+    columns, rows = None, []
+    for line in body.splitlines():
+        if line.startswith('#'):
+            names = line.lstrip('#').split()
+            if columns is None and names[:1] == ['STN'] and 'LAW_ADDR' in names:
+                columns = ['STN_ID'] + names[1:]
+            continue
+        if not line.strip():
+            continue
+        if columns is None:
+            raise CollectionError('KMA station info: no header line')
+        # numbers before STN_KO are space separated; STN_KO and STN_EN are 20 bytes each (EUC-KR) and may contain
+        # spaces ('한강 *'); then FCT_ID, LAW_ID, BASIN and the address (with spaces) to the end of the line.
+        lead = columns.index('STN_KO')
+        head = line.split(None, lead)
+        if len(head) <= lead:
+            raise CollectionError(f'KMA station info: short row {line[:60]!r}')
+        rest = head[lead].encode('euc-kr', 'replace')      # the widths are bytes of the EUC-KR original
+        names = [rest[:20].decode('euc-kr', 'replace').strip(), rest[21:41].decode('euc-kr', 'replace').strip()]
+        tail = rest[41:].decode('euc-kr', 'replace').split(None, 3)
+        if len(tail) < 3:
+            raise CollectionError(f'KMA station info: short row {line[:60]!r}')
+        tail += [''] * (4 - len(tail))
+        values = head[:lead] + names + [value.strip() for value in tail]
+        rows.append(dict(zip(columns, values)))
+    if not rows:
+        raise CollectionError(f'KMA station info {kind}: no stations')
+    return rows

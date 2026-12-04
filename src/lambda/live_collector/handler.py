@@ -12,7 +12,7 @@ One round = one file of raw API records:
 Records are stored as the API returns them:
     station_live    every row of bikeList (no source timestamp exists; the round and collected-at are the time)
     kma_aws_minute  KMA API Hub AWS minute rows (기온 TA, 강수 감지 RE, 누적 강수 RN-15m/60m/DAY, 풍속 WS1/WS10/WSS,
-                    습도, 기압) of the Seoul stations, for the five minutes KMA_LAG_MINUTES before the round:
+                    습도, 기압) of the Seoul stations, for the five minutes KMA_LAG_MINUTES before the round (29 stations):
                     round 10:10 holds 10:03..10:07 (the service publishes a minute about 1-2 minutes late).
                     Missing values stay as KMA writes them (-99.x).
 
@@ -42,8 +42,9 @@ except ImportError:                                   # local run from the repos
 KST = timezone(timedelta(hours=9))
 MAX_STATION_CHANGE = 0.05
 INTERVAL_MINUTES = {'station_live': 5, 'kma_aws_minute': 5}
-# Seoul AWS stations in 방재기상월보 2026-09 (27, addr 서울특별시) and the Seoul ASOS station 108 (종로구 송월동).
-SEOUL_KMA_STATIONS = {'108', '400', '401', '402', '403', '404', '405', '406', '407', '408', '409', '410', '411',
+# Seoul stations in 지상관측 지점정보 (inf=AWS, 법정동 주소 서울특별시, 2026-12-04): 27 AWS, 108 서울 (ASOS, 종로구
+# 송월동) and 110 김포(공) (강서구 공항동).
+SEOUL_KMA_STATIONS = {'108', '110', '400', '401', '402', '403', '404', '405', '406', '407', '408', '409', '410', '411',
                       '412', '413', '414', '415', '416', '417', '418', '419', '421', '423', '424', '425', '509',
                       '510', '889'}
 MIN_KMA_STATIONS = 25                                 # per minute; a few stations may be down for maintenance

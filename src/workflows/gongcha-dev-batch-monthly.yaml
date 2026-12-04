@@ -52,7 +52,7 @@ gongcha_dev_batch_monthly:
       waiter_delay: 60
       waiter_max_attempts: 75
       dependencies: []
-    collect_kma_aws_stations:
+    collect_kma_station_info:
       operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
       aws_conn_id: aws_default
       concurrent_run_limit: 1
@@ -75,7 +75,7 @@ gongcha_dev_batch_monthly:
       retry_limit: 0
       run_job_kwargs: {}
       script_args:
-        --source: kma_aws_stations
+        --source: kma_station_info
         --cadence: monthly
       sleep_before_return: 0
       start_date:
@@ -84,7 +84,7 @@ gongcha_dev_batch_monthly:
         month: 11
         day: 1
       stop_job_run_on_kill: false
-      task_id: collect_kma_aws_stations
+      task_id: collect_kma_station_info
       trigger_rule: all_success
       update_config: false
       verbose: false

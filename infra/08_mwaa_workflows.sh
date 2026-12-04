@@ -2,7 +2,7 @@
 # 배치 조율 (기획안 4장): MWAA Serverless 워크플로 3개. 여러 번 실행해도 안전하다.
 #   gongcha-dev-batch-daily      매일 03:00 KST  rent, stock_hourly, station
 #   gongcha-dev-batch-monthly    매월 7일 04:00 KST  bus_monthly, metro_monthly, metro_station_master, bus_stop_locations,
-#                                kma_aws_stations, kma_aws_daily (기상청 월보, 약 3개월 늦게 발간되어 최근 4개월을 본다)
+#                                kma_station_info (기상청 지점정보), kma_aws_daily (기상청 월보, 약 3개월 늦게 발간되어 최근 4개월을 본다)
 #   gongcha-dev-batch-quarterly  1·4·7·10월 15일 05:00 KST  work
 # 정의는 src/workflows/*.yaml (Python DAG를 AWS dag-converter로 변환·검증한 YAML). 일정은 YAML의 schedule(UTC cron)이다.
 # timedelta의 seconds는 정수로 둔다. dag-converter는 300.0처럼 소수로 내보내는데, 그러면 "For input string: 3600.0"으로 등록이 거부된다.

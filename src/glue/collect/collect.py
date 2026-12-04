@@ -76,12 +76,15 @@ SOURCES = {
     'metro_station_master': ('snapshot', 'snapshot', 'subwayStationMaster'),
     'bus_stop_locations': ('snapshot', 'snapshot', 'busStopLocationXyInfo'),
     'work': ('snapshot', 'snapshot', 'VwsmAdstrdWrcPopltnW'),
-    # 기상청 API허브 방재기상월보 (AWS). ym = report month. Published about three months late; 2010-01 is the first.
-    'kma_aws_stations': ('ym', 'pub_month', 'getAwsStnLstTbl'),    # every AWS station of the month (lat, lon)
-    'kma_aws_daily': ('ym', 'pub_month', 'getDailyAwsData'),       # daily rows of every Seoul AWS station
+    # 기상청 API허브. kma_station_info: every AWS and ASOS station as it stood at the end of the month (or yesterday
+    # for the current month), the station master (lat, lon, 법정동). kma_aws_daily: 방재기상월보 daily rows of the
+    # Seoul stations; ym = report month, published about three months late, 2010-01 is the first.
+    'kma_station_info': ('ym', 'obs_month', 'stn_inf'),
+    'kma_aws_daily': ('ym', 'pub_month', 'getDailyAwsData'),
 }
 # published months looked back from the process date (default PUBLISHED_MONTHS_BACK)
-MONTHS_BACK = {'kma_aws_stations': 4, 'kma_aws_daily': 4}
+MONTHS_BACK = {'kma_aws_daily': 4}
+KMA_STATION_KINDS = ('AWS', 'SFC')                    # SFC = ASOS (108 서울)
 SEOUL_ADDRESS = '서울'
 MONTH_FIELD = {'bus_monthly': 'USE_YM', 'metro_monthly': 'USE_MM'}
 
@@ -244,13 +247,18 @@ def units(source, first, last):
 
 def records(source, keys, unit):
     seoul = keys.get('seoul_open_data')
-    if source.startswith('kma_'):
+    if source == 'kma_station_info':
+        first, last = unit
+        for kind in KMA_STATION_KINDS:
+            for row in api.kma_station_info(keys['kma_apihub'], kind, datetime.combine(last, datetime.min.time())):
+                yield dict(row, INF=kind, TM=last.isoformat())
+        return
+    if source == 'kma_aws_daily':
         kma = keys['kma_apihub']
-        stations = api.kma_aws_stations(kma, unit.year, unit.month)
-        if source == 'kma_aws_stations':
-            yield from stations
-            return
-        for station in sorted({s['stn_id'] for s in stations if str(s.get('addr', '')).startswith(SEOUL_ADDRESS)}):
+        month_end = unit.replace(day=calendar.monthrange(unit.year, unit.month)[1])
+        stations = api.kma_station_info(kma, 'AWS', datetime.combine(month_end, datetime.min.time()))
+        seoul = sorted({int(s['STN_ID']) for s in stations if s.get('LAW_ADDR', '').startswith(SEOUL_ADDRESS)})
+        for station in seoul:                         # stations not in that month's report return no rows
             yield from api.kma_aws_daily(kma, unit.year, unit.month, station)
         return
     if source == 'rent':

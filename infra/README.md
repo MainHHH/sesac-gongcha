@@ -63,7 +63,7 @@ aws glue start-job-run --job-name gongcha-dev-collect --arguments '{"--source":"
 aws glue get-job-runs --job-name gongcha-dev-collect --max-results 5
 ```
 
-원천: 매일 `rent`, `stock_hourly`, `station` / 매월 `bus_monthly`, `metro_monthly`, `metro_station_master`, `bus_stop_locations`, `kma_aws_stations`, `kma_aws_daily`(기상청 월보, 최근 4개월) / 분기 `work`. (`asos`, `resident`는 2026-12-02, `culture_events`는 2026-12-03 수집 제외)
+원천: 매일 `rent`, `stock_hourly`, `station` / 매월 `bus_monthly`, `metro_monthly`, `metro_station_master`, `bus_stop_locations`, `kma_station_info`(기상청 지점정보), `kma_aws_daily`(기상청 월보, 최근 4개월) / 분기 `work`. (`asos`, `resident`는 2026-12-02, `culture_events`는 2026-12-03 수집 제외)
 
 로컬 시험(S3 대신 로컬 폴더):
 
@@ -77,7 +77,7 @@ uv run --no-project --python 3.9 --with boto3 python src/glue/collect/collect.py
 
 ```sh
 # 수집 (키는 환경 변수로만 넘긴다)
-KMA_APIHUB_KEY=… python3 src/glue/collect/collect.py --source kma_aws_stations --local_dir ../데이터검증/raw/기상청_AWS/s3_적재본 --start 2010-01-01 --end 2026-09-30
+KMA_APIHUB_KEY=… python3 src/glue/collect/collect.py --source kma_station_info --local_dir ../데이터검증/raw/기상청_AWS/s3_적재본 --start 2010-01-01 --end <어제>
 KMA_APIHUB_KEY=… python3 src/glue/collect/collect.py --source kma_aws_daily    --local_dir ../데이터검증/raw/기상청_AWS/s3_적재본 --start 2010-01-01 --end 2026-09-30
 # 업로드 (raw/batch, raw/batch_status 아래만)
 aws s3 cp ../데이터검증/raw/기상청_AWS/s3_적재본/raw/ s3://gongcha-dev-raw-<계정>/raw/ --recursive
