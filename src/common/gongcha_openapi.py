@@ -7,6 +7,7 @@ response_rows still reads both response shapes (Seoul Open Data and data.go.kr).
 """
 
 from http.client import HTTPException
+from datetime import timedelta
 import json
 import re
 import time
@@ -152,3 +153,117 @@ def seoul_rows(service, key, filters=(), *, inventory=False, expected=None):
             if received != reported:
                 raise CollectionError(f'received {received}; expected {reported}')
             return
+
+
+# ---- 기상청 API허브 (apihub.kma.go.kr) ------------------------------------------------------------------
+# One authKey for every API, but each API needs its own 활용신청 (HTTP 403 until then, handled as fatal in fetch).
+# Daily limit for a general member: 20,000 calls and 5GB (2026-12-04, apiInfo.do).
+KMA_HUB = 'https://apihub.kma.go.kr/api'
+KMA_AWS_MONTHLY = KMA_HUB + '/typ02/openApi/AwsMtlyInfoService/'
+KMA_AWS_MINUTE = KMA_HUB + '/typ01/cgi-bin/url/nph-aws2_min'
+KMA_FATAL = ('20', '22', '30', '31', '32')        # access denied, daily quota, key unknown/expired, IP
+
+
+class KmaNotPublished(CollectionError):
+    """The monthly report (방재기상월보) for that month is not published yet (result code 99)."""
+
+
+def kma_monthly(operation, key, year, month, **params):
+    """One call to the AWS monthly report service. Returns the first item of the body, or raises."""
+    query = dict(pageNo=1, numOfRows=1000, dataType='JSON', year=f'{year:04d}', month=f'{month:02d}',
+                 authKey=key, **params)
+    payload = fetch(KMA_AWS_MONTHLY + operation + '?' + urlencode(query), timeout=60)
+    header = payload.get('response', {}).get('header', {})
+    code, message = str(header.get('resultCode')), str(header.get('resultMsg'))
+    if code in KMA_FATAL:
+        raise FatalError(f'KMA API Hub result {code} {message}')
+    if code == '99' and '발간' in message:
+        raise KmaNotPublished(f'{year:04d}-{month:02d} {message}')
+    if code == '03':
+        return None
+    if code != '00':
+        raise CollectionError(f'KMA API Hub result {code} {message}')
+    items = payload['response']['body']['items']['item']
+    if not isinstance(items, list) or len(items) != 1:
+        raise CollectionError(f'KMA {operation}: expected one item, got {items!r:.80}')
+    return items[0]
+
+
+def kma_aws_stations(key, year, month):
+    """Every AWS station in the monthly report of that month: stn_id, stn_ko, lat, lon, ht, addr, ..."""
+    item = kma_monthly('getAwsStnLstTbl', key, year, month)
+    rows = (item or {}).get('stn_aws', {}).get('info') or []
+    if not rows:
+        raise CollectionError(f'KMA station list {year}-{month:02d}: no stations')
+    # Kept as returned. A station can appear twice: word for word (2020-01, 19 stations) or with two positions
+    # when it moved during the month (2010-12, station 939). Choosing a position is left to the cleaning step.
+    return rows
+
+
+def kma_aws_daily(key, year, month, station):
+    """Daily rows of one station and month. Besides days '01'..'31' the report adds 상순/중순/하순 and a
+    monthly row (tm 'null'); they are kept as returned. Each row gets stn_id, stn_ko and ym."""
+    item = kma_monthly('getDailyAwsData', key, year, month, station=station)
+    if item is None:
+        return []
+    body = item.get('awsmdays') or {}
+    if int(body.get('stn_id', -1)) != int(station):
+        raise CollectionError(f'KMA daily: asked for station {station}, got {body.get("stn_id")}')
+    rows = body.get('info') or []
+    days = [row.get('tm') for row in rows if str(row.get('tm', '')).isdigit()]
+    if len(days) != len(set(days)):
+        raise CollectionError(f'KMA daily {year}-{month:02d} station {station}: repeated days')
+    ym = f'{year:04d}-{month:02d}'
+    return [dict(row, stn_id=body['stn_id'], stn_ko=body.get('stn_ko'), ym=ym) for row in rows]
+
+
+def kma_aws_minute(key, first, last):
+    """AWS minute observations of every station from first to last (KST datetimes, at most 10 minutes).
+    The service answers text (one header line '# YYMMDDHHMI STN ...', then comma-separated rows).
+    Missing values are -99.x. Returns dicts keyed by the header names; every minute must be present."""
+    if (last - first).total_seconds() > 9 * 60:
+        raise ValueError('the minute service returns at most 10 minutes for all stations')
+    query = dict(tm1=first.strftime('%Y%m%d%H%M'), tm2=last.strftime('%Y%m%d%H%M'), stn=0, disp=1, help=0,
+                 authKey=key)
+    body = fetch_text(KMA_AWS_MINUTE + '?' + urlencode(query))
+    columns, rows = None, []
+    for line in body.splitlines():
+        if line.startswith('#'):
+            if columns is None and 'STN' in line:
+                columns = line.lstrip('#').split()
+            continue
+        values = [value.strip() for value in line.split(',')]
+        if not values or not values[0]:
+            continue
+        if columns is None:
+            raise CollectionError('KMA minute: no header line')
+        rows.append(dict(zip(columns, values[:len(columns)])))
+    expected = set()
+    moment = first
+    while moment <= last:
+        expected.add(moment.strftime('%Y%m%d%H%M'))
+        moment += timedelta(minutes=1)
+    got = {row.get('YYMMDDHHMI') for row in rows}
+    if not expected <= got:
+        raise CollectionError(f'KMA minute: missing minutes {sorted(expected - got)}')
+    return rows
+
+
+def fetch_text(url, timeout=35, attempts=3):
+    """GET a text response (KMA typ01 services, EUC-KR). Same retry and fatal rules as fetch."""
+    for attempt in range(attempts):
+        try:
+            with urlopen(url, timeout=timeout) as response:
+                body = response.read()
+        except HTTPError as error:
+            if error.code in (401, 403, 429):
+                raise FatalError(f'HTTP {error.code}') from None
+            if error.code not in (502, 503, 504) or attempt == attempts - 1:
+                raise CollectionError(f'HTTP {error.code}') from None
+        except (URLError, TimeoutError, OSError, HTTPException) as error:
+            if attempt == attempts - 1:
+                raise CollectionError(type(error).__name__) from None
+        else:
+            return body.decode('euc-kr', 'replace')
+        time.sleep(1 + attempt)
+    raise CollectionError('no response')

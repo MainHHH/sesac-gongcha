@@ -24,7 +24,8 @@ Arguments (--name value; Glue's own system arguments are ignored):
     --plan_only     "true" to print the window and units and stop (nothing is collected or written)
     --raw_bucket    S3 bucket to write to
     --local_dir     write under this folder instead of S3 (local test)
-    --secret_id     Secrets Manager secret with seoul_open_data (default gongcha/dev/source-api-keys)
+    --secret_id     Secrets Manager secret with seoul_open_data and kma_apihub (default gongcha/dev/source-api-keys).
+                    Locally the keys can come from SEOUL_OPEN_DATA_KEY / KMA_APIHUB_KEY instead.
     --workers       units collected in parallel (default 3)
     --allow_decrease  "true" to overwrite even when the row count drops (manual repair only)
     --cadence       daily | monthly | quarterly (set by the workflows). When the run succeeds, it adds 1 to the
@@ -75,7 +76,13 @@ SOURCES = {
     'metro_station_master': ('snapshot', 'snapshot', 'subwayStationMaster'),
     'bus_stop_locations': ('snapshot', 'snapshot', 'busStopLocationXyInfo'),
     'work': ('snapshot', 'snapshot', 'VwsmAdstrdWrcPopltnW'),
+    # 기상청 API허브 방재기상월보 (AWS). ym = report month. Published about three months late; 2010-01 is the first.
+    'kma_aws_stations': ('ym', 'pub_month', 'getAwsStnLstTbl'),    # every AWS station of the month (lat, lon)
+    'kma_aws_daily': ('ym', 'pub_month', 'getDailyAwsData'),       # daily rows of every Seoul AWS station
 }
+# published months looked back from the process date (default PUBLISHED_MONTHS_BACK)
+MONTHS_BACK = {'kma_aws_stations': 4, 'kma_aws_daily': 4}
+SEOUL_ADDRESS = '서울'
 MONTH_FIELD = {'bus_monthly': 'USE_YM', 'metro_monthly': 'USE_MM'}
 
 
@@ -184,7 +191,7 @@ def window(source, args, target):
     else:
         last = date.fromisoformat(args['process_date']) if 'process_date' in args else today_kst() - timedelta(days=1)
         if kind == 'pub_month':
-            first = add_months(month_start(last), -PUBLISHED_MONTHS_BACK)
+            first = add_months(month_start(last), -MONTHS_BACK.get(source, PUBLISHED_MONTHS_BACK))
             last = add_months(month_start(last), -1)
         elif kind == 'snapshot':
             first = last
@@ -236,7 +243,16 @@ def units(source, first, last):
 
 
 def records(source, keys, unit):
-    seoul = keys['seoul_open_data']
+    seoul = keys.get('seoul_open_data')
+    if source.startswith('kma_'):
+        kma = keys['kma_apihub']
+        stations = api.kma_aws_stations(kma, unit.year, unit.month)
+        if source == 'kma_aws_stations':
+            yield from stations
+            return
+        for station in sorted({s['stn_id'] for s in stations if str(s.get('addr', '')).startswith(SEOUL_ADDRESS)}):
+            yield from api.kma_aws_daily(kma, unit.year, unit.month, station)
+        return
     if source == 'rent':
         for hour in range(24):
             yield from api.seoul_rows('tbCycleRentData', seoul, (unit.isoformat(), f'{hour:02d}'),
@@ -355,8 +371,9 @@ def collect_unit(source, keys, target, value, unit, allow_decrease=False):
 
 
 def load_keys(args):
-    if os.environ.get('SEOUL_OPEN_DATA_KEY'):
-        return {'seoul_open_data': os.environ['SEOUL_OPEN_DATA_KEY']}
+    env = {'seoul_open_data': os.environ.get('SEOUL_OPEN_DATA_KEY'), 'kma_apihub': os.environ.get('KMA_APIHUB_KEY')}
+    if any(env.values()):
+        return {name: value for name, value in env.items() if value}
     import boto3
     secret = boto3.client('secretsmanager').get_secret_value(SecretId=args.get('secret_id', DEFAULT_SECRET))
     return json.loads(secret['SecretString'])
@@ -405,7 +422,7 @@ def main(argv):
             return {'source': source, 'partition': value, 'outcome': 'skipped after fatal error'}
         try:
             return collect_unit(source, keys, target, value, unit, allow_decrease)
-        except NotPublished as note:
+        except (NotPublished, api.KmaNotPublished) as note:
             return {'source': source, 'partition': value, 'outcome': 'not published', 'note': str(note)}
         except api.FatalError as error:
             fatal.append(str(error))

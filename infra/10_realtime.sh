@@ -1,8 +1,9 @@
 #!/bin/bash
 # 실시간 수집 (기획안 4장). 여러 번 실행해도 안전하다: 코드를 다시 올리고 일정을 맞춘다.
 #   Lambda gongcha-dev-live-collector  (src/lambda/live_collector + src/common)
-#   Scheduler 그룹 gongcha-dev, 일정 1개:
-#     gongcha-dev-station_live-5min    5분마다
+#   Scheduler 그룹 gongcha-dev, 일정 2개:
+#     gongcha-dev-station_live-5min     5분마다 (따릉이 실시간 대여소)
+#     gongcha-dev-kma_aws_minute-5min   5분마다 (기상청 AWS 매분자료, 서울 28개 지점. 시크릿에 kma_apihub 키가 있어야 한다)
 #   city_data(5분), weather_grid(매시)는 2026-12-02 수집에서 빠졌다. 남아 있으면 일정을 지운다(자료는 S3에 남긴다).
 #   경보를 먼저 지운 뒤(09_alerts.sh) 실행한다. 순서가 바뀌면 "기록 없음" 경보가 울린다.
 # 앞 단계: 02_iam_roles.sh lambda-collector scheduler
@@ -67,6 +68,7 @@ ensure_schedule() {   # 원천, 일정 표현식
   log "일정 $STATE: $name ($expression)"
 }
 ensure_schedule station_live "cron(0/5 * * * ? *)" 5min
+ensure_schedule kma_aws_minute "cron(0/5 * * * ? *)" 5min
 for retired in "${PREFIX}-city_data-5min" "${PREFIX}-weather_grid-hourly"; do
   if aws scheduler get-schedule --name "$retired" --group-name "$GROUP" >/dev/null 2>&1; then
     aws scheduler delete-schedule --name "$retired" --group-name "$GROUP"

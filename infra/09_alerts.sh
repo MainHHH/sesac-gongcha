@@ -59,7 +59,7 @@ ensure_rule collect-job-failure \
   '{"job":"$.detail.jobName","state":"$.detail.state","run":"$.detail.jobRunId","msg":"$.detail.message","time":"$.time"}'
 
 # 실시간 수집 연속 실패 알림 (CloudWatch 경보). Lambda가 회차마다 Gongcha/Live Failed{Source}=0|1을 남긴다.
-#   station_live: LIVE_FAIL_ROUNDS(기본 3)회 연속 실패하면 경보.
+#   station_live, kma_aws_minute: LIVE_FAIL_ROUNDS(기본 3)회 연속 실패하면 경보.
 #   city_data, weather_grid는 2026-12-02 수집에서 빠져 경보도 지운다(자료는 S3에 남긴다).
 #   회차 기록이 아예 없으면(예약 중지, 시간 초과로 기록 전에 종료) 실패로 친다. 예약을 일부러 끄면 경보가 온다.
 #   회복하면 OK 메일이 한 번 더 온다.
@@ -74,8 +74,10 @@ ensure_live_alarm() {   # 원천, 주기(초), 연속 실패 회차, 설명
     --tags "$(iam_tags ops 김범식)"
   log "경보: ${PREFIX}-live-$1-failed (${3}회 연속 실패)"
 }
-ensure_live_alarm station_live 300 "$LIVE_FAIL_ROUNDS" \
-  "[공차] 실시간 수집 station_live ${LIVE_FAIL_ROUNDS}회 연속 실패(5분 간격). 원인: s3://${BUCKET_RAW}/raw/live_status/station_live/failed/ 또는 로그 그룹 /aws/lambda/${PREFIX}-live-collector"
+for s in station_live kma_aws_minute; do
+  ensure_live_alarm "$s" 300 "$LIVE_FAIL_ROUNDS" \
+    "[공차] 실시간 수집 $s ${LIVE_FAIL_ROUNDS}회 연속 실패(5분 간격). 원인: s3://${BUCKET_RAW}/raw/live_status/$s/failed/ 또는 로그 그룹 /aws/lambda/${PREFIX}-live-collector"
+done
 # 수집에서 뺀 원천의 경보: 예약이 없어지면 "기록 없음"으로 계속 울리므로 지운다(없으면 아무 일도 없음).
 aws cloudwatch delete-alarms --alarm-names "${PREFIX}-live-city_data-failed" "${PREFIX}-live-weather_grid-failed"
 log "경보 정리: ${PREFIX}-live-city_data-failed, ${PREFIX}-live-weather_grid-failed (수집 제외)"

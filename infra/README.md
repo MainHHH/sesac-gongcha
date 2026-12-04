@@ -20,7 +20,7 @@ AWS CLI 스크립트로 인프라를 만든다(Terraform 미사용). 이름과 �
 | 07 | `07_glue_jobs.sh` | 스크립트 업로드(ops `glue-scripts/`), 상태 초기값 `state/last_published.json`(없을 때만, 2026-11-25), Glue 작업 `gongcha-dev-collect`(동시 실행 6), 로그 보존 14일 | 완료. Glue 로그 그룹 보존 14일은 2026-11-29 설정 |
 | 08 | `08_mwaa_workflows.sh` | MWAA Serverless 워크플로 3개 + 알림 시험용 `gongcha-dev-batch-alert-test`(예약 없음, 수동 실행 시 일부러 실패)(`src/workflows/*.yaml` → ops `workflows/`, TriggerMode `scheduled`), 로그 그룹 `/aws/mwaa-serverless/gongcha-dev`(14일). YAML의 `seconds`는 정수여야 한다(dag-converter가 `300.0`처럼 내보내면 등록이 거부된다) | 완료(2026-11-29). 태스크는 `--cadence daily|monthly|quarterly`를 넘긴다(성공 지표용). 매일 워크플로 수동 실행 성공(4분, Glue 5개 성공). 첫 예약 실행: 매일 11-30 03:00, 매월 12-07 04:00, 분기 2027-01-15 05:00 KST |
 | 09 | `ALERT_EMAIL=… 09_alerts.sh` | SNS 토픽 `gongcha-dev-alerts`(토픽 정책: 실패 규칙 2개와 `gongcha-dev-live-*`·`gongcha-dev-batch-*` 경보만 게시), 이메일 구독, EventBridge 규칙 `gongcha-dev-batch-failure`(워크플로 실패·시간 초과·중지), `gongcha-dev-collect-job-failure`(Glue 수집 작업 실패), CloudWatch 경보 `gongcha-dev-live-<원천>-failed`(실시간 연속 실패: 5분 원천 `LIVE_FAIL_ROUNDS`=3회, weather_grid `WEATHER_FAIL_ROUNDS`=2회, 기록 없음도 실패), `gongcha-dev-batch-daily-no-success`(매일 수집 성공 지표 `Gongcha/Batch CollectSucceeded{Cadence=daily}`가 26시간 없음: 예약 꺼짐·미실행·중지. 지표가 생긴 뒤에만 만든다). 메일 본문은 `alerts/<규칙>.txt` 한글 문안(한 줄에 따옴표 문자열 하나, 문안에 큰따옴표 금지), 제목은 SNS 고정값 | 완료. 수신 확인(2026-11-29): Glue 실패, 워크플로 실패(`MWAA Serverless Workflow Run Failed`), 워크플로 중지(`… Run Stopped`), CloudWatch 경보 |
-| 10 | `10_realtime.sh` | Lambda `gongcha-dev-live-collector`(Python 3.12, 60초, 비동기 재시도 0), Scheduler 그룹 `gongcha-dev`와 일정 1개(재고 5분, Asia/Seoul). 도시데이터·기상 일정은 2026-12-02 수집 제외로 지웠다(재실행하면 남은 일정을 지운다). 회차마다 사용자 지표 `Gongcha/Live` `Failed{Source}`=0/1을 로그(EMF)로 남긴다 | 완료(2026-11-29 20:36부터 수집). 09를 먼저 실행했어도 경보는 지표가 생긴 뒤에 맞게 동작한다 |
+| 10 | `10_realtime.sh` | Lambda `gongcha-dev-live-collector`(Python 3.12, 60초, 비동기 재시도 0), Scheduler 그룹 `gongcha-dev`와 일정 2개(따릉이 재고 5분, 기상청 AWS 매분자료 `kma_aws_minute` 5분, Asia/Seoul). 매분자료는 시크릿의 `kma_apihub` 키를 쓴다. 도시데이터·기상 일정은 2026-12-02 수집 제외로 지웠다(재실행하면 남은 일정을 지운다). 회차마다 사용자 지표 `Gongcha/Live` `Failed{Source}`=0/1을 로그(EMF)로 남긴다 | 완료(2026-11-29 20:36부터 수집). 09를 먼저 실행했어도 경보는 지표가 생긴 뒤에 맞게 동작한다 |
 
 예산 알림은 콘솔에서 만들었다.
 
@@ -63,11 +63,22 @@ aws glue start-job-run --job-name gongcha-dev-collect --arguments '{"--source":"
 aws glue get-job-runs --job-name gongcha-dev-collect --max-results 5
 ```
 
-원천: 매일 `rent`, `stock_hourly`, `station` / 매월 `bus_monthly`, `metro_monthly`, `metro_station_master`, `bus_stop_locations` / 분기 `work`. (`asos`, `resident`는 2026-12-02, `culture_events`는 2026-12-03 수집 제외)
+원천: 매일 `rent`, `stock_hourly`, `station` / 매월 `bus_monthly`, `metro_monthly`, `metro_station_master`, `bus_stop_locations`, `kma_aws_stations`, `kma_aws_daily`(기상청 월보, 최근 4개월) / 분기 `work`. (`asos`, `resident`는 2026-12-02, `culture_events`는 2026-12-03 수집 제외)
 
 로컬 시험(S3 대신 로컬 폴더):
 
 ```sh
 uv run --no-project --python 3.9 --with boto3 python src/glue/collect/collect.py --source rent \
   --start 2026-11-22 --end 2026-11-25 --local_dir /tmp/collect_test
+```
+
+## 기상청 AWS 일별 과거분 적재 (2026-12-04)
+방재기상월보는 2010-01부터 약 3개월 늦게 발간된다. 과거분은 로컬에서 수집 코드를 그대로 실행해 S3 경로 구조로 저장한 뒤 올린다.
+
+```sh
+# 수집 (키는 환경 변수로만 넘긴다)
+KMA_APIHUB_KEY=… python3 src/glue/collect/collect.py --source kma_aws_stations --local_dir ../데이터검증/raw/기상청_AWS/s3_적재본 --start 2010-01-01 --end 2026-09-30
+KMA_APIHUB_KEY=… python3 src/glue/collect/collect.py --source kma_aws_daily    --local_dir ../데이터검증/raw/기상청_AWS/s3_적재본 --start 2010-01-01 --end 2026-09-30
+# 업로드 (raw/batch, raw/batch_status 아래만)
+aws s3 cp ../데이터검증/raw/기상청_AWS/s3_적재본/raw/ s3://gongcha-dev-raw-<계정>/raw/ --recursive
 ```

@@ -1,6 +1,6 @@
 """Gongcha realtime collector (AWS Lambda, invoked by EventBridge Scheduler every 5 minutes).
 
-Event: {"source": "station_live", "scheduled_time": "<aws.scheduler.scheduled-time>"}
+Event: {"source": "station_live" | "kma_aws_minute", "scheduled_time": "<aws.scheduler.scheduled-time>"}
 city_data and weather_grid were collected until 2026-12-02 and then dropped from the plan; their files stay in S3.
 
 One round = one file of raw API records:
@@ -10,13 +10,19 @@ One round = one file of raw API records:
     raw/live_status/<source>/failed/dt=YYYY-MM-DD/<round>.json      a round that was not saved (결측 기록)
 
 Records are stored as the API returns them:
-    station_live  every row of bikeList (no source timestamp exists; the round and collected-at are the time)
+    station_live    every row of bikeList (no source timestamp exists; the round and collected-at are the time)
+    kma_aws_minute  KMA API Hub AWS minute rows (기온 TA, 강수 감지 RE, 누적 강수 RN-15m/60m/DAY, 풍속 WS1/WS10/WSS,
+                    습도, 기압) of the Seoul stations, for the five minutes KMA_LAG_MINUTES before the round:
+                    round 10:10 holds 10:03..10:07 (the service publishes a minute about 1-2 minutes late).
+                    Missing values stay as KMA writes them (-99.x).
 
 Checks before saving (기획안 4장 실시간 수집의 확인 항목). A round that fails a check is not saved.
-    station_live  normal result code, no repeated station ID, page sequence complete, station count within 5% of
-                  the previous round, parkingBikeTotCnt a non-negative integer
+    station_live    normal result code, no repeated station ID, page sequence complete, station count within 5% of
+                    the previous round, parkingBikeTotCnt a non-negative integer
+    kma_aws_minute  every one of the five minutes returned, and at least MIN_KMA_STATIONS Seoul stations each minute
 
-Missed rounds: the source only has "now", so a missed round stays missing (재시도 0).
+Missed rounds: station_live only has "now", so a missed round stays missing (재시도 0). kma_aws_minute could be
+fetched again later (the service keeps history) but is not; a missed round stays missing as well.
 
 Environment: RAW_BUCKET (or LOCAL_DIR for local tests), SECRET_ID (default gongcha/dev/source-api-keys).
 """
@@ -35,7 +41,13 @@ except ImportError:                                   # local run from the repos
 
 KST = timezone(timedelta(hours=9))
 MAX_STATION_CHANGE = 0.05
-INTERVAL_MINUTES = {'station_live': 5}
+INTERVAL_MINUTES = {'station_live': 5, 'kma_aws_minute': 5}
+# Seoul AWS stations in 방재기상월보 2026-09 (27, addr 서울특별시) and the Seoul ASOS station 108 (종로구 송월동).
+SEOUL_KMA_STATIONS = {'108', '400', '401', '402', '403', '404', '405', '406', '407', '408', '409', '410', '411',
+                      '412', '413', '414', '415', '416', '417', '418', '419', '421', '423', '424', '425', '509',
+                      '510', '889'}
+MIN_KMA_STATIONS = 25                                 # per minute; a few stations may be down for maintenance
+KMA_LAG_MINUTES = 3
 
 _keys = None
 _s3 = None
@@ -44,8 +56,10 @@ _s3 = None
 def keys():
     global _keys
     if _keys is None:
-        if os.environ.get('SEOUL_OPEN_DATA_KEY'):
-            _keys = {'seoul_open_data': os.environ['SEOUL_OPEN_DATA_KEY']}
+        env = {'seoul_open_data': os.environ.get('SEOUL_OPEN_DATA_KEY'),
+               'kma_apihub': os.environ.get('KMA_APIHUB_KEY')}
+        if any(env.values()):
+            _keys = {name: value for name, value in env.items() if value}
         else:
             import boto3
             secret = boto3.client('secretsmanager').get_secret_value(
@@ -112,6 +126,21 @@ def collect_station_live(previous):
     return rows
 
 
+def collect_kma_aws_minute(round_at):
+    last = round_at - timedelta(minutes=KMA_LAG_MINUTES)
+    first = last - timedelta(minutes=4)
+    rows = [row for row in api.kma_aws_minute(keys()['kma_apihub'], first, last) if row.get('STN') in SEOUL_KMA_STATIONS]
+    per_minute = {}
+    for row in rows:
+        per_minute.setdefault(row['YYMMDDHHMI'], set()).add(row['STN'])
+    short = {minute: len(stations) for minute, stations in per_minute.items() if len(stations) < MIN_KMA_STATIONS}
+    if len(per_minute) != 5 or short:
+        raise api.CollectionError(f'Seoul stations per minute below {MIN_KMA_STATIONS}: {short or per_minute.keys()}')
+    if len(rows) != sum(len(stations) for stations in per_minute.values()):
+        raise api.CollectionError('a station repeated within a minute')
+    return rows
+
+
 def emit_failed_metric(source, failed):
     """Log one CloudWatch embedded-metric line: Gongcha/Live Failed{Source} = 0 or 1 per round.
     Lambda turns it into a metric without extra permissions; the 09_alerts.sh alarms watch it."""
@@ -148,7 +177,10 @@ def collect_round(source, round_at):
     status_key = f'raw/live_status/{source}/latest.json'
     collected_at = datetime.now(KST).isoformat(timespec='seconds')
     try:
-        rows = collect_station_live(get_json(status_key))
+        if source == 'station_live':
+            rows = collect_station_live(get_json(status_key))
+        else:
+            rows = collect_kma_aws_minute(round_at)
     except Exception as error:                        # any failure leaves a missing-round record (결측 기록)
         failure = {'source': source, 'round': stamp, 'collected_at': collected_at,
                    'error': f'{type(error).__name__}: {error}'}
