@@ -261,14 +261,15 @@ def fetch_text(url, timeout=35, attempts=3):
 KMA_STATION_INFO = KMA_HUB + '/typ01/url/stn_inf.php'
 
 
-def kma_station_info(key, kind, moment=None):
+def kma_station_info(key, kind, moment=None, timeout=70, attempts=3):
     """Stations of one kind (AWS, SFC = ASOS, ...) that existed at `moment` (KST datetime, default now).
     Fixed-width text; the last column (법정동 주소) contains spaces, so columns are split by the header names.
     Returns dicts keyed by the header names (STN_ID, LON, LAT, ..., LAW_ID, BASIN, LAW_ADDR)."""
     query = dict(inf=kind, help=0, authKey=key)
     if moment is not None:
         query['tm'] = moment.strftime('%Y%m%d%H%M')
-    body = fetch_text(KMA_STATION_INFO + '?' + urlencode(query))
+    # The KMA API Hub has answered 30-50 seconds late (or 504) at times since 2026-12-05; wait longer than fetch's default.
+    body = fetch_text(KMA_STATION_INFO + '?' + urlencode(query), timeout=timeout, attempts=attempts)
     columns, rows = None, []
     for line in body.splitlines():
         if line.startswith('#'):
