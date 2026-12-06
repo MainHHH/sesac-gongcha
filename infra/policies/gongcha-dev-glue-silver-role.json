@@ -1,0 +1,88 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadRawBatch",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::__BUCKET_RAW__/raw/batch/*",
+        "arn:aws:s3:::__BUCKET_RAW__/raw/batch_status/*"
+      ]
+    },
+    {
+      "Sid": "ListRawBatchOnly",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::__BUCKET_RAW__",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": ["raw/batch", "raw/batch/*", "raw/batch_status", "raw/batch_status/*"]
+        }
+      }
+    },
+    {
+      "Sid": "ReadGlueScripts",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::__BUCKET_OPS__/glue-scripts/*"
+    },
+    {
+      "Sid": "ListGlueScriptsOnly",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::__BUCKET_OPS__",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": ["glue-scripts", "glue-scripts/*"]
+        }
+      }
+    },
+    {
+      "Sid": "ReadWriteReplaceCleaned",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": [
+        "arn:aws:s3:::__BUCKET_ANALYTICS__/cleaned/*",
+        "arn:aws:s3:::__BUCKET_ANALYTICS__/cleaned_$folder$"
+      ]
+    },
+    {
+      "Sid": "ListCleanedOnly",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::__BUCKET_ANALYTICS__",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": ["cleaned", "cleaned/*", "cleaned_$folder$"]
+        }
+      }
+    },
+    {
+      "Sid": "LocateBuckets",
+      "Effect": "Allow",
+      "Action": "s3:GetBucketLocation",
+      "Resource": [
+        "arn:aws:s3:::__BUCKET_RAW__",
+        "arn:aws:s3:::__BUCKET_OPS__",
+        "arn:aws:s3:::__BUCKET_ANALYTICS__"
+      ]
+    },
+    {
+      "Sid": "GlueJobLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:__REGION__:__ACCOUNT_ID__:log-group:/aws-glue/*"
+    }
+  ]
+}

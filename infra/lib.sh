@@ -23,7 +23,8 @@ map_tags() {
 # 정책 JSON의 자리표시자를 실제 값으로 바꿔 출력한다.
 render() {
   sed -e "s/__ACCOUNT_ID__/$ACCOUNT_ID/g" -e "s/__REGION__/$REGION/g" \
-      -e "s/__BUCKET_RAW__/$BUCKET_RAW/g" -e "s/__BUCKET_OPS__/$BUCKET_OPS/g" "$1"
+      -e "s/__BUCKET_RAW__/$BUCKET_RAW/g" -e "s/__BUCKET_OPS__/$BUCKET_OPS/g" \
+      -e "s/__BUCKET_ANALYTICS__/$BUCKET_ANALYTICS/g" "$1"
 }
 
 bucket_exists() { aws s3api head-bucket --bucket "$1" >/dev/null 2>&1; }

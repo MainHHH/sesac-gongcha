@@ -12,7 +12,7 @@ AWS CLI 스크립트로 인프라를 만든다(Terraform 미사용). 이름과 �
 | 순서 | 스크립트 | 만드는 것 | 상태 (2026-11-29) |
 | --- | --- | --- | --- |
 | 01 | `01_s3.sh` | ops 버킷 `gongcha-dev-ops-{계정}`(퍼블릭 차단, 소유권 강제, 암호화, 버전 관리, 수명주기 `s3/ops-lifecycle.json`, 태그). 원본 버킷도 같은 보안 설정·태그, 버전 관리와 수명주기 `s3/raw-lifecycle.json`. 두 버킷 모두 HTTPS가 아닌 요청 거부(`s3/<용도>-policy.json`) | 완료(보안 설정·정책 11-30) |
-| 02 | `02_iam_roles.sh [역할...]` | 실행 역할과 인라인 정책(`policies/<역할>.json`, 신뢰 정책 `policies/trust/`): `glue-collect`, `lambda-collector`, `scheduler`, `mwaa` | 4개 완료(사용자 승인 후 생성) |
+| 02 | `02_iam_roles.sh [역할...]` | 실행 역할과 인라인 정책(`policies/<역할>.json`, 신뢰 정책 `policies/trust/`): `glue-collect`, `glue-silver`, `lambda-collector`, `scheduler`, `mwaa` | 5개 완료(사용자 승인 후 생성). `glue-silver`는 2026-12-06 추가 |
 | 03 | — | 시크릿 `gongcha/dev/source-api-keys`. **콘솔에서 직접 만든다**(키 `seoul_open_data`, `data_go_kr`) | 완료(콘솔) |
 | 04 | `04_initial_load.sh` | 최초 적재: 로컬 적재본 → `raw/batch/`, `raw/batch_status/`, 표식 `raw/_initial_load.json` | 완료(15,802개, 37.70GB) |
 | 05 | `05_glue_catalog.sh [테이블 ...]` | Glue DB `gongcha_dev_raw`, 원본 테이블 18개(`catalog/<테이블>.sql`: 배치 14, 실시간 3, `batch_status`). 컬럼은 모두 string, JSON 줄(OpenX SerDe), 파티션 projection(새 파티션 등록 불필요). 행정동 경계는 GeoJSON이라 제외. 정의를 바꾸면 지우고 다시 만든다(외부 테이블이라 자료는 그대로) | 완료(2026-11-29) |
@@ -26,10 +26,15 @@ AWS CLI 스크립트로 인프라를 만든다(Terraform 미사용). 이름과 �
 
 ### MWAA Serverless에 필요한 사용자 권한
 AWS 관리형 사용자 정책이 없어서(`AmazonMWAAServerlessServiceRolePolicy`는 서비스 연결 역할용 EC2 네트워크 권한뿐) 고객 관리형 정책 `gongcha-mwaa-serverless-policy`를 콘솔에서 만들어 사용자에게 직접 연결했다(2026-11-29).
-- `airflow-serverless:` `CreateWorkflow`, `UpdateWorkflow`, `GetWorkflow`, `ListWorkflows`, `ListWorkflowVersions`, `StartWorkflowRun`, `StopWorkflowRun`, `GetWorkflowRun`, `ListWorkflowRuns`, `GetTaskInstance`, `ListTaskInstances`, `TagResource`, `ListTagsForResource` (서울 리전만). `DeleteWorkflow`는 넣지 않았다.
+- `airflow-serverless:` `CreateWorkflow`, `UpdateWorkflow`, `GetWorkflow`, `ListWorkflows`, `ListWorkflowVersions`, `StartWorkflowRun`, `StopWorkflowRun`, `GetWorkflowRun`, `ListWorkflowRuns`, `GetTaskInstance`, `ListTaskInstances`, `TagResource`, `ListTagsForResource`, `CreateAirflowUiUrl`(Airflow 화면 열기, 2026-12-03 추가) (서울 리전만). `DeleteWorkflow`는 넣지 않았다.
 - `iam:PassRole`: `gongcha-dev-mwaa-role`을 `airflow-serverless.amazonaws.com`에 넘길 때만
 - `iam:CreateServiceLinkedRole`: `airflow-serverless.amazonaws.com`(첫 워크플로 생성 때 서비스 연결 역할 `AWSServiceRoleForAmazonMWAAServerless` 생성)
 - `logs:` `CreateLogGroup`, `DescribeLogGroups`, `DescribeLogStreams`, `PutRetentionPolicy`, `GetLogEvents`, `FilterLogEvents`
+
+### 전처리 Glue 작업에 필요한 사용자 권한
+전처리 작업자가 `gongcha-dev-glue-silver-role`을 Glue 작업에 지정할 수 있도록 고객 관리형 정책 `gongcha-passrole-glue-silver-policy`를 만들어 `jymoon-user`에 연결했다(2026-12-06). 내용은 `policies/gongcha-passrole-glue-silver-policy.json`에 있다.
+- `iam:PassRole`: `gongcha-dev-glue-silver-role`을 `glue.amazonaws.com`에 넘길 때만. 다른 역할이나 다른 서비스에는 넘길 수 없다.
+- 역할의 권한(`policies/gongcha-dev-glue-silver-role.json`)에는 Glue 데이터 카탈로그 권한이 없다. 작업이 테이블이나 파티션을 등록해야 하면 추가해야 한다.
 
 워크플로 수동 실행: `aws mwaa-serverless start-workflow-run --workflow-arn <ARN>` (ARN은 `aws mwaa-serverless list-workflows`). 상태는 `get-workflow-run --workflow-arn <ARN> --run-id <RunId> --query RunDetail.RunState`.
 
