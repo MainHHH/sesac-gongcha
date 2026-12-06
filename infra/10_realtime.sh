@@ -31,12 +31,12 @@ if aws lambda get-function --function-name "$FUNCTION" >/dev/null 2>&1; then
   aws lambda update-function-code --function-name "$FUNCTION" --zip-file "fileb://$WORK/package.zip" >/dev/null
   aws lambda wait function-updated --function-name "$FUNCTION"
   aws lambda update-function-configuration --function-name "$FUNCTION" --role "$ROLE_ARN" \
-    --runtime python3.12 --handler handler.handler --timeout 60 --memory-size 256 --environment "$ENVIRONMENT" >/dev/null
+    --runtime python3.12 --handler handler.handler --timeout 120 --memory-size 256 --environment "$ENVIRONMENT" >/dev/null
   aws lambda wait function-updated --function-name "$FUNCTION"
   log "함수 코드와 설정을 고쳤습니다: $FUNCTION"
 else
   aws lambda create-function --function-name "$FUNCTION" --role "$ROLE_ARN" --runtime python3.12 \
-    --handler handler.handler --timeout 60 --memory-size 256 --environment "$ENVIRONMENT" \
+    --handler handler.handler --timeout 120 --memory-size 256 --environment "$ENVIRONMENT" \
     --zip-file "fileb://$WORK/package.zip" --description "Gongcha realtime collector" \
     --tags "$(map_tags realtime 홍현기 | tr -d '{}' | sed 's/":"/=/g; s/"//g')" >/dev/null
   aws lambda wait function-active-v2 --function-name "$FUNCTION"

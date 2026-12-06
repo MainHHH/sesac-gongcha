@@ -21,8 +21,9 @@ Checks before saving (기획안 4장 실시간 수집의 확인 항목). A round
                     the previous round, parkingBikeTotCnt a non-negative integer
     kma_aws_minute  every one of the five minutes returned, and at least MIN_KMA_STATIONS Seoul stations each minute
 
-Missed rounds: station_live only has "now", so a missed round stays missing (재시도 0). kma_aws_minute could be
-fetched again later (the service keeps history) but is not; a missed round stays missing as well.
+Missed rounds: station_live only has "now", so a missed round stays missing (재시도 0). kma_aws_minute keeps
+history: after a saved round, up to KMA_BACKFILL_ROUNDS earlier rounds without a data file are fetched again
+(object metadata backfilled=true). The KMA API Hub sometimes answers 504 or an empty body for minutes at a time.
 
 Environment: RAW_BUCKET (or LOCAL_DIR for local tests), SECRET_ID (default gongcha/dev/source-api-keys).
 """
@@ -49,6 +50,7 @@ SEOUL_KMA_STATIONS = {'108', '110', '400', '401', '402', '403', '404', '405', '4
                       '510', '889'}
 MIN_KMA_STATIONS = 25                                 # per minute; a few stations may be down for maintenance
 KMA_LAG_MINUTES = 3
+KMA_BACKFILL_ROUNDS = 6                               # 30 minutes
 
 _keys = None
 _s3 = None
@@ -164,7 +166,41 @@ def handler(event, context=None):
         raise
     if context is not None:
         emit_failed_metric(source, 0)
+    if source == 'kma_aws_minute':
+        result['backfilled'] = backfill_kma(round_at, context)
     return result
+
+
+def exists(key):
+    if os.environ.get('LOCAL_DIR'):
+        return os.path.exists(os.path.join(os.environ['LOCAL_DIR'], key))
+    from botocore.exceptions import ClientError
+    try:
+        s3().head_object(Bucket=os.environ['RAW_BUCKET'], Key=key)
+        return True
+    except ClientError as error:
+        if error.response['Error']['Code'] in ('404', 'NoSuchKey', 'NotFound'):
+            return False
+        raise
+
+
+def backfill_kma(round_at, context=None):
+    """Fetch the earlier kma_aws_minute rounds (up to KMA_BACKFILL_ROUNDS) that have no data file.
+    Failures are logged, not raised: the round itself was saved and the missed round has a failure record."""
+    done = []
+    for back in range(1, KMA_BACKFILL_ROUNDS + 1):
+        if context is not None and context.get_remaining_time_in_millis() < 40000:
+            break
+        earlier = round_at - timedelta(minutes=5 * back)
+        if exists(data_key('kma_aws_minute', earlier)):
+            continue
+        try:
+            done.append(collect_round('kma_aws_minute', earlier, update_latest=False, record_failure=False,
+                                      extra_metadata={'backfilled': 'true'})['round'])
+        except Exception as error:
+            print(json.dumps({'source': 'kma_aws_minute', 'round': earlier.strftime('%Y%m%dT%H%M'),
+                              'outcome': 'backfill failed', 'error': f'{type(error).__name__}: {error}'}))
+    return done
 
 
 def data_key(source, round_at):
@@ -172,7 +208,7 @@ def data_key(source, round_at):
             f'{round_at.strftime("%Y%m%dT%H%M")}.jsonl.gz')
 
 
-def collect_round(source, round_at):
+def collect_round(source, round_at, update_latest=True, record_failure=True, extra_metadata=None):
     stamp = round_at.strftime('%Y%m%dT%H%M')
     day = round_at.strftime('%Y-%m-%d')
     status_key = f'raw/live_status/{source}/latest.json'
@@ -185,20 +221,22 @@ def collect_round(source, round_at):
     except Exception as error:                        # any failure leaves a missing-round record (결측 기록)
         failure = {'source': source, 'round': stamp, 'collected_at': collected_at,
                    'error': f'{type(error).__name__}: {error}'}
-        put(f'raw/live_status/{source}/failed/dt={day}/{stamp}.json',
-            (json.dumps(failure, ensure_ascii=False) + '\n').encode('utf-8'))
-        print(json.dumps(dict(failure, outcome='not saved'), ensure_ascii=False))
+        if record_failure:
+            put(f'raw/live_status/{source}/failed/dt={day}/{stamp}.json',
+                (json.dumps(failure, ensure_ascii=False) + '\n').encode('utf-8'))
+            print(json.dumps(dict(failure, outcome='not saved'), ensure_ascii=False))
         raise
 
     body = gzip.compress(b''.join((json.dumps(row, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8')
                                   for row in rows), compresslevel=6)
     key = data_key(source, round_at)
-    put(key, body, {'collected-at': collected_at, 'round': stamp, 'rows': str(len(rows))},
+    put(key, body, dict({'collected-at': collected_at, 'round': stamp, 'rows': str(len(rows))}, **(extra_metadata or {})),
         content_type='application/gzip')
     latest = {'source': source, 'round': stamp, 'collected_at': collected_at, 'rows': len(rows),
               'bytes': len(body), 'key': key}
-    put(status_key, (json.dumps(latest, ensure_ascii=False) + '\n').encode('utf-8'))
-    print(json.dumps(dict(latest, outcome='saved'), ensure_ascii=False))
+    if update_latest:
+        put(status_key, (json.dumps(latest, ensure_ascii=False) + '\n').encode('utf-8'))
+    print(json.dumps(dict(latest, outcome='saved' if update_latest else 'backfilled'), ensure_ascii=False))
     return latest
 
 

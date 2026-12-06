@@ -258,8 +258,19 @@ def records(source, keys, unit):
         month_end = unit.replace(day=calendar.monthrange(unit.year, unit.month)[1])
         stations = api.kma_station_info(kma, 'AWS', datetime.combine(month_end, datetime.min.time()))
         seoul = sorted({int(s['STN_ID']) for s in stations if s.get('LAW_ADDR', '').startswith(SEOUL_ADDRESS)})
-        for station in seoul:                         # stations not in that month's report return no rows
-            yield from api.kma_aws_daily(kma, unit.year, unit.month, station)
+        # A station that is not in that month's report answers the same 99 "발간되지 않은 기간" as a month that
+        # is not published yet (2010-11, station 422). Skip such a station; the month is unpublished only when
+        # every station says so.
+        unpublished = []
+        for station in seoul:
+            try:
+                yield from api.kma_aws_daily(kma, unit.year, unit.month, station)
+            except api.KmaNotPublished:
+                unpublished.append(station)
+        if unpublished and len(unpublished) == len(seoul):
+            raise api.KmaNotPublished(f'{unit:%Y-%m} is not published for any Seoul station')
+        if unpublished:
+            print(json.dumps({'note': f'{source} {unit:%Y-%m}: not in the report: {unpublished}'}))
         return
     if source == 'rent':
         for hour in range(24):

@@ -206,7 +206,7 @@ def kma_aws_daily(key, year, month, station):
     return [dict(row, stn_id=body['stn_id'], stn_ko=body.get('stn_ko'), ym=ym) for row in rows]
 
 
-def kma_aws_minute(key, first, last):
+def kma_aws_minute(key, first, last, timeout=25, attempts=2):
     """AWS minute observations of every station from first to last (KST datetimes, at most 10 minutes).
     The service answers text (one header line '# YYMMDDHHMI STN ...', then comma-separated rows).
     Missing values are -99.x. Returns dicts keyed by the header names; every minute must be present."""
@@ -214,7 +214,7 @@ def kma_aws_minute(key, first, last):
         raise ValueError('the minute service returns at most 10 minutes for all stations')
     query = dict(tm1=first.strftime('%Y%m%d%H%M'), tm2=last.strftime('%Y%m%d%H%M'), stn=0, disp=1, help=0,
                  authKey=key)
-    body = fetch_text(KMA_AWS_MINUTE + '?' + urlencode(query))
+    body = fetch_text(KMA_AWS_MINUTE + '?' + urlencode(query), timeout=timeout, attempts=attempts)
     columns, rows = None, []
     for line in body.splitlines():
         if line.startswith('#'):
