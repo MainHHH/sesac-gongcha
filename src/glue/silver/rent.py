@@ -23,7 +23,8 @@ if snapshot != "auto" and date.fromisoformat(snapshot).isoformat() != snapshot:
     raise ValueError("station_snapshot must be YYYY-MM-DD")
 
 spark = SparkSession.builder.getOrCreate()
-spark.conf.set("spark.sql.session.timeZone", "Asia/Seoul")
+# Preserve the source KST clock values in Athena timestamps.
+spark.conf.set("spark.sql.session.timeZone", "UTC")
 spark.conf.set("spark.sql.legacy.timeParserPolicy", "CORRECTED")
 raw_root = "s3://gongcha-dev-raw-786221173318/raw/batch"
 destination = f"s3://gongcha-dev-analytics-786221173318/cleaned/{output_dataset}/dt={day}/"

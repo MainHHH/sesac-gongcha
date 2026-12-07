@@ -312,7 +312,8 @@ def main():
              last=max(values) if values else None,kbo_manifest_required=args.source=="kbo")
         return
     spark=SparkSession.builder.getOrCreate()
-    spark.conf.set("spark.sql.session.timeZone","Asia/Seoul")
+    # Preserve the source KST clock values in Athena timestamps.
+    spark.conf.set("spark.sql.session.timeZone","UTC" if args.source=="rent" else "Asia/Seoul")
     spark.conf.set("spark.sql.ansi.enabled","false")
     spark.conf.set("spark.sql.legacy.timeParserPolicy","CORRECTED")
     if args.source=="rent" and args.partition=="all":
