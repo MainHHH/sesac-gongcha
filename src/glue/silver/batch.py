@@ -1,0 +1,360 @@
+"""Glue Spark entry point for the seven specified Silver datasets.
+
+--source rent|stock_hourly|work|aws|bus_monthly|metro_monthly|kbo
+--mode plan|validate|publish (default validate; no writes unless publish)
+--partition auto|YYYY-MM-DD|all: rent all processes every raw day from 2023-07-01.
+--start_date/--end_date: optional inclusive bounds for rent --partition all.
+
+New results are immutable. A single JSON manifest selects the complete dataset
+only after writing AND reading it back. Existing rent jobs are not modified.
+"""
+import argparse
+import gzip
+import hashlib
+import inspect
+import io
+import json
+from datetime import date, datetime, timedelta
+from uuid import uuid4
+from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
+
+import boto3
+from botocore.exceptions import ClientError
+from pyspark.sql import SparkSession, functions as F, types as T
+import transforms as tx
+
+
+SOURCES = {"stock_hourly": "stock_hourly", "work": "work", "aws": "kma_aws_daily",
+           "bus_monthly": "bus_monthly", "metro_monthly": "metro_monthly", "kbo": "kbo", "rent": "rent"}
+
+
+def arguments():
+    p = argparse.ArgumentParser()
+    p.add_argument("--source", choices=SOURCES, required=True)
+    p.add_argument("--mode", choices=("plan", "validate", "publish"), default="validate")
+    p.add_argument("--partition", default="auto")
+    p.add_argument("--start_date", default="2023-07-01")
+    p.add_argument("--end_date", default=None)
+    p.add_argument("--station_snapshot", default="auto")
+    p.add_argument("--raw_bucket", default="gongcha-dev-raw-786221173318")
+    p.add_argument("--analytics_bucket", default="gongcha-dev-analytics-786221173318")
+    p.add_argument("--ops_bucket", default="gongcha-dev-ops-786221173318")
+    p.add_argument("--config_prefix", default="glue-scripts/silver/config")
+    p.add_argument("--kbo_manifest", help="S3 JSON list of {uri,year,classification,rows}; required for KBO")
+    args, _ = p.parse_known_args()
+    return args
+
+
+def emit(event, **values):
+    print(json.dumps(dict(event=event, **values), ensure_ascii=False, default=str), flush=True)
+
+
+class Inputs:
+    def __init__(self, s3, bucket):
+        self.s3, self.bucket, self.items = s3, bucket, {}
+
+    def record(self, bucket, key):
+        head = self.s3.head_object(Bucket=bucket, Key=key)
+        signature = {"bucket":bucket,"key":key,"etag":head["ETag"],
+                     "version":head.get("VersionId"),"bytes":head["ContentLength"]}
+        self.items[(bucket,key)] = signature
+        return f"s3://{bucket}/{key}"
+
+    def unit_paths(self, source, partition_key):
+        prefix=f"raw/batch/{source}/"
+        result={}
+        for page in self.s3.get_paginator("list_objects_v2").paginate(Bucket=self.bucket,Prefix=prefix):
+            for item in page.get("Contents",[]):
+                key=item["Key"];relative=key[len(prefix):]
+                if relative.startswith(partition_key+"=") and relative.endswith("/data.jsonl.gz"):
+                    value=relative.split("/",1)[0].split("=",1)[1]
+                    if relative==f"{partition_key}={value}/data.jsonl.gz":
+                        result[value]=key
+        return result
+
+    def json(self, bucket, key):
+        self.record(bucket,key)
+        return json.loads(self.s3.get_object(Bucket=bucket,Key=key)["Body"].read())
+
+    def read(self, spark, source, key, values):
+        frames=[]
+        available=self.unit_paths(source,key)
+        for value in sorted(values):
+            if value not in available: raise ValueError(f"Missing {source}/{key}={value}")
+            uri=self.record(self.bucket,available[value])
+            frame=spark.read.option("mode","FAILFAST").option("primitivesAsString",True).json(uri)
+            frame=tx.standardize(frame).withColumn(key,F.lit(value))
+            status_key=f"raw/batch_status/{source}/{value}.json"
+            try:
+                status=self.json(self.bucket,status_key)
+            except ClientError as e:
+                if e.response["Error"]["Code"] not in ("404","NoSuchKey","NotFound"):raise
+                emit("warning",reason="no collection status record",source=source,partition=value)
+            else:
+                observed=frame.count()
+                if status.get("rows")!=observed:raise ValueError(f"Raw status row count mismatch: {source} {value}")
+            frames.append(frame)
+        if not frames:raise ValueError(f"No inputs for {source}")
+        result=frames[0]
+        for frame in frames[1:]:result=result.unionByName(frame,allowMissingColumns=True)
+        return result
+
+    def unchanged(self):
+        for item in list(self.items.values()):
+            old=dict(item)
+            self.record(item["bucket"],item["key"])
+            if self.items[(item["bucket"],item["key"])]!=old:
+                raise ValueError(f"Raw input changed during processing: {item['key']}")
+
+
+def latest(inputs,source,kind,cutoff=None):
+    values=inputs.unit_paths(source,kind)
+    candidates=[v for v in values if cutoff is None or v<=cutoff]
+    if not candidates:raise ValueError(f"No {source} snapshot on/before {cutoff}")
+    return max(candidates)
+
+
+def seoul_polygon(inputs):
+    from shapely.geometry import shape, Point
+    from shapely.ops import unary_union
+    from pyproj import Transformer
+    geo=inputs.json(inputs.bucket,"raw/batch/dong_boundaries/year=2025/data.geojson")
+    boundary=unary_union([shape(x["geometry"]) for x in geo["features"]])
+    # Spec explicitly says EPSG:5179; reject a mismatched source instead of guessing.
+    if boundary.bounds[0]<1000 or not boundary.is_valid:
+        raise ValueError("Expected valid EPSG:5179 Seoul GeoJSON boundary")
+    worker_transform=[]
+    def covers(lon,lat):
+        if lon is None or lat is None:return False
+        if not worker_transform:
+            worker_transform.append(Transformer.from_crs("EPSG:4326","EPSG:5179",always_xy=True))
+        x,y=worker_transform[0].transform(lon,lat)
+        return boundary.covers(Point(x,y))
+    return F.udf(covers,T.BooleanType())
+
+
+def kbo(args,inputs,spark):
+    from kbo_parser import parse_rows
+    if not args.kbo_manifest:
+        raise ValueError("KBO upload pending: pass --kbo_manifest once raw URI and table-row schema are verified")
+    parsed=urlparse(args.kbo_manifest)
+    if parsed.scheme!="s3" or parsed.netloc!=args.raw_bucket or not parsed.path.startswith("/raw/batch/"):
+        raise ValueError("KBO manifest must be under the permitted raw/batch/ prefix")
+    manifest=inputs.json(parsed.netloc,parsed.path.lstrip("/"))
+    rows=[]
+    for item in manifest:
+        uri=urlparse(item["uri"])
+        if uri.scheme!="s3" or uri.netloc!=args.raw_bucket or not uri.path.startswith("/raw/batch/"):
+            raise ValueError("KBO raw path outside permitted bucket/prefix")
+        key=uri.path.lstrip("/");inputs.record(uri.netloc,key)
+        payload=inputs.s3.get_object(Bucket=uri.netloc,Key=key)["Body"].read()
+        if key.endswith(".gz"):payload=gzip.decompress(payload)
+        records=[json.loads(line) for line in payload.decode("utf-8-sig").splitlines() if line.strip()]
+        if len(records)!=item["rows"]:raise ValueError(f"KBO metadata rows mismatch: {key}")
+        games,counts=parse_rows(records,item["year"],item["classification"])
+        emit("kbo_file",uri=item["uri"],**counts)
+        rows.extend(games)
+    schema="game_id string,game_date date,venue string,scheduled_start_kst timestamp"
+    result=spark.createDataFrame(rows,schema).dropDuplicates()
+    tx.unique(result,["game_id"])
+    return result,[]
+
+
+def transform(args,inputs,spark):
+    source=args.source
+    if source=="rent":
+        from rent_transform import transform_rent
+        day=(datetime.now(ZoneInfo("Asia/Seoul")).date()-timedelta(days=1)).isoformat() if args.partition=="auto" else args.partition
+        if date.fromisoformat(day).isoformat()!=day or day<"2023-07-01":
+            raise ValueError("Rent partition must be YYYY-MM-DD from 2023-07-01")
+        snap=latest(inputs,"station","snapshot",day) if args.station_snapshot=="auto" else args.station_snapshot
+        if snap>day or snap not in inputs.unit_paths("station","snapshot"):
+            raise ValueError("Station snapshot must exist and not be later than rent day")
+        result,rejects,metrics=transform_rent(spark,inputs,day,snap)
+        return result,["dt"],rejects,metrics
+    if source=="kbo":return kbo(args,inputs,spark)
+    if source=="stock_hourly":
+        day=(datetime.now(ZoneInfo("Asia/Seoul")).date()-timedelta(days=1)).isoformat() if args.partition=="auto" else args.partition
+        if day<"2023-07-01":raise ValueError("Stock date before project period")
+        snap=latest(inputs,"station","snapshot",day)
+        emit("reference",source="station",snapshot=snap)
+        return tx.stock_hourly(inputs.read(spark,source,"dt",[day]),inputs.read(spark,"station","snapshot",[snap])),["dt"]
+    if source=="work":
+        snap=latest(inputs,"work","snapshot") if args.partition=="auto" else args.partition
+        return tx.work(inputs.read(spark,"work","snapshot",[snap])).withColumn("snapshot",F.lit(snap)),["snapshot"]
+    if source=="aws":
+        months=[m for m in inputs.unit_paths("kma_aws_daily","ym") if m>="2023-07"]
+        result=tx.aws_weather(inputs.read(spark,"kma_aws_daily","ym",months),
+                              inputs.read(spark,"kma_station_info","ym",months))
+        return result,["year","month"]
+    if source=="metro_monthly":
+        months=[m for m in inputs.unit_paths(source,"ym") if m>="2022-12"]
+        mapping=inputs.json(args.ops_bucket,args.config_prefix+"/metro_station_map.json")
+        if len(mapping)!=397 or len({tuple(x["to"]) for x in mapping})!=389:
+            raise ValueError("Approved metro map must contain 397 input pairs and 389 targets")
+        snap=latest(inputs,"metro_station_master","snapshot")
+        return tx.metro(inputs.read(spark,source,"ym",months),
+                         inputs.read(spark,"metro_station_master","snapshot",[snap]),mapping),["ym"]
+    if source=="bus_monthly":
+        months=[m for m in inputs.unit_paths(source,"ym") if m>="2023-07"]
+        if not months:raise ValueError("No bus input months")
+        raw=inputs.read(spark,source,"ym",months)
+        snap=latest(inputs,"bus_stop_locations","snapshot")
+        locations=inputs.read(spark,"bus_stop_locations","snapshot",[snap])
+        return tx.bus(raw,locations,seoul_polygon(inputs),last_month=max(months)).withColumn("loc_snapshot",F.lit(snap)),["ym"]
+    raise ValueError(source)
+
+
+def read_manifest(s3,bucket,key):
+    try:
+        response=s3.get_object(Bucket=bucket,Key=key)
+        return json.loads(response["Body"].read()),response["ETag"]
+    except ClientError as e:
+        if e.response["Error"]["Code"] in ("NoSuchKey","404","NotFound"):return None,None
+        raise
+
+
+def put_manifest_pointer(s3,bucket,key,body,etag):
+    # Glue's bundled botocore does not model IfMatch/IfNoneMatch for PutObject.
+    # Inject the S3 conditional header before SigV4 signing, preserving the
+    # compare-and-swap guarantee without passing an unknown API parameter.
+    header="If-Match" if etag else "If-None-Match"
+    value=etag if etag else "*"
+    def add_condition(request, **_):
+        request.headers[header]=value
+    event="before-sign.s3.PutObject"
+    s3.meta.events.register(event,add_condition)
+    try:
+        s3.put_object(Bucket=bucket,Key=key,Body=body,ContentType="application/json")
+    finally:
+        s3.meta.events.unregister(event,add_condition)
+
+
+def publish(args,inputs,result,partitions,rejects=None,metrics=None):
+    # A source manifest is updated atomically; old data remains readable until then.
+    import transforms
+    pointer=f"cleaned/{args.source}/_current.json"
+    legacy_pointer=f"cleaned/_manifests/{args.source}.json"
+    if args.source=="stock_hourly":
+        days=[str(r[0]) for r in result.select("dt").distinct().collect()]
+        if len(days)!=1:raise ValueError("Stock publication must cover exactly one day")
+        pointer=f"cleaned/stock_hourly/_current/dt={days[0]}.json"
+        legacy_pointer=f"cleaned/_manifests/stock_hourly/dt={days[0]}.json"
+    if args.source=="rent":
+        days=[str(r[0]) for r in result.select("dt").distinct().collect()]
+        if len(days)!=1:raise ValueError("Rent publication must cover exactly one day")
+        pointer=f"cleaned/rent/_current/dt={days[0]}.json"
+        legacy_pointer=f"cleaned/_manifests/rent/dt={days[0]}.json"
+    old,etag=read_manifest(inputs.s3,args.analytics_bucket,pointer)
+    if old is None:
+        old,_=read_manifest(inputs.s3,args.analytics_bucket,legacy_pointer)
+    rows=result.count()
+    if rows==0:raise ValueError("Empty Silver result: publication stopped")
+    emit("validated",source=args.source,rows=rows,columns=result.columns)
+    if args.mode!="publish":return
+    if args.source=="rent":
+        # Existing Athena/Gold readers consume exactly this layout. Refuse a
+        # second writer for the same day, including legacy standalone output.
+        existing=inputs.s3.list_objects_v2(Bucket=args.analytics_bucket,
+                    Prefix=f"cleaned/rent/dt={days[0]}/",MaxKeys=1)
+        if existing.get("KeyCount",0):
+            raise ValueError("Rent partition already exists; refusing a second publication for this day")
+    run_id=datetime.now(ZoneInfo("UTC")).strftime("%Y%m%dT%H%M%S")+"-"+uuid4().hex[:12]
+    # Keep every dataset discoverable directly under cleaned/ while retaining
+    # immutable versions and an atomic manifest pointer.
+    root=f"cleaned/{args.source}/_versions/{run_id}/"
+    destination=f"s3://{args.analytics_bucket}/{root}data/"
+    output=result
+    if args.source=="rent":
+        # Preserve the already consumed direct rent/dt=YYYY-MM-DD contract.
+        root=f"cleaned/rent/_runs/{run_id}/"
+        destination=f"s3://{args.analytics_bucket}/cleaned/rent/dt={days[0]}/"
+        output=result.drop("dt")
+    writer=output.write.mode("errorifexists")
+    if partitions and args.source!="rent":writer=writer.partitionBy(*partitions)
+    # Weather spec explicitly requests gzip JSONL; other new outputs use Parquet.
+    if args.source=="aws":writer.option("compression","gzip").json(destination)
+    else:writer.parquet(destination)
+    reread=(result.sparkSession.read.json(destination) if args.source=="aws"
+            else result.sparkSession.read.parquet(destination))
+    if reread.count()!=rows:raise ValueError("Written row count differs; manifest unchanged")
+    reject_uri=None
+    if rejects is not None:
+        reject_uri=f"s3://{args.analytics_bucket}/cleaned/rent/_rejects/{run_id}/dt={days[0]}/"
+        rejected=rejects.count()
+        rejects.write.mode("errorifexists").parquet(reject_uri)
+        if result.sparkSession.read.parquet(reject_uri).count()!=rejected:
+            raise ValueError("Rejected row count differs; manifest unchanged")
+    inputs.unchanged()
+    manifest=dict(source=args.source,run_id=run_id,data_uri=destination,rows=rows,
+                  partition_columns=partitions,format="jsonl.gz" if args.source=="aws" else "parquet",
+                  schema=output.schema.jsonValue(),inputs=list(inputs.items.values()),
+                  previous_run_id=old.get("run_id") if old else None,
+                  code_sha256=hashlib.sha256((inspect.getsource(transforms)+
+                      (inspect.getsource(__import__("rent_transform")) if args.source=="rent" else "")
+                      ).encode("utf-8")).hexdigest(),
+                  quality=metrics,rejects_uri=reject_uri)
+    body=(json.dumps(manifest,ensure_ascii=False,default=str)+"\n").encode()
+    inputs.s3.put_object(Bucket=args.analytics_bucket,Key=root+"manifest.json",Body=body,ContentType="application/json")
+    put_manifest_pointer(inputs.s3,args.analytics_bucket,pointer,body,etag)
+    emit("published",source=args.source,rows=rows,data_uri=destination,manifest_uri=f"s3://{args.analytics_bucket}/{pointer}")
+
+
+def main():
+    args=arguments();s3=boto3.client("s3",region_name="ap-northeast-2")
+    inputs=Inputs(s3,args.raw_bucket)
+    if args.mode=="plan":
+        src=SOURCES[args.source]
+        kind="dt" if src in ("stock_hourly","rent") else "snapshot" if src=="work" else "ym"
+        values=inputs.unit_paths(src,kind)
+        emit("plan",source=args.source,input_partitions=len(values),first=min(values) if values else None,
+             last=max(values) if values else None,kbo_manifest_required=args.source=="kbo")
+        return
+    spark=SparkSession.builder.getOrCreate()
+    spark.conf.set("spark.sql.session.timeZone","Asia/Seoul")
+    spark.conf.set("spark.sql.ansi.enabled","false")
+    spark.conf.set("spark.sql.legacy.timeParserPolicy","CORRECTED")
+    if args.source=="rent" and args.partition=="all":
+        start=date.fromisoformat(args.start_date).isoformat()
+        end=date.fromisoformat(args.end_date).isoformat() if args.end_date else "9999-12-31"
+        if start<"2023-07-01" or start>end:
+            raise ValueError("Invalid rent backfill date range")
+        days=sorted(day for day in inputs.unit_paths("rent","dt") if start<=day<=end)
+        if not days:raise ValueError("No rent raw days within requested date range")
+        emit("backfill_start",source="rent",days=len(days),first=days[0],last=days[-1])
+        for day in days:
+            published=s3.list_objects_v2(Bucket=args.analytics_bucket,
+                                          Prefix=f"cleaned/rent/dt={day}/",MaxKeys=1)
+            if published.get("KeyCount",0):
+                manifest,_=read_manifest(s3,args.analytics_bucket,
+                                         f"cleaned/rent/_current/dt={day}.json")
+                if manifest is None:
+                    raise ValueError(f"Existing rent output for {day} has no completed manifest; inspect before resume")
+                emit("backfill_skip",day=day,reason="existing output")
+                continue
+            args.partition=day
+            daily_inputs=Inputs(s3,args.raw_bucket)
+            try:
+                transformed=transform(args,daily_inputs,spark)
+                result,partitions=transformed[:2]
+                rejects,metrics=(transformed[2],transformed[3]) if len(transformed)==4 else (None,None)
+                cached=result.cache()
+                try:
+                    publish(args,daily_inputs,cached,partitions,rejects,metrics)
+                finally:
+                    cached.unpersist()
+                    spark.catalog.clearCache()
+                emit("backfill_done",day=day)
+            except Exception as exc:
+                emit("backfill_failed",day=day,error=str(exc))
+                raise
+        emit("backfill_complete",days=len(days))
+        return
+    transformed=transform(args,inputs,spark)
+    result,partitions=transformed[:2]
+    rejects,metrics=(transformed[2],transformed[3]) if len(transformed)==4 else (None,None)
+    publish(args,inputs,result.cache(),partitions,rejects,metrics)
+
+
+if __name__=="__main__":main()

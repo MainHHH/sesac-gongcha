@@ -1,0 +1,85 @@
+# REVIEW ONLY: new Silver tasks default to validate; merge before deployment.
+gongcha_dev_batch_quarterly:
+  dag_id: gongcha_dev_batch_quarterly
+  params: {}
+  default_args:
+    retries: 1
+    retry_delay:
+      __type__: datetime.timedelta
+      seconds: 300
+    execution_timeout:
+      __type__: datetime.timedelta
+      seconds: 3600
+  schedule: 0 20 14 1,4,7,10 *
+  tasks:
+    collect_work:
+      operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
+      aws_conn_id: aws_default
+      concurrent_run_limit: 1
+      deferrable: false
+      execution_timeout:
+        __type__: datetime.timedelta
+        seconds: 3600
+      job_desc: AWS Glue Job with Airflow
+      job_name: gongcha-dev-collect
+      job_poll_interval: 6
+      outlets: []
+      priority_weight: 1
+      region_name: ap-northeast-2
+      replace_script_file: false
+      retries: 1
+      retry_delay:
+        __type__: datetime.timedelta
+        seconds: 300
+      retry_exponential_backoff: false
+      retry_limit: 0
+      run_job_kwargs: {}
+      script_args:
+        --source: work
+        --cadence: quarterly
+      sleep_before_return: 0
+      start_date:
+        __type__: datetime.datetime
+        year: 2026
+        month: 10
+        day: 1
+      stop_job_run_on_kill: false
+      task_id: collect_work
+      trigger_rule: all_success
+      update_config: false
+      verbose: false
+      wait_for_completion: true
+      wait_for_downstream: false
+      waiter_delay: 60
+      waiter_max_attempts: 75
+      dependencies: []
+    silver_work:
+      operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
+      aws_conn_id: aws_default
+      deferrable: false
+      job_name: gongcha-dev-silver-batch
+      region_name: ap-northeast-2
+      script_args:
+        --source: work
+        --mode: validate
+        --partition: auto
+      task_id: silver_work
+      trigger_rule: all_success
+      wait_for_completion: true
+      update_config: false
+      replace_script_file: false
+      retries: 0
+      waiter_delay: 60
+      waiter_max_attempts: 125
+      dependencies:
+      - collect_work
+  catchup: false
+  dag_display_name: gongcha_dev_batch_quarterly
+  max_active_runs: 1
+  owner_links: {}
+  start_date:
+    __type__: datetime.datetime
+    year: 2026
+    month: 10
+    day: 1
+  tags: []
