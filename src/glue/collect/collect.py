@@ -76,8 +76,8 @@ SOURCES = {
     'metro_station_master': ('snapshot', 'snapshot', 'subwayStationMaster'),
     'bus_stop_locations': ('snapshot', 'snapshot', 'busStopLocationXyInfo'),
     'work': ('snapshot', 'snapshot', 'VwsmAdstrdWrcPopltnW'),
-    # 기상청 API허브. kma_station_info: every AWS and ASOS station as it stood at the end of the month (or yesterday
-    # for the current month), the station master (lat, lon, 법정동). kma_aws_daily: 방재기상월보 daily rows of the
+    # 기상청 API허브. kma_station_info: every AWS and ASOS station as it stood on the 1st of the month at 09:00 KST
+    # (the cleaning spec's loc_snapshot_tm), the station master (lat, lon, 법정동). kma_aws_daily: 방재기상월보 daily rows of the
     # Seoul stations; ym = report month, published about three months late, 2010-01 is the first.
     'kma_station_info': ('ym', 'obs_month', 'stn_inf'),
     'kma_aws_daily': ('ym', 'pub_month', 'getDailyAwsData'),
@@ -248,10 +248,11 @@ def units(source, first, last):
 def records(source, keys, unit):
     seoul = keys.get('seoul_open_data')
     if source == 'kma_station_info':
-        first, last = unit
+        first, _ = unit
+        snapshot = datetime(first.year, first.month, 1, 9, 0)   # same moment whenever the month is collected
         for kind in KMA_STATION_KINDS:
-            for row in api.kma_station_info(keys['kma_apihub'], kind, datetime.combine(last, datetime.min.time())):
-                yield dict(row, INF=kind, TM=last.isoformat())
+            for row in api.kma_station_info(keys['kma_apihub'], kind, snapshot):
+                yield dict(row, INF=kind, TM=snapshot.strftime('%Y%m%d%H%M'))
         return
     if source == 'kma_aws_daily':
         kma = keys['kma_apihub']

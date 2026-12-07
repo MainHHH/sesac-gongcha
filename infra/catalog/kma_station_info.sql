@@ -1,5 +1,5 @@
--- 기상청 지상관측 지점정보(AWS, SFC=ASOS 전국). 월말(이번 달은 어제) 기준 지점 목록. 위경도로 대여소와 가장 가까운 지점을 잇는다
--- 원본 확인용 테이블: 모든 컬럼을 string으로 둔다(형 변환은 정제 단계). inf = AWS|SFC, tm = 기준일. AWS에는 HT_PA·HT_TA·HT_RN, SFC에는 LAU가 없다.
+-- 기상청 지상관측 지점정보(AWS, SFC=ASOS 전국). 그달 1일 09:00(KST) 기준 지점 목록. 위경도로 대여소와 가장 가까운 지점을 잇는다
+-- 원본 확인용 테이블: 모든 컬럼을 string으로 둔다(형 변환은 정제 단계). inf = AWS|SFC, tm = 기준 시각 YYYYMMDDHHmm(그달 1일 0900, 정제 명세의 loc_snapshot_tm). AWS에는 HT_PA·HT_TA·HT_RN, SFC에는 LAU가 없다.
 CREATE EXTERNAL TABLE `kma_station_info` (
   `stn_id` string,
   `lon` string,
