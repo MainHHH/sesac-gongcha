@@ -45,5 +45,5 @@ PARTITIONED BY (`ym` string)
 ROW FORMAT SERDE 'org.openx.data.jsonserde.JsonSerDe'
 STORED AS INPUTFORMAT 'org.apache.hadoop.mapred.TextInputFormat'
 OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
-LOCATION 's3://__BUCKET_RAW__/raw/batch/asos/'
+LOCATION 's3://__BUCKET_RAW__/unused/batch/asos/'
 TBLPROPERTIES ('projection.enabled'='true', 'projection.ym.type'='date', 'projection.ym.format'='yyyy-MM', 'projection.ym.range'='1907-10,NOW', 'projection.ym.interval'='1', 'projection.ym.interval.unit'='MONTHS')
