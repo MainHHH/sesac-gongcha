@@ -34,7 +34,7 @@ def arguments():
     p.add_argument("--source", choices=SOURCES, required=True)
     p.add_argument("--mode", choices=("plan", "validate", "publish"), default="validate")
     p.add_argument("--partition", default="auto")
-    p.add_argument("--start_date", default="2023-07-01")
+    p.add_argument("--start_date", default=None)
     p.add_argument("--end_date", default=None)
     p.add_argument("--station_snapshot", default="auto")
     p.add_argument("--raw_bucket", default="gongcha-dev-raw-786221173318")
@@ -53,6 +53,7 @@ def emit(event, **values):
 class Inputs:
     def __init__(self, s3, bucket):
         self.s3, self.bucket, self.items = s3, bucket, {}
+        self.status = {}
 
     def record(self, bucket, key):
         head = self.s3.head_object(Bucket=bucket, Key=key)
@@ -92,6 +93,7 @@ class Inputs:
                 if e.response["Error"]["Code"] not in ("404","NoSuchKey","NotFound"):raise
                 emit("warning",reason="no collection status record",source=source,partition=value)
             else:
+                self.status[(source, value)] = status
                 observed=frame.count()
                 if status.get("rows")!=observed:raise ValueError(f"Raw status row count mismatch: {source} {value}")
             frames.append(frame)
@@ -161,6 +163,19 @@ def kbo(args,inputs,spark):
     return result,[]
 
 
+def weather_code_digest():
+    with open(__file__, "rb") as script:
+        return hashlib.sha256(script.read() + inspect.getsource(tx).encode("utf-8")).hexdigest()
+
+
+def weather_report_months(inputs):
+    # The daily data comes from published monthly reports. The collector
+    # excludes the open KST month, so only completed months are expected.
+    current = datetime.now(ZoneInfo("Asia/Seoul")).strftime("%Y-%m")
+    return sorted(m for m in inputs.unit_paths("kma_aws_daily", "ym")
+                  if "2023-07" <= m < current)
+
+
 def transform(args,inputs,spark):
     source=args.source
     if source=="rent":
@@ -176,18 +191,30 @@ def transform(args,inputs,spark):
     if source=="kbo":return kbo(args,inputs,spark)
     if source=="stock_hourly":
         day=(datetime.now(ZoneInfo("Asia/Seoul")).date()-timedelta(days=1)).isoformat() if args.partition=="auto" else args.partition
-        if day<"2023-07-01":raise ValueError("Stock date before project period")
-        snap=latest(inputs,"station","snapshot",day)
+        if date.fromisoformat(day).isoformat()!=day or day<"2022-01-01":
+            raise ValueError("Stock partition must be YYYY-MM-DD from 2022-01-01")
+        snap="2026-11-19"
         emit("reference",source="station",snapshot=snap)
-        return tx.stock_hourly(inputs.read(spark,source,"dt",[day]),inputs.read(spark,"station","snapshot",[snap])),["dt"]
+        reference = inputs.read(spark, "station", "snapshot", [snap])
+        if day >= "2026-11-26":
+            supplement = inputs.read(spark, "station", "snapshot", ["2026-12-06"])
+            supplement = supplement.join(reference.select("rent_id").distinct(), "rent_id", "left_anti")
+            reference = reference.unionByName(supplement, allowMissingColumns=True)
+        return tx.stock_hourly(inputs.read(spark, source, "dt", [day]), reference), ["dt"]
     if source=="work":
         snap=latest(inputs,"work","snapshot") if args.partition=="auto" else args.partition
         return tx.work(inputs.read(spark,"work","snapshot",[snap])).withColumn("snapshot",F.lit(snap)),["snapshot"]
     if source=="aws":
-        months=[m for m in inputs.unit_paths("kma_aws_daily","ym") if m>="2023-07"]
-        result=tx.aws_weather(inputs.read(spark,"kma_aws_daily","ym",months),
-                              inputs.read(spark,"kma_station_info","ym",months))
-        return result,["year","month"]
+        months = weather_report_months(inputs)
+        if args.partition not in ("auto", "all"):
+            if args.partition not in months:
+                raise ValueError(f"Weather raw month unavailable: {args.partition}")
+            months = [args.partition]
+        raw = inputs.read(spark, "kma_aws_daily", "ym", months)
+        coordinates = inputs.read(spark, "kma_station_info", "ym", months)
+        schedules = {month: inputs.status.get(("kma_aws_daily", month), {}) for month in months}
+        result = tx.aws_weather(raw, coordinates, schedules)
+        return result,["ym"]
     if source=="metro_monthly":
         months=[m for m in inputs.unit_paths(source,"ym") if m>="2022-12"]
         mapping=inputs.json(args.ops_bucket,args.config_prefix+"/metro_station_map.json")
@@ -236,6 +263,9 @@ def publish(args,inputs,result,partitions,rejects=None,metrics=None):
     import transforms
     pointer=f"cleaned/{args.source}/_current.json"
     legacy_pointer=f"cleaned/_manifests/{args.source}.json"
+    if args.source=="aws":
+        pointer=f"cleaned/aws/_current/ym={args.partition}.json"
+        legacy_pointer=pointer
     if args.source=="stock_hourly":
         days=[str(r[0]) for r in result.select("dt").distinct().collect()]
         if len(days)!=1:raise ValueError("Stock publication must cover exactly one day")
@@ -274,7 +304,7 @@ def publish(args,inputs,result,partitions,rejects=None,metrics=None):
     writer=output.write.mode("errorifexists")
     if partitions and args.source!="rent":writer=writer.partitionBy(*partitions)
     # Weather spec explicitly requests gzip JSONL; other new outputs use Parquet.
-    if args.source=="aws":writer.option("compression","gzip").json(destination)
+    if args.source=="aws":writer.option("compression","gzip").option("ignoreNullFields","false").json(destination)
     else:writer.parquet(destination)
     reread=(result.sparkSession.read.json(destination) if args.source=="aws"
             else result.sparkSession.read.parquet(destination))
@@ -291,7 +321,7 @@ def publish(args,inputs,result,partitions,rejects=None,metrics=None):
                   partition_columns=partitions,format="jsonl.gz" if args.source=="aws" else "parquet",
                   schema=output.schema.jsonValue(),inputs=list(inputs.items.values()),
                   previous_run_id=old.get("run_id") if old else None,
-                  code_sha256=hashlib.sha256((inspect.getsource(transforms)+
+                  code_sha256=weather_code_digest() if args.source=="aws" else hashlib.sha256((inspect.getsource(transforms)+
                       (inspect.getsource(__import__("rent_transform")) if args.source=="rent" else "")
                       ).encode("utf-8")).hexdigest(),
                   quality=metrics,rejects_uri=reject_uri)
@@ -312,21 +342,60 @@ def main():
              last=max(values) if values else None,kbo_manifest_required=args.source=="kbo")
         return
     spark=SparkSession.builder.getOrCreate()
-    # Preserve the source KST clock values in Athena timestamps.
-    spark.conf.set("spark.sql.session.timeZone","UTC" if args.source=="rent" else "Asia/Seoul")
+    # Rent source timestamps are KST wall-clock strings. Athena reads Parquet
+    # TIMESTAMP without applying Spark's session time zone, so encode rent in UTC.
+    spark.conf.set("spark.sql.session.timeZone","UTC" if args.source in ("rent", "stock_hourly") else "Asia/Seoul")
     spark.conf.set("spark.sql.ansi.enabled","false")
     spark.conf.set("spark.sql.legacy.timeParserPolicy","CORRECTED")
-    if args.source=="rent" and args.partition=="all":
-        start=date.fromisoformat(args.start_date).isoformat()
+    if args.source=="aws":
+        months = weather_report_months(inputs)
+        if not months:
+            raise ValueError("No weather input months")
+        requested = args.partition
+        selected = months if requested in ("all", "auto") else [requested]
+        code_digest = weather_code_digest()
+        for month in selected:
+            args.partition = month
+            monthly_inputs = Inputs(s3,args.raw_bucket)
+            if requested == "auto":
+                pointer = f"cleaned/aws/_current/ym={month}.json"
+                previous, _ = read_manifest(s3, args.analytics_bucket, pointer)
+                if previous and previous.get("code_sha256") == code_digest:
+                    for source in ("kma_aws_daily", "kma_station_info"):
+                        for key in (f"raw/batch/{source}/ym={month}/data.jsonl.gz",
+                                    f"raw/batch_status/{source}/{month}.json"):
+                            try:
+                                monthly_inputs.record(args.raw_bucket, key)
+                            except ClientError as error:
+                                if not key.startswith("raw/batch_status/") or error.response["Error"]["Code"] not in (
+                                    "404", "NoSuchKey", "NotFound"
+                                ):
+                                    raise
+                    signatures = list(monthly_inputs.items.values())
+                    if sorted(signatures, key=lambda item: item["key"]) == sorted(
+                        previous.get("inputs", []), key=lambda item: item["key"]
+                    ):
+                        emit("unchanged", source="aws", ym=month)
+                        continue
+            result,partitions = transform(args,monthly_inputs,spark)
+            result.cache()
+            try:
+                publish(args,monthly_inputs,result,partitions)
+            finally:
+                result.unpersist()
+        return
+    if args.source in ("rent", "stock_hourly") and args.partition=="all":
+        earliest = "2023-07-01" if args.source=="rent" else "2022-01-01"
+        start=date.fromisoformat(args.start_date or earliest).isoformat()
         end=date.fromisoformat(args.end_date).isoformat() if args.end_date else "9999-12-31"
-        if start<"2023-07-01" or start>end:
-            raise ValueError("Invalid rent backfill date range")
-        days=sorted(day for day in inputs.unit_paths("rent","dt") if start<=day<=end)
-        if not days:raise ValueError("No rent raw days within requested date range")
-        emit("backfill_start",source="rent",days=len(days),first=days[0],last=days[-1])
+        if start<earliest or start>end:
+            raise ValueError("Invalid Silver backfill date range")
+        days=sorted(day for day in inputs.unit_paths(args.source,"dt") if start<=day<=end)
+        if not days:raise ValueError("No raw days within requested date range")
+        emit("backfill_start",source=args.source,days=len(days),first=days[0],last=days[-1])
         for day in days:
             published=s3.list_objects_v2(Bucket=args.analytics_bucket,
-                                          Prefix=f"cleaned/rent/dt={day}/",MaxKeys=1)
+                                          Prefix=f"cleaned/rent/dt={day}/",MaxKeys=1) if args.source=="rent" else {}
             if published.get("KeyCount",0):
                 manifest,_=read_manifest(s3,args.analytics_bucket,
                                          f"cleaned/rent/_current/dt={day}.json")
@@ -337,6 +406,15 @@ def main():
             args.partition=day
             daily_inputs=Inputs(s3,args.raw_bucket)
             try:
+                if args.source=="stock_hourly":
+                    raw=daily_inputs.read(spark,"stock_hourly","dt",[day]).cache()
+                    count=raw.count()
+                    if count==0:
+                        daily_inputs.unchanged()
+                        emit("warning",source="stock_hourly",day=day,reason="no observations",missing_hours=list(range(24)),rows=0)
+                        raw.unpersist()
+                        continue
+                    raw.unpersist()
                 transformed=transform(args,daily_inputs,spark)
                 result,partitions=transformed[:2]
                 rejects,metrics=(transformed[2],transformed[3]) if len(transformed)==4 else (None,None)

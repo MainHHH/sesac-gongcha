@@ -56,10 +56,16 @@ def test_work_integer_validation_and_name_overrides(spark):
 def test_weather_filters_summaries_and_missing_values(spark):
     base=dict(ym="2023-09",stn_id="400",stn_ko="강남",tm="01",ta_day="0",ta_min="0",ta_max="1",
               rn_day="0",ws_ins_max="2",ws_day="1")
-    rows=[base,dict(base,tm="상순"),dict(base,tm="02",rn_day="null")]
-    loc=[dict(ym="2023-09",stn_id="400",lat="37.5",lon="127.0",tm="202309010900",inf="AWS")]
+    rows=[base,dict(base,tm="상순"),dict(base,tm="02",rn_day="null"),
+          dict(base, tm="03", **{c: "x" for c in ("ta_day", "ta_max", "ta_min",
+                                                 "ws_day", "ws_ins_max", "rn_day")})]
+    loc=[dict(ym="2023-09",stn_id=code,lat="37.5",lon="127.0",tm="202309010900",inf="AWS")
+         for code in tx.SEOUL_AWS]
     out=tx.aws_weather(spark.createDataFrame(rows),spark.createDataFrame(loc)).collect()
-    assert len(out)==1 and out[0].rain_day==0 and out[0].ta_avg==0
+    by_day = {row.tm: row for row in out}
+    assert set(by_day) == {"01", "02"}
+    assert by_day["01"].rn_day == 0 and by_day["01"].ta_day == 0
+    assert by_day["02"].rn_day is None and by_day["02"].ym == "2023-09"
 
 
 def test_weather_month_end_snapshot_stops(spark):

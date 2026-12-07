@@ -61,6 +61,13 @@ def stock_hourly(raw, station):
         number("stationlatitude").alias("latitude"),
         number("stationlongitude").alias("longitude"), F.col("dt").alias("input_dt"))
     unique(df, ["station_id", "obs_ts"])
+    source_rows = df.count()
+    hours = {row[0] for row in df.select(F.hour("obs_ts")).distinct().collect()}
+    missing_hours = sorted(set(range(24)) - hours)
+    if not 70000 <= source_rows <= 85000:
+        print(f"WARNING stock_hourly input_rows={source_rows}", flush=True)
+    if missing_hours:
+        print(f"WARNING stock_hourly missing_hours={missing_hours}", flush=True)
     fail_if(df, F.col("bike_count").isNull() | F.col("rack_count").isNull(), "Invalid stock counts")
     fail_if(df, F.to_date("obs_ts") != F.to_date("input_dt"), "Stock file date mismatch")
     df = df.filter(F.col("obs_ts") >= F.lit("2023-07-01"))
@@ -70,6 +77,9 @@ def stock_hourly(raw, station):
             "Stock region unconfirmed: station mapping required")
     df = df.filter(F.col("address").rlike(r"^서울(특별시)?(\s|$)")
                    | F.col("station_id").isin("ST-3190", "ST-3191"))
+    output_rows = df.count()
+    if source_rows != output_rows:
+        print(f"WARNING stock_hourly removed_rows={source_rows-output_rows} input_rows={source_rows}", flush=True)
     zeros = (F.col("latitude") == 0) & (F.col("longitude") == 0)
     return df.select("station_id", "obs_ts", "bike_count", "rack_count", "station_name",
         F.when(~zeros, F.col("latitude")).alias("latitude"),
@@ -188,30 +198,112 @@ def bus(raw, locations, in_seoul, first_month="2023-07", last_month=None):
 SEOUL_AWS=[str(i) for i in range(400,420)]+["421","423","424","425","509","510","889"]
 
 
-def aws_weather(raw, locations):
-    raw,locations=standardize(raw),standardize(locations)
-    columns={"ta_day":"ta_avg","ta_min":"ta_min","ta_max":"ta_max","rn_day":"rain_day",
-             "ws_ins_max":"wind_gust_max","ws_day":"wind_avg"}
-    require(raw,["ym","stn_id","stn_ko","tm",*columns])
-    require(locations,["ym","stn_id","lat","lon","tm","inf"])
-    # The Bronze API returns summary rows as well as daily rows. Never cast a summary to a day.
-    daily=raw.filter(text("tm").rlike(r"^\d{1,2}$"))
-    df=daily.select("ym",text("stn_id").alias("stn_id"),text("stn_ko").alias("stn_ko"),
-        F.to_date(F.concat(F.col("ym"),F.lit("-"),F.lpad(text("tm"),2,"0")),"yyyy-MM-dd").alias("obs_date"),
-        *[number(src).alias(dst) for src,dst in columns.items()])
-    df=df.filter(F.col("obs_date").isNotNull()&F.col("stn_id").isin(SEOUL_AWS)&(F.col("obs_date")>=F.lit("2023-07-01")))
-    df=df.filter(reduce(lambda a,b:a&b,[F.col(c).isNotNull() for c in columns.values()]))
-    coords=locations.filter(F.col("inf")=="AWS").select("ym",text("stn_id").alias("stn_id"),
-        number("lat").alias("latitude"),number("lon").alias("longitude"),text("tm").alias("loc_snapshot_tm"))
-    coords=coords.filter(F.col("stn_id").isin(SEOUL_AWS))
-    unique(coords,["ym","stn_id"])
-    # The spec requires month day 1, 09:00 KST. Actual raw month-end snapshots must be corrected upstream.
-    expected=F.concat(F.regexp_replace(F.col("ym"),"-",""),F.lit("010900"))
-    fail_if(coords,F.col("loc_snapshot_tm").isNull()|(F.col("loc_snapshot_tm")!=expected),
-            "Weather spec conflict: expected month-first 09:00 coordinates; Bronze has another tm")
-    df=df.join(F.broadcast(coords),["ym","stn_id"],"left")
-    fail_if(df,F.col("latitude").isNull()|F.col("longitude").isNull()
-            |~F.col("latitude").between(37.3,37.8)|~F.col("longitude").between(126.7,127.3),"Weather coordinate join failed")
-    df=df.select("obs_date","stn_id","stn_ko",*columns.values(),"latitude","longitude","loc_snapshot_tm").dropDuplicates()
-    unique(df,["stn_id","obs_date"])
-    return df.withColumn("year",F.date_format("obs_date","yyyy")).withColumn("month",F.date_format("obs_date","MM"))
+def aws_weather(raw, locations, schedules=None):
+    raw, locations = standardize(raw), standardize(locations)
+    values = ("ta_day", "ta_max", "ta_min", "ws_day", "ws_ins_max", "rn_day")
+    require(raw, ["ym", "stn_id", "stn_ko", "tm", *values])
+    require(locations, ["ym", "stn_id", "lat", "lon", "tm", "inf"])
+
+    day = text("tm")
+    rows = raw.select(
+        "ym", text("stn_id").alias("stn_id"), text("stn_ko").alias("stn_ko"),
+        F.when(day.rlike(r"^[0-9]{1,2}$"), F.lpad(day, 2, "0")).alias("tm"),
+        *[text(c).alias(c) for c in values],
+    ).withColumn("obs_date", F.expr("try_cast(concat(ym, '-', tm) as date)"))
+    valid_key = F.col("obs_date").isNotNull() & F.col("stn_id").isNotNull()
+    in_scope = F.col("stn_id").isin(SEOUL_AWS) & (F.col("obs_date") >= "2023-07-01")
+    classified = rows.withColumn("excluded", F.when(~valid_key, "invalid_key")
+                                 .when(~in_scope, "outside_scope"))
+    eligible = classified.filter(F.col("excluded").isNull()).drop("excluded")
+
+    coords = locations.filter(text("inf") == "AWS").select(
+        "ym", text("stn_id").alias("stn_id"), number("lat").alias("latitude"),
+        number("lon").alias("longitude"), text("tm").alias("snapshot_tm"),
+    ).filter(F.col("stn_id").isin(SEOUL_AWS))
+    unique(coords, ["ym", "stn_id"])
+    expected_tm = F.concat(F.regexp_replace("ym", "-", ""), F.lit("010900"))
+    fail_if(coords, ~F.col("snapshot_tm").eqNullSafe(expected_tm),
+            "Weather spec conflict: expected month-first 09:00 coordinates")
+    invalid_coord = (F.col("latitude").isNull() | F.col("longitude").isNull()
+                     | ~F.col("latitude").between(37.3, 37.8)
+                     | ~F.col("longitude").between(126.7, 127.3))
+    fail_if(coords, invalid_coord, "Invalid weather station coordinates")
+    coverage = {row.ym: row["count"] for row in coords.groupBy("ym").count().collect()}
+    input_months = [row.ym for row in raw.select("ym").distinct().collect()]
+    for month in input_months:
+        if coverage.get(month) != len(SEOUL_AWS):
+            raise ValueError(f"Weather coordinate coverage incomplete: {month}")
+    for row in coords.groupBy("ym", "latitude", "longitude").count().filter("count > 1").collect():
+        print(f"WARNING shared AWS coordinates: {row.asDict()}", flush=True)
+
+    joined = eligible.join(F.broadcast(coords.drop("snapshot_tm")), ["ym", "stn_id"], "left")
+    fail_if(joined, invalid_coord, "Weather coordinate join failed")
+    source_missing = reduce(
+        lambda a, b: a & b,
+        [F.col(c).isNull() | F.lower(F.col(c)).isin("null", "x") for c in values],
+    )
+    converted = joined.withColumn("source_missing", source_missing)
+    for column in values:
+        converted = converted.withColumn(column, number(column))
+    has_value = reduce(lambda a, b: a | b, [F.col(c).isNotNull() for c in values])
+    converted = converted.withColumn(
+        "excluded", F.when(F.col("source_missing"), "all_source_values_missing")
+        .when(~has_value, "no_valid_numeric_value"),
+    )
+    weather_exclusions = converted.filter(F.col("excluded").isNotNull())
+    kept = converted.filter(F.col("excluded").isNull()).select(
+        "stn_id", "stn_ko", "tm", *values, "ym", "obs_date", "latitude", "longitude"
+    )
+    duplicates = {
+        row.ym: row["extra"]
+        for row in kept.groupBy(*kept.columns).count().filter("count > 1")
+        .groupBy("ym").agg(F.sum(F.col("count") - 1).alias("extra")).collect()
+    }
+    result = kept.dropDuplicates()
+    unique(result, ["stn_id", "obs_date"])
+
+    input_counts = {}
+    for row in classified.groupBy("ym", "excluded").count().collect():
+        input_counts.setdefault(row.ym, {})[row.excluded] = row["count"]
+    weather_counts = {}
+    for row in weather_exclusions.groupBy("ym", "excluded").count().collect():
+        weather_counts.setdefault(row.ym, {})[row.excluded] = row["count"]
+    eligible_counts = {row.ym: row["count"] for row in eligible.groupBy("ym").count().collect()}
+    joined_counts = {row.ym: row["count"] for row in joined.groupBy("ym").count().collect()}
+    output_counts = {row.ym: row["count"] for row in result.groupBy("ym").count().collect()}
+    if eligible_counts != joined_counts:
+        raise ValueError("Weather coordinate join changed row counts")
+    for month, counts in input_counts.items():
+        output = output_counts.get(month, 0)
+        excluded = {reason: count for reason, count in counts.items() if reason is not None}
+        excluded.update(weather_counts.get(month, {}))
+        if month in duplicates:
+            excluded["duplicates"] = duplicates[month]
+        if sum(counts.values()) - sum(excluded.values()) != output:
+            raise ValueError(f"Weather row count mismatch for {month}")
+        if excluded:
+            print(f"WARNING {month} weather exclusions={excluded}; "
+                  f"rate={sum(excluded.values()) / sum(counts.values()):.3%}", flush=True)
+
+    from calendar import monthrange
+    observed = {}
+    for row in eligible.select("ym", "stn_id", "tm").distinct().collect():
+        observed.setdefault(row.ym, set()).add((row.stn_id, row.tm))
+    schedules = schedules or {}
+    for month in input_months:
+        year, month_number = map(int, month.split("-"))
+        status = schedules.get(month, {})
+        if "requested_station_ids" in status and "unpublished_station_ids" in status:
+            requested = set(map(str, status["requested_station_ids"]))
+            unpublished = set(map(str, status["unpublished_station_ids"]))
+            expected_stations = (requested - unpublished).intersection(SEOUL_AWS)
+        else:
+            expected_stations = set(SEOUL_AWS)
+            print(f"WARNING {month} collection scope unavailable; using the specification station list",
+                  flush=True)
+        expected = {(code, f"{day:02d}") for code in expected_stations
+                    for day in range(1, monthrange(year, month_number)[1] + 1)}
+        missing = sorted(expected.difference(observed.get(month, set())))
+        if missing:
+            print(f"WARNING {month} missing AWS station-days={len(missing)}; pairs={missing}", flush=True)
+    return result

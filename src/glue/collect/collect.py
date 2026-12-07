@@ -245,7 +245,7 @@ def units(source, first, last):
             month = add_months(month, 1)
 
 
-def records(source, keys, unit):
+def records(source, keys, unit, collection_metadata=None):
     seoul = keys.get('seoul_open_data')
     if source == 'kma_station_info':
         first, _ = unit
@@ -268,6 +268,9 @@ def records(source, keys, unit):
                 yield from api.kma_aws_daily(kma, unit.year, unit.month, station)
             except api.KmaNotPublished:
                 unpublished.append(station)
+        if collection_metadata is not None:
+            collection_metadata['requested_station_ids'] = seoul
+            collection_metadata['unpublished_station_ids'] = unpublished
         if unpublished and len(unpublished) == len(seoul):
             raise api.KmaNotPublished(f'{unit:%Y-%m} is not published for any Seoul station')
         if unpublished:
@@ -358,8 +361,10 @@ def collect_unit(source, keys, target, value, unit, allow_decrease=False):
     os.close(handle)
     try:
         count = raw_bytes = 0
+        collection_metadata = {}
         with gzip.open(path, 'wb', compresslevel=3) as store:
-            for row in records(source, keys, unit):
+            for row in (records(source, keys, unit, collection_metadata)
+                        if source == "kma_aws_daily" else records(source, keys, unit)):
                 raw_bytes += store.write((json.dumps(row, ensure_ascii=False, separators=(',', ':')) + '\n')
                                          .encode('utf-8'))
                 count += 1
@@ -378,6 +383,7 @@ def collect_unit(source, keys, target, value, unit, allow_decrease=False):
         status = {'service': service, 'partition': value, 'rows': count, 'bytes': size, 'raw_bytes': raw_bytes,
                   'fetched_at': datetime.now(KST).isoformat(timespec='seconds'), 'source': 'api',
                   'sha256': digest.hexdigest()}
+        status.update(collection_metadata)
         # data first, then the status record: a record always points at data that is already there
         target.put_file(f'raw/batch/{source}/{partition_key}={value}/data.jsonl.gz', path)
         target.put_bytes(status_key, (json.dumps(status, ensure_ascii=False) + '\n').encode('utf-8'))
