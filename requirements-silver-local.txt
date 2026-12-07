@@ -1,0 +1,6 @@
+boto3[crt]>=1.42,<2
+# Only needed for local Spark tests; not installed on the user's Mac for CLI deployment:
+# pyspark==3.5.7
+# pytest>=8,<9
+# shapely==2.0.7
+# pyproj==3.7.1

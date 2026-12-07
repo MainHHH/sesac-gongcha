@@ -1,0 +1,50 @@
+{
+  "scope": [
+    "rent",
+    "stock_hourly",
+    "work",
+    "aws",
+    "bus_monthly",
+    "metro_monthly",
+    "kbo"
+  ],
+  "reference_only": [
+    "station",
+    "bus_stop_locations",
+    "dong_boundaries",
+    "dong_code_links",
+    "metro_station_master",
+    "station_live"
+  ],
+  "specs": {
+    "aws": {
+      "url": "https://app.notion.com/p/42b24bce779880e1a658f121af4fe504?pvs=204",
+      "last_edited_at": "2026-12-04T08:09:28.746Z"
+    },
+    "bus_monthly": {
+      "url": "https://app.notion.com/p/42b24bce7798802abbddf9bfd5c595ff?pvs=204",
+      "last_edited_at": "2026-12-04T07:33:41.268Z"
+    },
+    "metro_monthly": {
+      "url": "https://app.notion.com/p/42b24bce779880399f6df4fbf65f9fbf?pvs=204",
+      "last_edited_at": "2026-12-04T08:45:07.378Z"
+    },
+    "stock_hourly": {
+      "url": "https://app.notion.com/p/42b24bce779880e3b65adc92cd130743?pvs=204",
+      "last_edited_at": "2026-12-04T07:54:09.636Z"
+    },
+    "work": {
+      "url": "https://app.notion.com/p/42b24bce7798801f90c4feed38ea908f?pvs=204",
+      "last_edited_at": "2026-12-04T06:14:09.584Z"
+    },
+    "kbo": {
+      "url": "https://app.notion.com/p/42b24bce779880308b75def10b25a466?pvs=204",
+      "last_edited_at": "2026-12-04T08:34:27.014Z"
+    }
+  },
+  "pending": {
+    "kbo": "Raw upload and actual schema not yet verified",
+    "aws": "Spec month-first 09:00 location snapshot conflicts with raw collector month-end tm",
+    "stock_hourly_history": "Legacy file schema lacks stationId/rackTotCnt; no undocumented imputation"
+  }
+}

@@ -75,6 +75,16 @@
       ]
     },
     {
+      "Sid": "UpdatePublishedWorkCatalog",
+      "Effect": "Allow",
+      "Action": ["glue:GetTable", "glue:UpdateTable"],
+      "Resource": [
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:catalog",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:database/gongcha_dev_analytics_cleaned",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_analytics_cleaned/work"
+      ]
+    },
+    {
       "Sid": "GlueJobLogs",
       "Effect": "Allow",
       "Action": [
