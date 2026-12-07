@@ -76,7 +76,7 @@ SOURCES = {
     'metro_station_master': ('snapshot', 'snapshot', 'subwayStationMaster'),
     'bus_stop_locations': ('snapshot', 'snapshot', 'busStopLocationXyInfo'),
     'work': ('snapshot', 'snapshot', 'VwsmAdstrdWrcPopltnW'),
-    # 기상청 API허브. kma_station_info: every AWS and ASOS station as it stood on the 1st of the month at 09:00 KST
+    # 기상청 API허브. kma_station_info: every AWS station (inf=AWS, includes 108 서울 and 110 김포공항) as it stood on the 1st of the month at 09:00 KST
     # (the cleaning spec's loc_snapshot_tm), the station master (lat, lon, 법정동). kma_aws_daily: 방재기상월보 daily rows of the
     # Seoul stations; ym = report month, published about three months late, 2010-01 is the first.
     'kma_station_info': ('ym', 'obs_month', 'stn_inf'),
@@ -84,7 +84,7 @@ SOURCES = {
 }
 # published months looked back from the process date (default PUBLISHED_MONTHS_BACK)
 MONTHS_BACK = {'kma_aws_daily': 4}
-KMA_STATION_KINDS = ('AWS', 'SFC')                    # SFC = ASOS (108 서울)
+KMA_STATION_KINDS = ('AWS',)                          # SFC (ASOS) dropped 2026-12-07: its Seoul station 108 is already in AWS
 SEOUL_ADDRESS = '서울'
 MONTH_FIELD = {'bus_monthly': 'USE_YM', 'metro_monthly': 'USE_MM'}
 

@@ -1,5 +1,5 @@
--- 기상청 지상관측 지점정보(AWS, SFC=ASOS 전국). 그달 1일 09:00(KST) 기준 지점 목록. 위경도로 대여소와 가장 가까운 지점을 잇는다
--- 원본 확인용 테이블: 모든 컬럼을 string으로 둔다(형 변환은 정제 단계). inf = AWS|SFC, tm = 기준 시각 YYYYMMDDHHmm(그달 1일 0900, 정제 명세의 loc_snapshot_tm). AWS에는 HT_PA·HT_TA·HT_RN, SFC에는 LAU가 없다.
+-- 기상청 지상관측 지점정보(AWS 전국, 108 서울·110 김포공항 포함). 그달 1일 09:00(KST) 기준 지점 목록. 위경도로 대여소와 가장 가까운 지점을 잇는다
+-- 원본 확인용 테이블: 모든 컬럼을 string으로 둔다(형 변환은 정제 단계). inf = AWS(2026-12-07부터 SFC=ASOS는 받지 않고 기존 적재분에서도 뺐다. 서울의 SFC 지점 108은 AWS에도 있다), tm = 기준 시각 YYYYMMDDHHmm(그달 1일 0900, 정제 명세의 loc_snapshot_tm).
 CREATE EXTERNAL TABLE `kma_station_info` (
   `stn_id` string,
   `lon` string,
@@ -21,7 +21,7 @@ CREATE EXTERNAL TABLE `kma_station_info` (
   `inf` string,
   `tm` string
 )
-COMMENT '기상청 지상관측 지점정보(AWS, ASOS), 월별'
+COMMENT '기상청 지상관측 지점정보(AWS), 월별'
 PARTITIONED BY (`ym` string)
 ROW FORMAT SERDE 'org.openx.data.jsonserde.JsonSerDe'
 STORED AS INPUTFORMAT 'org.apache.hadoop.mapred.TextInputFormat'
