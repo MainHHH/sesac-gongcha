@@ -103,6 +103,20 @@ _SUCCESS 파일 존재를 완료 판정에 사용하지 않는다. 실제 job �
 
 ## MWAA 통합
 
+직장인구 `work`는 최신 스냅샷 한 개만 사용한다. `--source work --mode publish
+--partition auto`가 `cleaned/work/_current.json`을 게시하면 같은 작업에서
+`gongcha_dev_analytics_cleaned.work`의 Glue Catalog LOCATION, Parquet 컬럼,
+`projection.snapshot.values`, `storage.location.template`를 해당 버전과
+스냅샷으로 갱신한다. 갱신이 실패하면 Glue 작업도 실패한다. 이전 스냅샷으로
+되돌아가거나 Silver 외부 경로를 가리키는 테이블은 갱신하지 않는다.
+`silver-review/gongcha-dev-batch-quarterly.yaml`의 collect_work → silver_work
+게시 연결은 검토용이다. rent 백필 종료 후 Glue 실행 역할에 Catalog 권한을
+반영하고 공통 작업 및 분기 워크플로를 배포해야 다음 수집부터 자동 반영된다.
+
+```sql
+SELECT * FROM gongcha_dev_analytics_cleaned.work LIMIT 10;
+```
+
 src/workflows/silver-review/의 3개 YAML은 검토용이다. 최신 main 수집 목록에 Silver를 붙였고,
 제외된 culture_events를 다시 추가하지 않았다. 작업 파라미터는 source/mode/partition뿐이며
 미지원 data_interval_end 템플릿을 사용하지 않는다. 신규 단계는 validate가 기본이다.

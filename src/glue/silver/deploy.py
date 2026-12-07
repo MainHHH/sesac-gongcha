@@ -24,7 +24,7 @@ def main():
     script=f"s3://{ops}/glue-scripts/silver/batch.py"
     archive=io.BytesIO()
     with ZipFile(archive,"w",ZIP_DEFLATED) as zipped:
-        for name in ("transforms.py","kbo_parser.py","rent_transform.py"):
+        for name in ("transforms.py","kbo_parser.py","rent_transform.py","catalog.py"):
             zipped.write(root/"src/glue/silver"/name,arcname=name)
     uploads={"glue-scripts/silver/batch.py":(root/"src/glue/silver/batch.py").read_bytes(),
              "glue-scripts/silver/silver_lib.zip":archive.getvalue(),

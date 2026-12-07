@@ -61,7 +61,7 @@ gongcha_dev_batch_quarterly:
       region_name: ap-northeast-2
       script_args:
         --source: work
-        --mode: validate
+        --mode: publish
         --partition: auto
       task_id: silver_work
       trigger_rule: all_success

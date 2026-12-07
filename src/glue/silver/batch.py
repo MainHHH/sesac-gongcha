@@ -355,6 +355,10 @@ def main():
     result,partitions=transformed[:2]
     rejects,metrics=(transformed[2],transformed[3]) if len(transformed)==4 else (None,None)
     publish(args,inputs,result.cache(),partitions,rejects,metrics)
+    if args.source=="work" and args.mode=="publish":
+        from catalog import sync_work
+        snapshot=sync_work(s3,args.analytics_bucket)
+        emit("catalog_updated",database="gongcha_dev_analytics_cleaned",source="work",snapshot=snapshot)
 
 
 if __name__=="__main__":main()
