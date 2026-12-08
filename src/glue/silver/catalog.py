@@ -125,6 +125,10 @@ def sync_source(s3, bucket, source, execution_id, glue=None):
         return {"source": source, "skipped": len(skipped), "reason": "no source observations"}
     glue = glue or boto3.client("glue", region_name="ap-northeast-2")
     if source == "work":
+        for candidate in candidates:
+            current = json.loads(s3.get_object(Bucket=bucket, Key=candidate["_pointer"])["Body"].read())
+            if current.get("run_id") != candidate.get("run_id"):
+                raise ValueError("Work pointer changed before Catalog synchronization")
         snapshot = sync_work(s3, bucket, glue=glue)
         return {"source": source, "snapshot": snapshot}
     table_name = {"aws": "aws", "bus_monthly": "bus_monthly",
