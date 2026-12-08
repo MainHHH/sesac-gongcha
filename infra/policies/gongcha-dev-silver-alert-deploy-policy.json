@@ -1,0 +1,23 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ManageSilverAlertRules",
+      "Effect": "Allow",
+      "Action": [
+        "events:PutRule",
+        "events:PutTargets"
+      ],
+      "Resource": "arn:aws:events:ap-northeast-2:786221173318:rule/gongcha-dev-silver-*"
+    },
+    {
+      "Sid": "UpdateSilverAlertTopicPolicy",
+      "Effect": "Allow",
+      "Action": [
+        "sns:GetTopicAttributes",
+        "sns:SetTopicAttributes"
+      ],
+      "Resource": "arn:aws:sns:ap-northeast-2:786221173318:gongcha-dev-silver-alerts"
+    }
+  ]
+}
