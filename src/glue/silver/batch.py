@@ -484,6 +484,13 @@ def main():
                         previous.get("inputs", []), key=lambda item: item["key"]
                     ):
                         emit("unchanged", source="aws", ym=month)
+                        if args.mode=="prepare":
+                            candidate_key=f"cleaned/_candidates/aws/{args.execution_id}/{month}.json"
+                            candidate={"source":"aws","run_id":"skip-"+month,"_skip":True,
+                                       "_partition_value":month}
+                            s3.put_object(Bucket=args.analytics_bucket,Key=candidate_key,
+                                          Body=json.dumps(candidate).encode("utf-8"),
+                                          ContentType="application/json")
                         continue
             result,partitions = transform(args,monthly_inputs,spark)
             result.cache()
