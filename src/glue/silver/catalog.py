@@ -149,8 +149,10 @@ def sync_source(s3, bucket, source, execution_id, glue=None):
         if source == "rent":
             location = table.get("StorageDescriptor", {}).get("Location", "")
             params = table.get("Parameters", {})
+            expected_template = "s3://" + bucket + "/cleaned/rent/dt=${dt}/"
             if (location != f"s3://{bucket}/cleaned/rent/"
                     or params.get("projection.enabled") != "true"
+                    or params.get("storage.location.template") != expected_template
                     or not any(p.get("Name") == "dt" for p in table.get("PartitionKeys", []))):
                 raise ValueError("Rent Catalog no longer matches the established direct-path contract")
             results.append({"source": source, "partition": value, "verified": True})
