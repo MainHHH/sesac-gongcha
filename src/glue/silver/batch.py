@@ -32,10 +32,11 @@ SOURCES = {"stock_hourly": "stock_hourly", "work": "work", "aws": "kma_aws_daily
 def arguments():
     p = argparse.ArgumentParser()
     p.add_argument("--source", choices=SOURCES, required=True)
-    p.add_argument("--mode", choices=("plan", "validate", "publish"), default="validate")
+    p.add_argument("--mode", choices=("plan", "validate", "prepare", "publish", "catalog"), default="validate")
     p.add_argument("--partition", default="auto")
     p.add_argument("--start_date", default=None)
     p.add_argument("--end_date", default=None)
+    p.add_argument("--execution_id", default=None)
     p.add_argument("--station_snapshot", default="auto")
     p.add_argument("--raw_bucket", default="gongcha-dev-raw-786221173318")
     p.add_argument("--analytics_bucket", default="gongcha-dev-analytics-786221173318")
@@ -310,7 +311,7 @@ def publish(args,inputs,result,partitions,rejects=None,metrics=None):
     rows=result.count()
     if rows==0:raise ValueError("Empty Silver result: publication stopped")
     emit("validated",source=args.source,rows=rows,columns=result.columns)
-    if args.mode!="publish":return
+    if args.mode not in ("prepare","publish"):return
     if args.source=="rent":
         # Existing Athena/Gold readers consume exactly this layout. Refuse a
         # second writer for the same day, including legacy standalone output.
@@ -324,10 +325,13 @@ def publish(args,inputs,result,partitions,rejects=None,metrics=None):
     root=f"cleaned/{args.source}/_versions/{run_id}/"
     destination=f"s3://{args.analytics_bucket}/{root}data/"
     output=result
+    published_destination=destination
     if args.source=="rent":
-        # Preserve the already consumed direct rent/dt=YYYY-MM-DD contract.
+        # Keep Athena/Gold's direct partition contract. Prepare into an
+        # immutable candidate path; the publish phase copies it into this path.
         root=f"cleaned/rent/_runs/{run_id}/"
-        destination=f"s3://{args.analytics_bucket}/cleaned/rent/dt={days[0]}/"
+        published_destination=f"s3://{args.analytics_bucket}/cleaned/rent/dt={days[0]}/"
+        destination=f"s3://{args.analytics_bucket}/{root}data/"
         output=result.drop("dt")
     writer=output.write.mode("errorifexists")
     if partitions and args.source!="rent":writer=writer.partitionBy(*partitions)
@@ -353,10 +357,71 @@ def publish(args,inputs,result,partitions,rejects=None,metrics=None):
                       (inspect.getsource(__import__("rent_transform")) if args.source=="rent" else "")
                       ).encode("utf-8")).hexdigest(),
                   quality=metrics,rejects_uri=reject_uri)
+    if args.mode=="prepare":
+        partition_value = days[0] if args.source in ("rent","stock_hourly") else args.partition
+        candidate_key=(f"cleaned/_candidates/{args.source}/{args.execution_id}/"
+                       f"{partition_value or 'all'}.json")
+        candidate=dict(manifest, _publish_data_uri=published_destination,
+                       _pointer=pointer, _pointer_etag=etag,
+                       _manifest_key=root+"manifest.json",
+                       _partition_value=partition_value)
+        inputs.s3.put_object(Bucket=args.analytics_bucket,Key=candidate_key,
+                             Body=(json.dumps(candidate,ensure_ascii=False,default=str)+"\n").encode(),
+                             ContentType="application/json")
+        emit("prepared",source=args.source,rows=rows,candidate_uri=f"s3://{args.analytics_bucket}/{destination[len('s3://'+args.analytics_bucket+'/'):]}")
+        return
     body=(json.dumps(manifest,ensure_ascii=False,default=str)+"\n").encode()
     inputs.s3.put_object(Bucket=args.analytics_bucket,Key=root+"manifest.json",Body=body,ContentType="application/json")
     put_manifest_pointer(inputs.s3,args.analytics_bucket,pointer,body,etag)
     emit("published",source=args.source,rows=rows,data_uri=destination,manifest_uri=f"s3://{args.analytics_bucket}/{pointer}")
+
+
+
+def commit_candidates(args,s3):
+    """Publish only validated candidates created by the preceding workflow phase."""
+    prefix=f"cleaned/_candidates/{args.source}/{args.execution_id}/"
+    keys=[]
+    for page in s3.get_paginator("list_objects_v2").paginate(Bucket=args.analytics_bucket,Prefix=prefix):
+        keys.extend(o["Key"] for o in page.get("Contents",[]) if o["Key"].endswith(".json"))
+    if not keys:
+        raise ValueError(f"No prepared Silver candidates for {args.source}/{args.execution_id}")
+    for key in sorted(keys):
+        candidate=json.loads(s3.get_object(Bucket=args.analytics_bucket,Key=key)["Body"].read())
+        if candidate.get("source")!=args.source:
+            raise ValueError(f"Candidate source mismatch: {key}")
+        pointer=candidate["_pointer"]
+        current,_=read_manifest(s3,args.analytics_bucket,pointer)
+        if current and current.get("run_id")==candidate["run_id"]:
+            emit("already_published",source=args.source,run_id=candidate["run_id"],pointer=pointer)
+            continue
+        for item in candidate.get("inputs",[]):
+            head=s3.head_object(Bucket=item["bucket"],Key=item["key"])
+            if (head.get("ETag")!=item["etag"] or head.get("VersionId")!=item.get("version")
+                    or head.get("ContentLength")!=item["bytes"]):
+                raise ValueError(f"Input changed after Silver validation: s3://{item['bucket']}/{item['key']}")
+        target=candidate["_publish_data_uri"]
+        source_uri=candidate["data_uri"]
+        if args.source=="rent":
+            src=urlparse(source_uri);dst=urlparse(target)
+            source_prefix=src.path.lstrip("/");target_prefix=dst.path.lstrip("/")
+            copied=0
+            for page in s3.get_paginator("list_objects_v2").paginate(Bucket=src.netloc,Prefix=source_prefix):
+                for item in page.get("Contents",[]):
+                    relative=item["Key"][len(source_prefix):]
+                    if not relative:continue
+                    s3.copy_object(Bucket=dst.netloc,Key=target_prefix+relative,
+                                   CopySource={"Bucket":src.netloc,"Key":item["Key"]})
+                    copied+=1
+            if copied==0:
+                raise ValueError("Prepared rent candidate contains no objects")
+        manifest={k:v for k,v in candidate.items() if not k.startswith("_")}
+        manifest["data_uri"]=target
+        body=(json.dumps(manifest,ensure_ascii=False,default=str)+"\n").encode()
+        s3.put_object(Bucket=args.analytics_bucket,Key=candidate["_manifest_key"],
+                      Body=body,ContentType="application/json")
+        put_manifest_pointer(s3,args.analytics_bucket,pointer,body,candidate.get("_pointer_etag"))
+        emit("published",source=args.source,rows=manifest["rows"],data_uri=target,
+             manifest_uri=f"s3://{args.analytics_bucket}/{pointer}")
 
 
 def main():
@@ -369,6 +434,17 @@ def main():
         emit("plan",source=args.source,input_partitions=len(values),first=min(values) if values else None,
              last=max(values) if values else None,kbo_manifest_required=args.source=="kbo")
         return
+    if args.mode in ("publish","catalog"):
+        if not args.execution_id:
+            raise ValueError("--execution_id is required for publish/catalog stages")
+        if args.mode=="publish":
+            commit_candidates(args,s3)
+        else:
+            from catalog import sync_source
+            sync_source(s3,args.analytics_bucket,args.source,args.execution_id)
+        return
+    if args.mode=="prepare" and not args.execution_id:
+        args.execution_id=datetime.now(ZoneInfo("UTC")).strftime("%Y%m%dT%H%M%S")+"-"+uuid4().hex[:8]
     spark=SparkSession.builder.getOrCreate()
     # Rent source timestamps are KST wall-clock strings. Athena reads Parquet
     # TIMESTAMP without applying Spark's session time zone, so encode rent in UTC.
@@ -472,10 +548,7 @@ def main():
     result,partitions=transformed[:2]
     rejects,metrics=(transformed[2],transformed[3]) if len(transformed)==4 else (None,None)
     publish(args,inputs,result.cache(),partitions,rejects,metrics)
-    if args.source=="work" and args.mode=="publish":
-        from catalog import sync_work
-        snapshot=sync_work(s3,args.analytics_bucket)
-        emit("catalog_updated",database="gongcha_dev_analytics_cleaned",source="work",snapshot=snapshot)
+
 
 
 if __name__=="__main__":main()
