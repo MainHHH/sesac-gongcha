@@ -103,7 +103,7 @@ def _upsert_partition(glue, table, value, location, run_id):
         partition_input["Parameters"] = params
         glue.update_partition(DatabaseName=DATABASE, TableName=name,
                               PartitionValueList=[value], PartitionInput=partition_input)
-    confirmed = glue.get_partition(DatabaseName=DATABASE, Name=name, Values=[value])["Partition"]
+    confirmed = glue.get_partition(DatabaseName=DATABASE, TableName=name, PartitionValues=[value])["Partition"]
     if confirmed["StorageDescriptor"].get("Location") != location:
         raise RuntimeError(f"{name} partition {value} location was not synchronized")
 
