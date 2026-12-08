@@ -173,11 +173,13 @@ def sync_source(s3, bucket, source, execution_id, glue=None):
             descriptor = _descriptor_for_location(table, location)
             params = dict(table.get("Parameters", {}))
             params["silver.run_id"] = current["run_id"]
-            glue.update_table(DatabaseName=DATABASE, TableInput={
-                "Name": table_name, "TableType": "EXTERNAL_TABLE",
-                "Parameters": params, "PartitionKeys": table.get("PartitionKeys", []),
-                "StorageDescriptor": descriptor,
-            })
+            allowed = {"Name", "Description", "Owner", "LastAccessTime", "LastAnalyzedTime",
+                       "Retention", "StorageDescriptor", "PartitionKeys", "ViewOriginalText",
+                       "ViewExpandedText", "TableType", "Parameters", "TargetTable"}
+            table_input = {key: value for key, value in table.items() if key in allowed}
+            table_input.update({"Name": table_name, "TableType": "EXTERNAL_TABLE",
+                                "Parameters": params, "StorageDescriptor": descriptor})
+            glue.update_table(DatabaseName=DATABASE, TableInput=table_input)
             confirmed = glue.get_table(DatabaseName=DATABASE, Name=table_name)["Table"]
             if (confirmed["StorageDescriptor"].get("Location") != location
                     or confirmed.get("Parameters", {}).get("silver.run_id") != current["run_id"]):
