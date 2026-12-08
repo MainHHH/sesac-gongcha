@@ -75,13 +75,17 @@
       ]
     },
     {
-      "Sid": "UpdatePublishedWorkCatalog",
+      "Sid": "UpdatePublishedSilverCatalog",
       "Effect": "Allow",
-      "Action": ["glue:GetTable", "glue:UpdateTable"],
+      "Action": ["glue:GetTable", "glue:UpdateTable", "glue:GetPartition", "glue:CreatePartition", "glue:UpdatePartition"],
       "Resource": [
         "arn:aws:glue:__REGION__:__ACCOUNT_ID__:catalog",
         "arn:aws:glue:__REGION__:__ACCOUNT_ID__:database/gongcha_dev_analytics_cleaned",
-        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_analytics_cleaned/work"
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_analytics_cleaned/work",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_analytics_cleaned/stock_hourly",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_analytics_cleaned/aws",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_analytics_cleaned/bus_monthly",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_analytics_cleaned/metro_monthly"
       ]
     },
     {

@@ -78,21 +78,48 @@ class Inputs:
         self.record(bucket,key)
         return json.loads(self.s3.get_object(Bucket=bucket,Key=key)["Body"].read())
 
+    @staticmethod
+    def empty_stock_frame(spark):
+        schema=T.StructType([
+            T.StructField("stationId",T.StringType(),True),
+            T.StructField("stationDt",T.StringType(),True),
+            T.StructField("parkingBikeTotCnt",T.StringType(),True),
+            T.StructField("rackTotCnt",T.StringType(),True),
+            T.StructField("stationName",T.StringType(),True),
+            T.StructField("stationLatitude",T.StringType(),True),
+            T.StructField("stationLongitude",T.StringType(),True),
+        ])
+        return spark.createDataFrame([],schema)
+
     def read(self, spark, source, key, values):
         frames=[]
         available=self.unit_paths(source,key)
         for value in sorted(values):
             if value not in available: raise ValueError(f"Missing {source}/{key}={value}")
             uri=self.record(self.bucket,available[value])
-            frame=spark.read.option("mode","FAILFAST").option("primitivesAsString",True).json(uri)
-            frame=tx.standardize(frame).withColumn(key,F.lit(value))
             status_key=f"raw/batch_status/{source}/{value}.json"
             try:
                 status=self.json(self.bucket,status_key)
             except ClientError as e:
                 if e.response["Error"]["Code"] not in ("404","NoSuchKey","NotFound"):raise
+                status=None
                 emit("warning",reason="no collection status record",source=source,partition=value)
+            empty_stock=False
+            if source=="stock_hourly" and (status is None or status.get("rows")==0):
+                # Historical raw files may predate collection status records.
+                # Detect a truly empty gzip payload before Spark schema inference.
+                payload=gzip.decompress(self.s3.get_object(Bucket=self.bucket,Key=available[value])["Body"].read())
+                empty_stock=not payload.strip()
+                if status is not None and status.get("rows")==0 and not empty_stock:
+                    raise ValueError(f"Raw status row count mismatch: stock_hourly {value}; status says 0 but data is non-empty")
+            if empty_stock:
+                # An empty source day has no JSON schema to infer. Keep it empty;
+                # never manufacture one zero-stock row per station or hour.
+                frame=self.empty_stock_frame(spark)
             else:
+                frame=spark.read.option("mode","FAILFAST").option("primitivesAsString",True).json(uri)
+            frame=tx.standardize(frame).withColumn(key,F.lit(value))
+            if status is not None:
                 self.status[(source, value)] = status
                 observed=frame.count()
                 if status.get("rows")!=observed:raise ValueError(f"Raw status row count mismatch: {source} {value}")
@@ -176,7 +203,7 @@ def weather_report_months(inputs):
                   if "2023-07" <= m < current)
 
 
-def transform(args,inputs,spark):
+def transform(args,inputs,spark,stock_raw=None):
     source=args.source
     if source=="rent":
         from rent_transform import transform_rent
@@ -200,7 +227,8 @@ def transform(args,inputs,spark):
             supplement = inputs.read(spark, "station", "snapshot", ["2026-12-06"])
             supplement = supplement.join(reference.select("rent_id").distinct(), "rent_id", "left_anti")
             reference = reference.unionByName(supplement, allowMissingColumns=True)
-        return tx.stock_hourly(inputs.read(spark, source, "dt", [day]), reference), ["dt"]
+        raw=stock_raw if stock_raw is not None else inputs.read(spark, source, "dt", [day])
+        return tx.stock_hourly(raw, reference), ["dt"]
     if source=="work":
         snap=latest(inputs,"work","snapshot") if args.partition=="auto" else args.partition
         return tx.work(inputs.read(spark,"work","snapshot",[snap])).withColumn("snapshot",F.lit(snap)),["snapshot"]
@@ -414,8 +442,8 @@ def main():
                         emit("warning",source="stock_hourly",day=day,reason="no observations",missing_hours=list(range(24)),rows=0)
                         raw.unpersist()
                         continue
-                    raw.unpersist()
-                transformed=transform(args,daily_inputs,spark)
+                transformed=transform(args,daily_inputs,spark,stock_raw=raw if args.source=="stock_hourly" else None)
+                if args.source=="stock_hourly":raw.unpersist()
                 result,partitions=transformed[:2]
                 rejects,metrics=(transformed[2],transformed[3]) if len(transformed)==4 else (None,None)
                 cached=result.cache()
@@ -430,7 +458,17 @@ def main():
                 raise
         emit("backfill_complete",days=len(days))
         return
-    transformed=transform(args,inputs,spark)
+    stock_raw=None
+    if args.source=="stock_hourly":
+        day=(datetime.now(ZoneInfo("Asia/Seoul")).date()-timedelta(days=1)).isoformat() if args.partition=="auto" else args.partition
+        stock_raw=inputs.read(spark,"stock_hourly","dt",[day]).cache()
+        if stock_raw.count()==0:
+            inputs.unchanged()
+            emit("warning",source="stock_hourly",day=day,reason="source has no observations; no Silver rows created",missing_hours=list(range(24)),rows=0)
+            stock_raw.unpersist()
+            return
+    transformed=transform(args,inputs,spark,stock_raw=stock_raw)
+    if stock_raw is not None:stock_raw.unpersist()
     result,partitions=transformed[:2]
     rejects,metrics=(transformed[2],transformed[3]) if len(transformed)==4 else (None,None)
     publish(args,inputs,result.cache(),partitions,rejects,metrics)
