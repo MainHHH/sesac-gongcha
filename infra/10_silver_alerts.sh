@@ -2,7 +2,7 @@
 # Silver 실패 알림 4개를 같은 SNS 토픽으로 보낸다.
 # 자동 3개는 MWAA가 재시도를 모두 사용한 뒤 내보내는 Task Failed 이벤트만 받는다.
 # 단계 태스크 ID 접두사:
-#   preprocess_publish_silver_<source>, publish_silver_<source>, catalog_silver_<source>
+#   preprocess_validate_silver_<source>, publish_silver_<source>, catalog_silver_<source>
 # 수동 작업은 gongcha-dev-silver-manual (Glue MaxRetries=0)의 FAILED/TIMEOUT을 받는다.
 # 통합 워크플로의 세 단계는 최종 실패 시 각각 별도 규칙으로 분류한다.
 set -euo pipefail
@@ -16,7 +16,7 @@ RULE_ARN_PREFIX="arn:aws:events:${REGION}:${ACCOUNT_ID}:rule"
 
 # 기존 SNS 정책을 보존하면서 이 스크립트가 관리하는 EventBridge 규칙만 추가한다.
 policy="$(aws sns get-topic-attributes --topic-arn "$TOPIC_ARN" --query Attributes.Policy --output text)"
-policy="$(python3 - "$policy" "$TOPIC_ARN" "$RULE_ARN_PREFIX" "${RULE_PREFIX}preprocess-publish-failure" \
+policy="$(python3 - "$policy" "$TOPIC_ARN" "$RULE_ARN_PREFIX" "${RULE_PREFIX}preprocess-validation-failure" \
   "${RULE_PREFIX}publish-failure" "${RULE_PREFIX}catalog-failure" \
   "${RULE_PREFIX}manual-failure" <<'PY'
 import json, sys
@@ -67,10 +67,10 @@ ensure_rule() {
   log "규칙 등록: $rule_name"
 }
 
-ensure_rule preprocess-publish-failure \
-  '{"source":["aws.airflow-serverless"],"detail-type":["MWAA Serverless Task Failed"],"detail":{"taskId":[{"prefix":"preprocess_publish_silver_"}]}}' \
+ensure_rule preprocess-validation-failure \
+  '{"source":["aws.airflow-serverless"],"detail-type":["MWAA Serverless Task Failed"],"detail":{"taskId":[{"prefix":"preprocess_validate_silver_"}]}}' \
   "Silver preprocessing and validation task failed after MWAA retries" \
-  "silver-preprocess-publish-failure.txt" \
+  "silver-preprocess-validation-failure.txt" \
   '{"task":"$.detail.taskId","run":"$.detail.workflowRunId","workflow":"$.detail.workflowArn","instance":"$.detail.taskInstanceId","time":"$.time"}'
 
 ensure_rule publish-failure \
