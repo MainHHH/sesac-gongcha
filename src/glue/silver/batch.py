@@ -1,7 +1,7 @@
 """Glue Spark entry point for the seven specified Silver datasets.
 
 --source rent|stock_hourly|work|aws|bus_monthly|metro_monthly|kbo
---mode plan|validate|publish (default validate; no writes unless publish)
+--mode plan|validate|prepare|publish|catalog (validate is read-only; workflow uses prepare -> publish -> catalog)
 --partition auto|YYYY-MM-DD|all: rent all processes every raw day from 2023-07-01.
 --start_date/--end_date: optional inclusive bounds for rent --partition all.
 
