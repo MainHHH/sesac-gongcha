@@ -2,23 +2,27 @@
 
 ## 알림 4개
 
-| 알림 | 이벤트 조건 | 중복·재시도 기준 |
+| 알림 | 이벤트 조건 | 재시도 기준 |
 | --- | --- | --- |
-| 전처리 실패 | MWAA 태스크 ID가 `preprocess_silver_*`인 최종 실패 | Airflow 재시도 종료 후 발생하는 `MWAA Serverless Task Failed`만 수신 |
-| 품질 검증 실패 | 태스크 ID가 `validate_silver_*`인 최종 실패 | 위와 동일 |
-| 게시·카탈로그 갱신 실패 | 태스크 ID가 `publish_catalog_silver_*`인 최종 실패 | 위와 동일. 게시 뒤 카탈로그 갱신이 실패했을 수 있으므로 재실행 전에 S3 manifest와 테이블 위치 확인 |
-| 수동 Glue 실패 | `gongcha-dev-silver-manual` 작업의 `FAILED` 또는 `TIMEOUT` | Glue 작업의 `MaxRetries=0`; 각 실행의 최종 상태 이벤트만 수신 |
+| 전처리·검증 실패 | `preprocess_validate_silver_*` 태스크 최종 실패 | MWAA 재시도 종료 뒤 실패 이벤트 수신 |
+| 게시 실패 | `publish_silver_*` 태스크 최종 실패 | 게시 단계 재시도 종료 뒤 실패 이벤트 수신 |
+| Catalog 갱신 실패 | `catalog_silver_*` 태스크 최종 실패 | Catalog 단계 재시도 종료 뒤 실패 이벤트 수신 |
+| 수동 Glue 실패 | `gongcha-dev-silver-manual` 작업의 `FAILED` 또는 `TIMEOUT` | Glue 재시도 없이 최종 상태 수신 |
 
-네 규칙은 기존 `gongcha-dev-silver-alerts` SNS 토픽을 공유합니다. 성공 알림은 보내지 않습니다. 기존 `gongcha-dev-silver-task-failure` 규칙은 현재 배포 워크플로용 기존 경로로 보존합니다.
+성공 알림은 보내지 않는다. 기존 SNS 토픽 `gongcha-dev-silver-alerts`를 공유하고 기존 전체 Silver 실패 규칙은 유지한다.
 
-## 배포 순서와 현재 범위
+## 통합 워크플로
 
-1. 권한이 있는 사용자가 `infra/10_silver_alerts.sh`를 실행해 SNS 정책과 네 EventBridge 규칙을 적용합니다.
-2. 자동 규칙이 실제 알림을 분류하도록 MWAA 워크플로 태스크 ID를 위 접두사에 맞춥니다.
-3. 재시도 중인 이벤트와 최종 실패 이벤트를 각각 확인하고, 네 최종 실패 유형이 각기 한 알림으로 라우팅되는지 점검합니다.
+Silver 원천은 수집 의존성을 충족한 뒤 동일한 순서로 처리한다.
 
-현재 AWS에 배포된 일일 워크플로는 `silver_rent` 등 단일 Silver 태스크를 사용하고 있어, 자동 규칙 세 개는 워크플로 태스크 분리가 배포된 후 작동합니다. 이 세 단계 규칙을 먼저 만들더라도 현재 태스크가 새 규칙에 매치되지는 않습니다. 기존 전체 Silver 실패 규칙은 계속 활성화되어 있어 기존 태스크 보호는 유지됩니다.
+1. 전처리·품질 검증 후 immutable 후보 데이터 저장 (`preprocess_validate_silver_<source>`)
+2. 검증된 후보를 current manifest로 게시 (`publish_silver_<source>`)
+3. Glue Catalog 테이블 또는 파티션을 갱신하고 확인 (`catalog_silver_<source>`)
 
-## 실행 사용자에게 필요한 최소 IAM 권한
+첫 단계가 후보 데이터를 저장하므로 게시 단계에서 Spark 변환을 다시 실행하지 않는다. `rent`는 기존 Athena/Gold 경로 `cleaned/rent/dt=...`를 유지하며 게시 단계에서 후보 파일을 해당 경로로 복사한다. stock과 AWS weather는 current manifest별 Glue 파티션을 반영하고 bus·metro는 최신 버전 경로를 테이블 LOCATION으로 갱신한다. `work`는 기존 projection 동기화를 Catalog 단계에서 수행한다.
 
-배포 스크립트는 기존 토픽 정책을 보존하면서 해당 토픽과 네 규칙만 갱신합니다. 필요한 권한 정책은 `infra/policies/gongcha-dev-silver-alert-deploy-policy.json`입니다. 현재 `jymoon-user`에는 `events:PutRule` 권한이 없어 AWS 반영이 거부되었습니다. 계정 관리자 권한 부여 후 스크립트를 실행합니다.
+수정한 YAML은 `src/workflows/silver-review/`의 검토용 일일·월간·분기 워크플로다. 실제 AWS workflow와 알림 규칙은 권한을 받은 뒤 배포해야 한다.
+
+## 최소 권한
+
+알림 배포에는 `infra/policies/gongcha-dev-silver-alert-deploy-policy.json` 권한이 필요하다. Glue Silver 실행 역할에는 테이블별 `GetTable`, `UpdateTable`, `GetPartition`, `CreatePartition`, `UpdatePartition` 권한이 필요하다.
