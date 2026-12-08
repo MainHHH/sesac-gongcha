@@ -1,0 +1,11 @@
+[공차] Silver Glue Catalog 갱신 최종 실패
+
+태스크: <task>
+워크플로 실행 ID: <run>
+워크플로 ARN: <workflow>
+태스크 인스턴스 ID: <instance>
+발생 시각(UTC): <time>
+
+게시 current manifest가 해당 실행의 run_id를 가리키는지 확인한 뒤 Catalog 테이블 또는 파티션 위치를 확인하세요.
+게시 데이터는 이미 유효할 수 있으니 전처리나 게시를 다시 돌리지 말고 Catalog 단계만 재실행하세요.
+자동 재시도가 모두 끝난 뒤 전달된 알림입니다.
