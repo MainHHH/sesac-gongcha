@@ -53,26 +53,87 @@ gongcha_dev_batch_quarterly:
       waiter_delay: 60
       waiter_max_attempts: 75
       dependencies: []
-    silver_work:
+    preprocess_validate_silver_work:
       operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
       aws_conn_id: aws_default
       deferrable: false
+      execution_timeout:
+        __type__: datetime.timedelta
+        seconds: 3600
+      job_name: gongcha-dev-silver-batch
+      region_name: ap-northeast-2
+      script_args:
+        --source: work
+        --mode: prepare
+        --partition: auto
+        --execution_id: "{{ dag_run.run_id }}"
+      task_id: preprocess_validate_silver_work
+      trigger_rule: all_success
+      wait_for_completion: true
+      update_config: false
+      replace_script_file: false
+      retries: 1
+      retry_delay:
+        __type__: datetime.timedelta
+        seconds: 300
+      waiter_delay: 60
+      waiter_max_attempts: 125
+      dependencies:
+      - collect_work
+    publish_silver_work:
+      operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
+      aws_conn_id: aws_default
+      deferrable: false
+      execution_timeout:
+        __type__: datetime.timedelta
+        seconds: 3600
       job_name: gongcha-dev-silver-batch
       region_name: ap-northeast-2
       script_args:
         --source: work
         --mode: publish
         --partition: auto
-      task_id: silver_work
+        --execution_id: "{{ dag_run.run_id }}"
+      task_id: publish_silver_work
       trigger_rule: all_success
       wait_for_completion: true
       update_config: false
       replace_script_file: false
-      retries: 0
+      retries: 1
+      retry_delay:
+        __type__: datetime.timedelta
+        seconds: 300
       waiter_delay: 60
       waiter_max_attempts: 125
       dependencies:
-      - collect_work
+      - preprocess_validate_silver_work
+    catalog_silver_work:
+      operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
+      aws_conn_id: aws_default
+      deferrable: false
+      execution_timeout:
+        __type__: datetime.timedelta
+        seconds: 3600
+      job_name: gongcha-dev-silver-batch
+      region_name: ap-northeast-2
+      script_args:
+        --source: work
+        --mode: catalog
+        --partition: auto
+        --execution_id: "{{ dag_run.run_id }}"
+      task_id: catalog_silver_work
+      trigger_rule: all_success
+      wait_for_completion: true
+      update_config: false
+      replace_script_file: false
+      retries: 1
+      retry_delay:
+        __type__: datetime.timedelta
+        seconds: 300
+      waiter_delay: 60
+      waiter_max_attempts: 125
+      dependencies:
+      - publish_silver_work
   catchup: false
   dag_display_name: gongcha_dev_batch_quarterly
   max_active_runs: 1
