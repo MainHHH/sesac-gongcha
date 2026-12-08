@@ -13,7 +13,7 @@
 
 ## 배포 순서와 현재 범위
 
-1. `infra/10_silver_alerts.sh`를 실행해 SNS 정책과 네 EventBridge 규칙을 적용합니다.
+1. 권한이 있는 사용자가 `infra/10_silver_alerts.sh`를 실행해 SNS 정책과 네 EventBridge 규칙을 적용합니다.
 2. 자동 규칙이 실제 알림을 분류하도록 MWAA 워크플로 태스크 ID를 위 접두사에 맞춥니다.
 3. 재시도 중인 이벤트와 최종 실패 이벤트를 각각 확인하고, 네 최종 실패 유형이 각기 한 알림으로 라우팅되는지 점검합니다.
 
@@ -21,9 +21,4 @@
 
 ## 실행 사용자에게 필요한 최소 IAM 권한
 
-배포 스크립트는 SNS 토픽 정책과 네 규칙만 갱신합니다. 실행 주체에 다음 권한이 필요합니다.
-
-- `events:PutRule`, `events:PutTargets` — `arn:aws:events:ap-northeast-2:786221173318:rule/gongcha-dev-silver-*`
-- `sns:CreateTopic`, `sns:GetTopicAttributes`, `sns:SetTopicAttributes`, `sns:ListSubscriptionsByTopic`, `sns:Subscribe` — `arn:aws:sns:ap-northeast-2:786221173318:gongcha-dev-silver-alerts`
-
-이 저장소 변경만으로 AWS IAM 권한이 부여되지는 않습니다. 권한 부여 후 스크립트를 실행하고, 수신 시험은 예약 없는 테스트 워크플로에서 합니다.
+배포 스크립트는 기존 토픽 정책을 보존하면서 해당 토픽과 네 규칙만 갱신합니다. 필요한 권한 정책은 `infra/policies/gongcha-dev-silver-alert-deploy-policy.json`입니다. 현재 `jymoon-user`에는 `events:PutRule` 권한이 없어 AWS 반영이 거부되었습니다. 계정 관리자 권한 부여 후 스크립트를 실행합니다.
