@@ -93,7 +93,7 @@ def _upsert_partition(glue, table, value, location, run_id):
     partition_input = {"Values": [value], "StorageDescriptor": descriptor,
                        "Parameters": {"silver.run_id": run_id}}
     try:
-        existing = glue.get_partition(DatabaseName=DATABASE, Name=name, Values=[value])["Partition"]
+        existing = glue.get_partition(DatabaseName=DATABASE, TableName=name, PartitionValues=[value])["Partition"]
     except glue.exceptions.EntityNotFoundException:
         glue.create_partition(DatabaseName=DATABASE, TableName=name,
                               PartitionInput=partition_input)
@@ -119,6 +119,10 @@ def sync_source(s3, bucket, source, execution_id, glue=None):
                     Bucket=bucket, Key=item["Key"])["Body"].read()))
     if not candidates:
         raise ValueError(f"No Silver candidates found for catalog stage: {source}/{execution_id}")
+    skipped = [c for c in candidates if c.get("_skip")]
+    candidates = [c for c in candidates if not c.get("_skip")]
+    if not candidates:
+        return {"source": source, "skipped": len(skipped), "reason": "no source observations"}
     glue = glue or boto3.client("glue", region_name="ap-northeast-2")
     if source == "work":
         snapshot = sync_work(s3, bucket, glue=glue)
