@@ -1,0 +1,9 @@
+[공차] 수동 Silver Glue 작업 실패
+
+작업: <job>
+상태: <state>
+실행 ID: <run>
+오류 메시지: <msg>
+발생 시각(UTC): <time>
+
+CloudWatch의 Glue 로그에서 원인을 확인하고, 같은 파라미터로 재실행하기 전에 출력·manifest 상태를 확인하세요.
