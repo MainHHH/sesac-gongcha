@@ -541,6 +541,13 @@ def main():
         if stock_raw.count()==0:
             inputs.unchanged()
             emit("warning",source="stock_hourly",day=day,reason="source has no observations; no Silver rows created",missing_hours=list(range(24)),rows=0)
+            if args.mode=="prepare":
+                candidate_key=f"cleaned/_candidates/{args.source}/{args.execution_id}/{day}.json"
+                candidate={"source":args.source,"run_id":"skip-"+day,"_skip":True,
+                           "_partition_value":day}
+                s3.put_object(Bucket=args.analytics_bucket,Key=candidate_key,
+                              Body=(json.dumps(candidate)+"\\n").encode(),
+                              ContentType="application/json")
             stock_raw.unpersist()
             return
     transformed=transform(args,inputs,spark,stock_raw=stock_raw)
