@@ -8,21 +8,10 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/env.sh"
-source "$HERE/lib.sh"
 
-TOPIC_ARN="$(aws sns create-topic --name "${PREFIX}-silver-alerts" --query TopicArn --output text)"
+TOPIC_ARN="arn:aws:sns:${REGION}:${ACCOUNT_ID}:${PREFIX}-silver-alerts"
 RULE_PREFIX="${PREFIX}-silver-"
 RULE_ARN_PREFIX="arn:aws:events:${REGION}:${ACCOUNT_ID}:rule"
-
-if [ -n "${ALERT_EMAIL:-}" ]; then
-  existing="$(aws sns list-subscriptions-by-topic --topic-arn "$TOPIC_ARN" \
-    --query "Subscriptions[?Endpoint=='$ALERT_EMAIL'] | length(@)" --output text)"
-  if [ "$existing" = "0" ]; then
-    aws sns subscribe --topic-arn "$TOPIC_ARN" --protocol email \
-      --notification-endpoint "$ALERT_EMAIL" >/dev/null
-    log "구독 확인 메일을 보냈습니다. 메일의 확인 링크를 눌러야 알림이 옵니다."
-  fi
-fi
 
 # 기존 SNS 정책을 보존하면서 이 스크립트가 관리하는 EventBridge 규칙만 추가한다.
 policy="$(aws sns get-topic-attributes --topic-arn "$TOPIC_ARN" --query Attributes.Policy --output text)"
