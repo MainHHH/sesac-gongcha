@@ -173,6 +173,8 @@ def sync_source(s3, bucket, source, execution_id, glue=None):
             descriptor = _descriptor_for_location(table, location)
             params = dict(table.get("Parameters", {}))
             params["silver.run_id"] = current["run_id"]
+            if params.get("projection.enabled") == "true":
+                params["storage.location.template"] = location.rstrip("/") + "/ym=${ym}/"
             allowed = {"Name", "Description", "Owner", "LastAccessTime", "LastAnalyzedTime",
                        "Retention", "StorageDescriptor", "PartitionKeys", "ViewOriginalText",
                        "ViewExpandedText", "TableType", "Parameters", "TargetTable"}
