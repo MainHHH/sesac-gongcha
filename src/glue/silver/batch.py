@@ -389,6 +389,10 @@ def commit_candidates(args,s3):
         candidate=json.loads(s3.get_object(Bucket=args.analytics_bucket,Key=key)["Body"].read())
         if candidate.get("source")!=args.source:
             raise ValueError(f"Candidate source mismatch: {key}")
+        if candidate.get("_skip"):
+            emit("publish_skipped",source=args.source,partition=candidate.get("_partition_value"),
+                 reason="no source observations")
+            continue
         pointer=candidate["_pointer"]
         current,_=read_manifest(s3,args.analytics_bucket,pointer)
         if current and current.get("run_id")==candidate["run_id"]:
@@ -546,7 +550,7 @@ def main():
                 candidate={"source":args.source,"run_id":"skip-"+day,"_skip":True,
                            "_partition_value":day}
                 s3.put_object(Bucket=args.analytics_bucket,Key=candidate_key,
-                              Body=(json.dumps(candidate)+"\\n").encode(),
+                              Body=json.dumps(candidate).encode("utf-8"),
                               ContentType="application/json")
             stock_raw.unpersist()
             return
