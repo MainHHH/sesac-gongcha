@@ -1,0 +1,25 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "QuickReadOnly",
+      "Effect": "Allow",
+      "Action": [
+        "quicksight:List*",
+        "quicksight:Describe*",
+        "quicksight:Search*"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "CostReadOnly",
+      "Effect": "Allow",
+      "Action": [
+        "ce:GetCostAndUsage",
+        "ce:GetCostForecast",
+        "ce:GetDimensionValues"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

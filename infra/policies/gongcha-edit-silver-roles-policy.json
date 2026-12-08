@@ -1,0 +1,17 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadAndWriteInlinePoliciesOfSilverRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetRolePolicy",
+        "iam:PutRolePolicy"
+      ],
+      "Resource": [
+        "arn:aws:iam::__ACCOUNT_ID__:role/gongcha-dev-glue-silver-role",
+        "arn:aws:iam::__ACCOUNT_ID__:role/gongcha-dev-mwaa-role"
+      ]
+    }
+  ]
+}

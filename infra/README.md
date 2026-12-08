@@ -36,6 +36,17 @@ AWS 관리형 사용자 정책이 없어서(`AmazonMWAAServerlessServiceRolePoli
 - `iam:PassRole`: `gongcha-dev-glue-silver-role`을 `glue.amazonaws.com`에 넘길 때만. 다른 역할이나 다른 서비스에는 넘길 수 없다.
 - 역할의 권한(`policies/gongcha-dev-glue-silver-role.json`)에는 Glue 데이터 카탈로그 권한이 없다. 작업이 테이블이나 파티션을 등록해야 하면 추가해야 한다.
 
+### Quick·비용 조회 권한
+Quick 과금을 확인하려고 `jmlee-user`에 인라인 정책 `gongcha-readonly-quick-cost-policy`를 넣었다(2026-12-08). 관리형 정책이 사용자당 한도(10개)에 닿아 인라인으로 넣었다. 내용은 `policies/gongcha-readonly-quick-cost-policy.json`에 있다.
+- `quicksight:List*`, `Describe*`, `Search*` (조회만)
+- `ce:GetCostAndUsage`, `GetCostForecast`, `GetDimensionValues` (비용 조회만)
+
+### 실버 역할의 정책을 직접 고치는 권한
+전처리 자동화 작업자가 두 역할의 인라인 정책을 직접 고칠 수 있도록 고객 관리형 정책 `gongcha-edit-silver-roles-policy`를 만들어 `jymoon-user`에 연결했다(2026-12-08, 사용자 결정). 내용은 `policies/gongcha-edit-silver-roles-policy.json`에 있다.
+- `iam:GetRolePolicy`, `iam:PutRolePolicy`: `gongcha-dev-glue-silver-role`, `gongcha-dev-mwaa-role`만. 삭제(`DeleteRolePolicy`)와 관리형 정책 연결(`AttachRolePolicy`)은 없다.
+- **주의:** 이 사용자는 두 역할을 PassRole로 직접 쓸 수 있으므로, 역할에 넓은 정책을 써 넣고 그 역할로 작업을 돌리면 사실상 모든 권한을 얻을 수 있다. 위험을 알고 부여했다.
+- **저장소와 어긋날 수 있다:** `02_iam_roles.sh glue-silver` 또는 `mwaa`를 돌리면 `policies/<역할>.json` 내용으로 인라인 정책을 덮어쓴다. 직접 고친 내용은 같은 파일에도 반영해야 사라지지 않는다. 스크립트를 돌리기 전에 실제 정책과 파일을 대조할 것.
+
 워크플로 수동 실행: `aws mwaa-serverless start-workflow-run --workflow-arn <ARN>` (ARN은 `aws mwaa-serverless list-workflows`). 상태는 `get-workflow-run --workflow-arn <ARN> --run-id <RunId> --query RunDetail.RunState`.
 
 ## 원본 조회 (Athena)
