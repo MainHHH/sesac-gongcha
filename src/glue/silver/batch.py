@@ -424,6 +424,16 @@ def commit_candidates(args,s3):
         s3.put_object(Bucket=args.analytics_bucket,Key=candidate["_manifest_key"],
                       Body=body,ContentType="application/json")
         put_manifest_pointer(s3,args.analytics_bucket,pointer,body,candidate.get("_pointer_etag"))
+        if args.source=="rent":
+            source_parsed=urlparse(source_uri)
+            source_prefix=source_parsed.path.lstrip("/")
+            if source_parsed.netloc!=args.analytics_bucket or not source_prefix.startswith("cleaned/rent/_runs/"):
+                raise ValueError("Refusing to clean up a rent candidate outside its run prefix")
+            for page in s3.get_paginator("list_objects_v2").paginate(
+                    Bucket=args.analytics_bucket,Prefix=source_prefix):
+                objects=[{"Key":item["Key"]} for item in page.get("Contents",[])]
+                if objects:s3.delete_objects(Bucket=args.analytics_bucket,Delete={"Objects":objects})
+            s3.delete_object(Bucket=args.analytics_bucket,Key=candidate["_manifest_key"])
         emit("published",source=args.source,rows=manifest["rows"],data_uri=target,
              manifest_uri=f"s3://{args.analytics_bucket}/{pointer}")
 
