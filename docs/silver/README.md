@@ -126,32 +126,23 @@ _SUCCESS 파일 존재를 완료 판정에 사용하지 않는다. 실제 job �
 
 ## MWAA 통합
 
-직장인구 `work`는 최신 스냅샷 한 개만 사용한다. `--source work`는 prepare 단계가 검증 후보를 저장하고 publish 단계가
-`cleaned/work/_current.json`을 게시한 뒤, Catalog 단계가
-`gongcha_dev_analytics_cleaned.work`의 LOCATION, Parquet 컬럼,
-`projection.snapshot.values`, `storage.location.template`를 해당 버전과
-스냅샷으로 갱신한다. 갱신이 실패하면 해당 MWAA 태스크가 실패한다. 이전 스냅샷으로
-되돌아가거나 Silver 외부 경로를 가리키는 테이블은 갱신하지 않는다.
-`silver-review/gongcha-dev-batch-daily.yaml`, `-monthly.yaml`, `-quarterly.yaml`은
-각 데이터 원천을 동일한 세 단계로 연결한 검토용 정의다. Glue 실행 역할의 Catalog
-권한을 확인하고 세 워크플로를 배포해야 수집 결과가 자동 반영된다.
+모든 활성 Silver 원천은 수집 태스크 뒤 동일한 세 단계로 연결한다.
+
+1. `prepare`: Spark 전처리·품질 검증 후 immutable 후보 경로에 저장
+2. `publish`: 후보 입력이 바뀌지 않았는지 확인하고 current manifest를 갱신
+3. `catalog`: Glue Catalog 테이블·파티션을 갱신하거나 기존 경로 계약을 확인
+
+각 단계 태스크는 같은 `dag_run.run_id`를 전달해 한 실행의 후보·게시·Catalog 갱신을 연결한다. rent는 기존 Athena/Gold 경로 `cleaned/rent/dt=YYYY-MM-DD/`를 유지하고 publish 단계에서 준비 파일을 복사한다. stock_hourly와 aws는 manifest별 파티션을 갱신하며 bus_monthly와 metro_monthly는 테이블 LOCATION 및 projection 경로를 새 버전으로 바꾼다. work는 기존 snapshot projection 동기화를 Catalog 단계에서 실행한다. 데이터가 없는 stock 일자와 변경 없는 weather 월은 정상 건너뜀으로 처리한다.
+
+`src/workflows/silver-review/`의 daily, monthly, quarterly YAML은 검토용이다. KBO는 원본 manifest와 스키마가 확인되기 전까지 자동 워크플로에 포함하지 않는다. 실제 AWS workflow와 알림 규칙은 필요한 IAM 권한이 준비된 뒤 배포한다.
+
+Glue 실행 역할은 cleaned 후보·게시 경로에 대한 S3 권한과 Catalog의 `GetTable`, `UpdateTable`, `GetPartition`, `CreatePartition`, `UpdatePartition` 권한이 필요하다. MWAA 실행 역할은 `infra/policies/gongcha-dev-mwaa-silver-batch-policy.json`의 Glue job 실행 권한이 필요하다.
+
+직장인구 Catalog 결과는 다음 쿼리로 확인할 수 있다.
 
 ```sql
 SELECT * FROM gongcha_dev_analytics_cleaned.work LIMIT 10;
 ```
-
-src/workflows/silver-review/의 3개 YAML은 검토용이다. 최신 main 수집 목록에 Silver를 붙였고,
-제외된 culture_events를 다시 추가하지 않았다. 작업 파라미터는 source/mode/partition뿐이며
-미지원 data_interval_end 템플릿을 사용하지 않는다. 신규 단계는 validate가 기본이다.
-
-이 YAML을 즉시 운영 경로에 덮어쓰지 않는다. 신규 Glue 검증 결과를 먼저 확인하고,
-현재 AWS에 배포된 최신 YAML과 차이를 확인한 후 합친다. 검증 통과한 원천만 publish로 바꾼다.
-날씨와 KBO의 미해결 조건을 무시하고 전체 성공으로 보고하지 않는다.
-
-MWAA 실행 역할에는 새 공통 Glue 작업에 대한 권한이 필요하다. 기존 정책을 교체하지 않고
-infra/policies/gongcha-dev-mwaa-silver-batch-policy.json을 별도 인라인 정책으로 추가한다.
-Glue 실행 역할은 기존 gongcha-dev-glue-silver-role을 사용하며 읽기/쓰기 범위는 그대로다.
-추가 의존성 shapely/pyproj 설치를 위한 네트워크 또는 S3 wheel 제공이 필요하다.
 
 ## 검증 범위
 
