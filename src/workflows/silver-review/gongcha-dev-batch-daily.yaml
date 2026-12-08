@@ -1,4 +1,4 @@
-# REVIEW ONLY: new Silver tasks default to validate; merge before deployment.
+# REVIEW ONLY: all Silver sources use prepare -> publish -> catalog; merge after review.
 gongcha_dev_batch_daily:
   dag_id: gongcha_dev_batch_daily
   params: {}
