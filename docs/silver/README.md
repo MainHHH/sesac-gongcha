@@ -110,16 +110,12 @@ cleaned/rent/_current/dt=<일자>.json으로 게시된다. 충돌 행은
 cleaned/rent/_rejects/<실행ID>/dt=<일자>/에 기록한다. 같은 일자에
 cleaned/rent/dt=<일자>/가 있으면 중복 게시 위험 때문에 거부한다.
 rent 경로는 기존 Gold/Athena 읽기 계약을 유지한다.
-기존 MWAA의 rent 전용 작업을 바꾸기 전에 공통 작업을 validate로 비교하고
-기존 출력을 계속 사용한다. 검증 전환 초안은 src/workflows/silver-review/에 있다.
-실제 워크플로 검증은 `src/workflows/silver-review/switch_rent_mwaa.py`로
-현재 AWS에 등록된 YAML 버전을 읽어 rent 공통 작업의 읽기 전용 태스크를
-추가한다. 기본 실행은 diff 확인만 하고, `--apply`는 별도 S3 키에 수정 YAML을
-올린 뒤 새 워크플로 버전을 만든다. 기존 rent Silver 발행은 그대로 유지한다.
-완전 전환할 때는 MWAA 역할의 공통 Glue 작업 호출 권한을 확인하고,
-`cutover_rent_mwaa.py`로 기존 게시 태스크와 추가 검증 태스크를 단일
-`silver_rent` 게시 태스크로 교체한다. 최초 예약 게시 성공을 확인한 뒤
-기존 rent 전용 Glue 작업을 삭제한다.
+rent도 다른 Silver 원천과 같은 공통 배치 및 세 단계 워크플로로 처리한다. 전처리·검증 단계가
+후보 데이터를 저장하고, 게시 단계가 current manifest를 갱신하며, Catalog 단계가 Glue
+테이블 또는 파티션을 갱신·확인한다. rent는 기존 Athena/Gold 경로인
+cleaned/rent/dt=<일자>/를 유지한다. 준비 단계 결과는 immutable 후보 경로에 두고
+게시 단계에서 기존 경로로 복사한다. rent 전용 MWAA 전환·cutover 시험 스크립트는
+통합 워크플로로 대체한다.
 - 기존 rent: cleaned/rent/dt=YYYY-MM-DD/ 그대로
 - aws 출력은 명세대로 gzip JSONL, 나머지 신규 출력은 Parquet
 
@@ -130,15 +126,15 @@ _SUCCESS 파일 존재를 완료 판정에 사용하지 않는다. 실제 job �
 
 ## MWAA 통합
 
-직장인구 `work`는 최신 스냅샷 한 개만 사용한다. `--source work --mode publish
---partition auto`가 `cleaned/work/_current.json`을 게시하면 같은 작업에서
-`gongcha_dev_analytics_cleaned.work`의 Glue Catalog LOCATION, Parquet 컬럼,
+직장인구 `work`는 최신 스냅샷 한 개만 사용한다. `--source work`는 prepare 단계가 검증 후보를 저장하고 publish 단계가
+`cleaned/work/_current.json`을 게시한 뒤, Catalog 단계가
+`gongcha_dev_analytics_cleaned.work`의 LOCATION, Parquet 컬럼,
 `projection.snapshot.values`, `storage.location.template`를 해당 버전과
-스냅샷으로 갱신한다. 갱신이 실패하면 Glue 작업도 실패한다. 이전 스냅샷으로
+스냅샷으로 갱신한다. 갱신이 실패하면 해당 MWAA 태스크가 실패한다. 이전 스냅샷으로
 되돌아가거나 Silver 외부 경로를 가리키는 테이블은 갱신하지 않는다.
-`silver-review/gongcha-dev-batch-quarterly.yaml`의 collect_work → silver_work
-게시 연결은 검토용이다. rent 백필 종료 후 Glue 실행 역할에 Catalog 권한을
-반영하고 공통 작업 및 분기 워크플로를 배포해야 다음 수집부터 자동 반영된다.
+`silver-review/gongcha-dev-batch-daily.yaml`, `-monthly.yaml`, `-quarterly.yaml`은
+각 데이터 원천을 동일한 세 단계로 연결한 검토용 정의다. Glue 실행 역할의 Catalog
+권한을 확인하고 세 워크플로를 배포해야 수집 결과가 자동 반영된다.
 
 ```sql
 SELECT * FROM gongcha_dev_analytics_cleaned.work LIMIT 10;
