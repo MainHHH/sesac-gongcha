@@ -2,9 +2,9 @@
 # Silver 실패 알림 4개를 같은 SNS 토픽으로 보낸다.
 # 자동 3개는 MWAA가 재시도를 모두 사용한 뒤 내보내는 Task Failed 이벤트만 받는다.
 # 단계 태스크 ID 접두사:
-#   preprocess_silver_<source>, validate_silver_<source>, publish_catalog_silver_<source>
+#   preprocess_publish_silver_<source>, publish_silver_<source>, catalog_silver_<source>
 # 수동 작업은 gongcha-dev-silver-manual (Glue MaxRetries=0)의 FAILED/TIMEOUT을 받는다.
-# 현재 배포된 워크플로는 아직 단계별 태스크가 아니므로 자동 3개 규칙은 태스크 분리 후 유효해진다.
+# 통합 워크플로의 세 단계는 최종 실패 시 각각 별도 규칙으로 분류한다.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/env.sh"
@@ -16,8 +16,8 @@ RULE_ARN_PREFIX="arn:aws:events:${REGION}:${ACCOUNT_ID}:rule"
 
 # 기존 SNS 정책을 보존하면서 이 스크립트가 관리하는 EventBridge 규칙만 추가한다.
 policy="$(aws sns get-topic-attributes --topic-arn "$TOPIC_ARN" --query Attributes.Policy --output text)"
-policy="$(python3 - "$policy" "$TOPIC_ARN" "$RULE_ARN_PREFIX" "${RULE_PREFIX}preprocess-failure" \
-  "${RULE_PREFIX}validation-failure" "${RULE_PREFIX}publish-catalog-failure" \
+policy="$(python3 - "$policy" "$TOPIC_ARN" "$RULE_ARN_PREFIX" "${RULE_PREFIX}preprocess-publish-failure" \
+  "${RULE_PREFIX}publish-failure" "${RULE_PREFIX}catalog-failure" \
   "${RULE_PREFIX}manual-failure" <<'PY'
 import json, sys
 policy, topic, rule_prefix, *names = sys.argv[1:]
@@ -67,22 +67,22 @@ ensure_rule() {
   log "규칙 등록: $rule_name"
 }
 
-ensure_rule preprocess-failure \
-  '{"source":["aws.airflow-serverless"],"detail-type":["MWAA Serverless Task Failed"],"detail":{"taskId":[{"prefix":"preprocess_silver_"}]}}' \
-  "Silver preprocessing task failed after MWAA retries" \
-  "silver-preprocess-failure.txt" \
+ensure_rule preprocess-publish-failure \
+  '{"source":["aws.airflow-serverless"],"detail-type":["MWAA Serverless Task Failed"],"detail":{"taskId":[{"prefix":"preprocess_publish_silver_"}]}}' \
+  "Silver preprocessing and validation task failed after MWAA retries" \
+  "silver-preprocess-publish-failure.txt" \
   '{"task":"$.detail.taskId","run":"$.detail.workflowRunId","workflow":"$.detail.workflowArn","instance":"$.detail.taskInstanceId","time":"$.time"}'
 
-ensure_rule validation-failure \
-  '{"source":["aws.airflow-serverless"],"detail-type":["MWAA Serverless Task Failed"],"detail":{"taskId":[{"prefix":"validate_silver_"}]}}' \
-  "Silver validation task failed after MWAA retries" \
-  "silver-validation-failure.txt" \
+ensure_rule publish-failure \
+  '{"source":["aws.airflow-serverless"],"detail-type":["MWAA Serverless Task Failed"],"detail":{"taskId":[{"prefix":"publish_silver_"}]}}' \
+  "Silver publication task failed after MWAA retries" \
+  "silver-publish-failure.txt" \
   '{"task":"$.detail.taskId","run":"$.detail.workflowRunId","workflow":"$.detail.workflowArn","instance":"$.detail.taskInstanceId","time":"$.time"}'
 
-ensure_rule publish-catalog-failure \
-  '{"source":["aws.airflow-serverless"],"detail-type":["MWAA Serverless Task Failed"],"detail":{"taskId":[{"prefix":"publish_catalog_silver_"}]}}' \
-  "Silver publication or catalog task failed after MWAA retries" \
-  "silver-publish-catalog-failure.txt" \
+ensure_rule catalog-failure \
+  '{"source":["aws.airflow-serverless"],"detail-type":["MWAA Serverless Task Failed"],"detail":{"taskId":[{"prefix":"catalog_silver_"}]}}' \
+  "Silver Catalog synchronization task failed after MWAA retries" \
+  "silver-catalog-failure.txt" \
   '{"task":"$.detail.taskId","run":"$.detail.workflowRunId","workflow":"$.detail.workflowArn","instance":"$.detail.taskInstanceId","time":"$.time"}'
 
 ensure_rule manual-failure \
