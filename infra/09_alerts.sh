@@ -6,7 +6,9 @@
 #     gongcha-dev-collect-job-failure  Glue 작업 gongcha-dev-collect 실패·시간 초과·오류 (수동 실행 포함)
 #   CloudWatch 경보 gongcha-dev-live-<원천>-failed  실시간 수집 연속 실패 (맨 아래)
 #   CloudWatch 경보 gongcha-dev-batch-daily-no-success  매일 배치 수집이 26시간 동안 한 번도 성공하지 않음
-# 토픽 정책은 위 두 규칙과 gongcha-dev-live-*, gongcha-dev-batch-* 경보만 이 토픽에 게시하도록 허용한다.
+#   SNS 토픽 gongcha-dev-silver-alerts  실버 전용 알림(규칙·구독은 전처리 작업자가 만든다)
+# 토픽 정책은 위 두 규칙과 gongcha-dev-live-*, gongcha-dev-batch-*, gongcha-dev-silver-* 경보만 이 토픽에 게시하도록 허용한다.
+#   silver-*: 실버 계층 검증 경보. 전처리 작업자가 직접 만든다(policies/gongcha-silver-alarms-policy.json, 2026-12-08).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/env.sh"
@@ -15,10 +17,22 @@ source "$HERE/lib.sh"
 TOPIC_ARN=$(aws sns create-topic --name "${PREFIX}-alerts" --tags "$(iam_tags ops 김범식)" --query TopicArn --output text)
 log "SNS 토픽: ${PREFIX}-alerts"
 RULE_PREFIX="arn:aws:events:${REGION}:${ACCOUNT_ID}:rule"
-POLICY=$(printf '{"Version":"2012-10-17","Statement":[{"Sid":"OwnerManage","Effect":"Allow","Principal":{"AWS":"arn:aws:iam::%s:root"},"Action":["SNS:GetTopicAttributes","SNS:SetTopicAttributes","SNS:Subscribe","SNS:ListSubscriptionsByTopic","SNS:Publish"],"Resource":"%s"},{"Sid":"EventBridgeFailureRules","Effect":"Allow","Principal":{"Service":"events.amazonaws.com"},"Action":"sns:Publish","Resource":"%s","Condition":{"ArnEquals":{"aws:SourceArn":["%s/%s-batch-failure","%s/%s-collect-job-failure"]}}},{"Sid":"CloudWatchAlarms","Effect":"Allow","Principal":{"Service":"cloudwatch.amazonaws.com"},"Action":"sns:Publish","Resource":"%s","Condition":{"ArnLike":{"aws:SourceArn":["arn:aws:cloudwatch:%s:%s:alarm:%s-live-*","arn:aws:cloudwatch:%s:%s:alarm:%s-batch-*"]}}}]}' \
+POLICY=$(printf '{"Version":"2012-10-17","Statement":[{"Sid":"OwnerManage","Effect":"Allow","Principal":{"AWS":"arn:aws:iam::%s:root"},"Action":["SNS:GetTopicAttributes","SNS:SetTopicAttributes","SNS:Subscribe","SNS:ListSubscriptionsByTopic","SNS:Publish"],"Resource":"%s"},{"Sid":"EventBridgeFailureRules","Effect":"Allow","Principal":{"Service":"events.amazonaws.com"},"Action":"sns:Publish","Resource":"%s","Condition":{"ArnEquals":{"aws:SourceArn":["%s/%s-batch-failure","%s/%s-collect-job-failure"]}}},{"Sid":"CloudWatchAlarms","Effect":"Allow","Principal":{"Service":"cloudwatch.amazonaws.com"},"Action":"sns:Publish","Resource":"%s","Condition":{"ArnLike":{"aws:SourceArn":["arn:aws:cloudwatch:%s:%s:alarm:%s-live-*","arn:aws:cloudwatch:%s:%s:alarm:%s-batch-*","arn:aws:cloudwatch:%s:%s:alarm:%s-silver-*"]}}}]}' \
   "$ACCOUNT_ID" "$TOPIC_ARN" "$TOPIC_ARN" "$RULE_PREFIX" "$PREFIX" "$RULE_PREFIX" "$PREFIX" \
-  "$TOPIC_ARN" "$REGION" "$ACCOUNT_ID" "$PREFIX" "$REGION" "$ACCOUNT_ID" "$PREFIX")
+  "$TOPIC_ARN" "$REGION" "$ACCOUNT_ID" "$PREFIX" "$REGION" "$ACCOUNT_ID" "$PREFIX" "$REGION" "$ACCOUNT_ID" "$PREFIX")
 aws sns set-topic-attributes --topic-arn "$TOPIC_ARN" --attribute-name Policy --attribute-value "$POLICY"
+
+# --- 실버 전용 알림 토픽 (2026-12-08, 전처리 작업자 요청) ---
+# 토픽 gongcha-dev-silver-alerts. 규칙 gongcha-dev-silver-*와 대상 연결은 전처리 작업자가 10_silver_alerts.sh로 만든다
+# (권한: policies/gongcha-silver-alarms-policy.json). 구독도 작업자가 이메일로 추가한다.
+# 토픽 정책은 gongcha-dev-silver-* 규칙과 gongcha-dev-silver-* 경보만 게시를 허용한다.
+# 10_silver_alerts.sh가 넣는 SilverStageFailureRules 문(규칙 4개)은 이 스크립트를 다시 돌리면 지워지지만, 위 SilverRules가 같은 규칙을 이미 허용한다.
+SILVER_TOPIC_ARN=$(aws sns create-topic --name "${PREFIX}-silver-alerts" --tags "$(iam_tags ops 문지영)" --query TopicArn --output text)
+SILVER_POLICY=$(printf '{"Version":"2012-10-17","Statement":[{"Sid":"OwnerManage","Effect":"Allow","Principal":{"AWS":"arn:aws:iam::%s:root"},"Action":["SNS:GetTopicAttributes","SNS:SetTopicAttributes","SNS:Subscribe","SNS:ListSubscriptionsByTopic","SNS:Publish"],"Resource":"%s"},{"Sid":"SilverRules","Effect":"Allow","Principal":{"Service":"events.amazonaws.com"},"Action":"sns:Publish","Resource":"%s","Condition":{"ArnLike":{"aws:SourceArn":"%s/%s-silver-*"}}},{"Sid":"SilverAlarms","Effect":"Allow","Principal":{"Service":"cloudwatch.amazonaws.com"},"Action":"sns:Publish","Resource":"%s","Condition":{"ArnLike":{"aws:SourceArn":"arn:aws:cloudwatch:%s:%s:alarm:%s-silver-*"}}}]}' \
+  "$ACCOUNT_ID" "$SILVER_TOPIC_ARN" "$SILVER_TOPIC_ARN" "$RULE_PREFIX" "$PREFIX" "$SILVER_TOPIC_ARN" "$REGION" "$ACCOUNT_ID" "$PREFIX")
+aws sns set-topic-attributes --topic-arn "$SILVER_TOPIC_ARN" --attribute-name Policy --attribute-value "$SILVER_POLICY"
+log "SNS 토픽: ${PREFIX}-silver-alerts (게시 허용: 규칙·경보 ${PREFIX}-silver-*)"
+# --- 실버 전용 알림 토픽 끝 ---
 
 if [ -n "${ALERT_EMAIL:-}" ]; then
   existing=$(aws sns list-subscriptions-by-topic --topic-arn "$TOPIC_ARN" \

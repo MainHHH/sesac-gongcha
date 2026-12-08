@@ -1,0 +1,120 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadAlarmsAndMetrics",
+      "Effect": "Allow",
+      "Action": [
+        "cloudwatch:DescribeAlarms",
+        "cloudwatch:DescribeAlarmHistory",
+        "cloudwatch:DescribeAlarmsForMetric",
+        "cloudwatch:ListMetrics",
+        "cloudwatch:ListTagsForResource"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ManageSilverAlarmsThatNotifyAlertsTopic",
+      "Effect": "Allow",
+      "Action": "cloudwatch:PutMetricAlarm",
+      "Resource": "arn:aws:cloudwatch:__REGION__:__ACCOUNT_ID__:alarm:gongcha-dev-silver-*",
+      "Condition": {
+        "ForAllValues:StringEquals": {
+          "cloudwatch:AlarmActions": [
+            "arn:aws:sns:__REGION__:__ACCOUNT_ID__:gongcha-dev-alerts",
+            "arn:aws:sns:__REGION__:__ACCOUNT_ID__:gongcha-dev-silver-alerts"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "TagAndDeleteSilverAlarms",
+      "Effect": "Allow",
+      "Action": [
+        "cloudwatch:TagResource",
+        "cloudwatch:DeleteAlarms"
+      ],
+      "Resource": "arn:aws:cloudwatch:__REGION__:__ACCOUNT_ID__:alarm:gongcha-dev-silver-*"
+    },
+    {
+      "Sid": "ListTopics",
+      "Effect": "Allow",
+      "Action": "sns:ListTopics",
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadAlertsTopic",
+      "Effect": "Allow",
+      "Action": [
+        "sns:GetTopicAttributes",
+        "sns:ListSubscriptionsByTopic"
+      ],
+      "Resource": [
+        "arn:aws:sns:__REGION__:__ACCOUNT_ID__:gongcha-dev-alerts",
+        "arn:aws:sns:__REGION__:__ACCOUNT_ID__:gongcha-dev-silver-alerts"
+      ]
+    },
+    {
+      "Sid": "ReadEventBridgeRules",
+      "Effect": "Allow",
+      "Action": [
+        "events:ListRules",
+        "events:DescribeRule",
+        "events:ListTargetsByRule"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ManageSilverRules",
+      "Effect": "Allow",
+      "Action": [
+        "events:PutRule",
+        "events:DeleteRule",
+        "events:EnableRule",
+        "events:DisableRule",
+        "events:RemoveTargets",
+        "events:TagResource",
+        "events:UntagResource",
+        "events:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:events:__REGION__:__ACCOUNT_ID__:rule/gongcha-dev-silver-*"
+    },
+    {
+      "Sid": "TargetSilverRulesAtSilverTopicOnly",
+      "Effect": "Allow",
+      "Action": "events:PutTargets",
+      "Resource": "arn:aws:events:__REGION__:__ACCOUNT_ID__:rule/gongcha-dev-silver-*",
+      "Condition": {
+        "ForAllValues:ArnEquals": {
+          "events:TargetArn": "arn:aws:sns:__REGION__:__ACCOUNT_ID__:gongcha-dev-silver-alerts"
+        }
+      }
+    },
+    {
+      "Sid": "TestEventPatterns",
+      "Effect": "Allow",
+      "Action": "events:TestEventPattern",
+      "Resource": "*"
+    },
+    {
+      "Sid": "SubscribeEmailToSilverTopic",
+      "Effect": "Allow",
+      "Action": [
+        "sns:Subscribe",
+        "sns:Unsubscribe"
+      ],
+      "Resource": "arn:aws:sns:__REGION__:__ACCOUNT_ID__:gongcha-dev-silver-alerts",
+      "Condition": {
+        "StringEqualsIfExists": {
+          "sns:Protocol": "email"
+        }
+      }
+    },
+    {
+      "Sid": "EditSilverTopicPolicy",
+      "Effect": "Allow",
+      "Action": "sns:SetTopicAttributes",
+      "Resource": "arn:aws:sns:__REGION__:__ACCOUNT_ID__:gongcha-dev-silver-alerts"
+    }
+  ]
+}

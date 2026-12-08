@@ -41,11 +41,26 @@ Quick 과금을 확인하려고 `jmlee-user`에 인라인 정책 `gongcha-readon
 - `quicksight:List*`, `Describe*`, `Search*` (조회만)
 - `ce:GetCostAndUsage`, `GetCostForecast`, `GetDimensionValues` (비용 조회만)
 
+### Quick 서비스 역할의 분석 버킷 읽기
+Quick이 S3·Athena 자료를 읽을 때 쓰는 역할 `service-role/aws-quicksight-service-role-v0`에 고객 관리형 정책 `gongcha-quick-analytics-read-policy`를 연결했다(2026-12-08, bskim 요청). 내용은 `policies/gongcha-quick-analytics-read-policy.json`에 있다.
+- `s3:ListBucket`, `GetBucketLocation`: 분석 버킷 `gongcha-dev-analytics-<계정>` 전체.
+- `s3:GetObject`, `GetObjectVersion`: `cleaned/aws/_versions/*`, `cleaned/rent_candidates/kst_20261208/data/*`만. 다른 경로를 Quick에서 읽으려면 이 파일에 경로를 더하고 `aws iam create-policy-version --set-as-default`로 반영한다(버전은 5개까지).
+- 같은 역할의 `AWSQuickSightS3Policy`는 Quick 콘솔(보안 및 권한 → S3 버킷)이 버킷을 고를 때마다 다시 쓰므로 직접 고치지 않는다. 그 정책은 이미 버전이 5개라 더 만들 수도 없다.
+
 ### 실버 역할의 정책을 직접 고치는 권한
 전처리 자동화 작업자가 두 역할의 인라인 정책을 직접 고칠 수 있도록 고객 관리형 정책 `gongcha-edit-silver-roles-policy`를 만들어 `jymoon-user`에 연결했다(2026-12-08, 사용자 결정). 내용은 `policies/gongcha-edit-silver-roles-policy.json`에 있다.
 - `iam:GetRolePolicy`, `iam:PutRolePolicy`: `gongcha-dev-glue-silver-role`, `gongcha-dev-mwaa-role`만. 삭제(`DeleteRolePolicy`)와 관리형 정책 연결(`AttachRolePolicy`)은 없다.
 - **주의:** 이 사용자는 두 역할을 PassRole로 직접 쓸 수 있으므로, 역할에 넓은 정책을 써 넣고 그 역할로 작업을 돌리면 사실상 모든 권한을 얻을 수 있다. 위험을 알고 부여했다.
 - **저장소와 어긋날 수 있다:** `02_iam_roles.sh glue-silver` 또는 `mwaa`를 돌리면 `policies/<역할>.json` 내용으로 인라인 정책을 덮어쓴다. 직접 고친 내용은 같은 파일에도 반영해야 사라지지 않는다. 스크립트를 돌리기 전에 실제 정책과 파일을 대조할 것.
+
+### 실버 검증 경보 권한
+실버 계층 검증용 CloudWatch 경보를 전처리 작업자가 직접 만들도록 고객 관리형 정책 `gongcha-silver-alarms-policy`를 만들어 `jymoon-user`에 연결했다(2026-12-08). 내용은 `policies/gongcha-silver-alarms-policy.json`에 있다.
+- **경보 이름은 `gongcha-dev-silver-`로 시작해야 한다.** 알림 토픽 `gongcha-dev-alerts`의 정책은 `gongcha-dev-live-*`, `gongcha-dev-batch-*`, `gongcha-dev-silver-*` 경보만 게시를 허용한다(`09_alerts.sh`). 다른 이름의 경보는 상태가 바뀌어도 메일이 오지 않는다.
+- 조회: 경보·경보 기록·지표 목록(`DescribeAlarms`, `DescribeAlarmHistory`, `DescribeAlarmsForMetric`, `ListMetrics`, `ListTagsForResource`), 토픽 목록(`sns:ListTopics`), 알림 토픽의 속성과 구독(`sns:GetTopicAttributes`, `sns:ListSubscriptionsByTopic`).
+- 변경: `gongcha-dev-silver-*` 경보의 생성·수정(`PutMetricAlarm`, 동작은 `gongcha-dev-alerts` 게시만), 태그, 삭제.
+- EventBridge 규칙 조회(`events:ListRules`, `DescribeRule`, `ListTargetsByRule`, `TestEventPattern`).
+- **실버 전용 알림(2026-12-08 추가, 12-09 확장):** 토픽 `gongcha-dev-silver-alerts`를 `09_alerts.sh`로 만들었다. 토픽 정책은 `gongcha-dev-silver-*` 규칙과 `gongcha-dev-silver-*` 경보의 게시만 허용한다. 작업자는 `gongcha-dev-silver-*` 규칙을 생성·수정·삭제·활성화할 수 있고(`PutRule` 등), 대상은 `gongcha-dev-silver-alerts` 토픽만 지정할 수 있다(`events:TargetArn` 조건). 실버 토픽의 정책 수정(`sns:SetTopicAttributes`)도 허용한다(팀원 `10_silver_alerts.sh`가 토픽 정책에 규칙 4개를 넣는다). 토픽 구독은 작업자가 이메일로 직접 추가·해지한다(`sns:Subscribe`, `Unsubscribe`, 이메일 프로토콜만). 실버 경보의 동작으로는 두 토픽 모두 쓸 수 있다. 팀원 브랜치의 `gongcha-dev-silver-alert-deploy-policy.json`은 따로 만들지 않고 이 정책에 합쳤다(사용자 관리형 정책 한도 10개 중 9개 사용).
+- **참고:** 이 사용자는 `gongcha-query-permissions` 그룹의 `AmazonAthenaFullAccess`로 이미 모든 경보의 `PutMetricAlarm`·`DeleteAlarms`와 `sns:ListTopics`·`GetTopicAttributes`를 갖고 있다. 위의 이름 제한은 그 그룹 권한을 줄일 때 비로소 효력이 있다.
 
 워크플로 수동 실행: `aws mwaa-serverless start-workflow-run --workflow-arn <ARN>` (ARN은 `aws mwaa-serverless list-workflows`). 상태는 `get-workflow-run --workflow-arn <ARN> --run-id <RunId> --query RunDetail.RunState`.
 
