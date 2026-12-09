@@ -134,6 +134,172 @@ gongcha_dev_batch_daily:
       waiter_delay: 60
       waiter_max_attempts: 75
       dependencies: []
+    preprocess_validate_silver_rent:
+      operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
+      aws_conn_id: aws_default
+      deferrable: false
+      execution_timeout:
+        __type__: datetime.timedelta
+        seconds: 3600
+      job_name: gongcha-dev-silver-batch
+      region_name: ap-northeast-2
+      script_args:
+        --source: rent
+        --mode: prepare
+        --partition: auto
+        --station_snapshot: auto
+        --execution_id: "{{ dag_run.run_id }}"
+      task_id: preprocess_validate_silver_rent
+      trigger_rule: all_success
+      wait_for_completion: true
+      update_config: false
+      replace_script_file: false
+      retries: 1
+      retry_delay:
+        __type__: datetime.timedelta
+        seconds: 300
+      waiter_delay: 60
+      waiter_max_attempts: 125
+      dependencies:
+      - collect_rent
+    publish_silver_rent:
+      operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
+      aws_conn_id: aws_default
+      deferrable: false
+      execution_timeout:
+        __type__: datetime.timedelta
+        seconds: 3600
+      job_name: gongcha-dev-silver-batch
+      region_name: ap-northeast-2
+      script_args:
+        --source: rent
+        --mode: publish
+        --partition: auto
+        --station_snapshot: auto
+        --execution_id: "{{ dag_run.run_id }}"
+      task_id: publish_silver_rent
+      trigger_rule: all_success
+      wait_for_completion: true
+      update_config: false
+      replace_script_file: false
+      retries: 1
+      retry_delay:
+        __type__: datetime.timedelta
+        seconds: 300
+      waiter_delay: 60
+      waiter_max_attempts: 125
+      dependencies:
+      - preprocess_validate_silver_rent
+    catalog_silver_rent:
+      operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
+      aws_conn_id: aws_default
+      deferrable: false
+      execution_timeout:
+        __type__: datetime.timedelta
+        seconds: 3600
+      job_name: gongcha-dev-silver-batch
+      region_name: ap-northeast-2
+      script_args:
+        --source: rent
+        --mode: catalog
+        --partition: auto
+        --station_snapshot: auto
+        --execution_id: "{{ dag_run.run_id }}"
+      task_id: catalog_silver_rent
+      trigger_rule: all_success
+      wait_for_completion: true
+      update_config: false
+      replace_script_file: false
+      retries: 1
+      retry_delay:
+        __type__: datetime.timedelta
+        seconds: 300
+      waiter_delay: 60
+      waiter_max_attempts: 125
+      dependencies:
+      - publish_silver_rent
+    preprocess_validate_silver_stock_hourly:
+      operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
+      aws_conn_id: aws_default
+      deferrable: false
+      execution_timeout:
+        __type__: datetime.timedelta
+        seconds: 3600
+      job_name: gongcha-dev-silver-batch
+      region_name: ap-northeast-2
+      script_args:
+        --source: stock_hourly
+        --mode: prepare
+        --partition: auto
+        --execution_id: "{{ dag_run.run_id }}"
+      task_id: preprocess_validate_silver_stock_hourly
+      trigger_rule: all_success
+      wait_for_completion: true
+      update_config: false
+      replace_script_file: false
+      retries: 1
+      retry_delay:
+        __type__: datetime.timedelta
+        seconds: 300
+      waiter_delay: 60
+      waiter_max_attempts: 125
+      dependencies:
+      - collect_stock_hourly
+      - collect_station
+    publish_silver_stock_hourly:
+      operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
+      aws_conn_id: aws_default
+      deferrable: false
+      execution_timeout:
+        __type__: datetime.timedelta
+        seconds: 3600
+      job_name: gongcha-dev-silver-batch
+      region_name: ap-northeast-2
+      script_args:
+        --source: stock_hourly
+        --mode: publish
+        --partition: auto
+        --execution_id: "{{ dag_run.run_id }}"
+      task_id: publish_silver_stock_hourly
+      trigger_rule: all_success
+      wait_for_completion: true
+      update_config: false
+      replace_script_file: false
+      retries: 1
+      retry_delay:
+        __type__: datetime.timedelta
+        seconds: 300
+      waiter_delay: 60
+      waiter_max_attempts: 125
+      dependencies:
+      - preprocess_validate_silver_stock_hourly
+    catalog_silver_stock_hourly:
+      operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
+      aws_conn_id: aws_default
+      deferrable: false
+      execution_timeout:
+        __type__: datetime.timedelta
+        seconds: 3600
+      job_name: gongcha-dev-silver-batch
+      region_name: ap-northeast-2
+      script_args:
+        --source: stock_hourly
+        --mode: catalog
+        --partition: auto
+        --execution_id: "{{ dag_run.run_id }}"
+      task_id: catalog_silver_stock_hourly
+      trigger_rule: all_success
+      wait_for_completion: true
+      update_config: false
+      replace_script_file: false
+      retries: 1
+      retry_delay:
+        __type__: datetime.timedelta
+        seconds: 300
+      waiter_delay: 60
+      waiter_max_attempts: 125
+      dependencies:
+      - publish_silver_stock_hourly
   catchup: false
   dag_display_name: gongcha_dev_batch_daily
   max_active_runs: 1
