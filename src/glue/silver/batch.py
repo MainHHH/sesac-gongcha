@@ -1,6 +1,6 @@
-"""Glue Spark entry point for the seven specified Silver datasets.
+"""Glue Spark entry point for the six specified Silver datasets.
 
---source rent|stock_hourly|work|aws|bus_monthly|metro_monthly|kbo
+--source rent|stock_hourly|aws|bus_monthly|metro_monthly|kbo
 --mode plan|validate|prepare|publish|catalog (validate is read-only; workflow uses prepare -> publish -> catalog)
 --partition auto|YYYY-MM-DD|all: rent all processes every raw day from 2023-07-01.
 --start_date/--end_date: optional inclusive bounds for rent --partition all.
@@ -25,7 +25,7 @@ from pyspark.sql import SparkSession, functions as F, types as T
 import transforms as tx
 
 
-SOURCES = {"stock_hourly": "stock_hourly", "work": "work", "aws": "kma_aws_daily",
+SOURCES = {"stock_hourly": "stock_hourly", "aws": "kma_aws_daily",
            "bus_monthly": "bus_monthly", "metro_monthly": "metro_monthly", "kbo": "kbo", "rent": "rent"}
 
 
@@ -230,9 +230,6 @@ def transform(args,inputs,spark,stock_raw=None):
             reference = reference.unionByName(supplement, allowMissingColumns=True)
         raw=stock_raw if stock_raw is not None else inputs.read(spark, source, "dt", [day])
         return tx.stock_hourly(raw, reference), ["dt"]
-    if source=="work":
-        snap=latest(inputs,"work","snapshot") if args.partition=="auto" else args.partition
-        return tx.work(inputs.read(spark,"work","snapshot",[snap])).withColumn("snapshot",F.lit(snap)),["snapshot"]
     if source=="aws":
         months = weather_report_months(inputs)
         if args.partition not in ("auto", "all"):
@@ -454,7 +451,7 @@ def main():
     inputs=Inputs(s3,args.raw_bucket)
     if args.mode=="plan":
         src=SOURCES[args.source]
-        kind="dt" if src in ("stock_hourly","rent") else "snapshot" if src=="work" else "ym"
+        kind="dt" if src in ("stock_hourly","rent") else "ym"
         values=inputs.unit_paths(src,kind)
         emit("plan",source=args.source,input_partitions=len(values),first=min(values) if values else None,
              last=max(values) if values else None,kbo_manifest_required=args.source=="kbo")

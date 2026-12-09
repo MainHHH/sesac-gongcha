@@ -1,6 +1,6 @@
-# Silver 확대 작업 (7개 명세서)
+# Silver 확대 작업 (6개 명세서)
 
-대상은 rent, stock_hourly, work, aws, bus_monthly, metro_monthly, kbo다.
+대상은 rent, stock_hourly, aws, bus_monthly, metro_monthly, kbo다.
 station, bus_stop_locations, dong_boundaries, dong_code_links, metro_station_master,
 station_live는 독립 Silver 작업으로 만들지 않는다. 필요한 기준정보는 원본에서 참조한다.
 
@@ -40,7 +40,6 @@ station_live는 독립 Silver 작업으로 만들지 않는다. 필요한 기준
 | --- | --- | --- |
 | rent | 일별, 중복·시간·거리 정제, 충돌 격리 | current 포인터 1,255개 적재 확인. 기존 운영 작업의 전환 여부는 별도 확인 |
 | stock_hourly | 일별, 정시·키·수량 검증, 0좌표 NULL, 초과 재고 표시 | 1,227개 current 포인터와 1,227개 카탈로그 파티션 확인. 2023-09-08~13은 raw 0행 |
-| work | 최신 snapshot 한 건, 서울 8자리 코드, 정수 변환, 신사동 이름 보정 | 신규 Spark 구현. 게시된 2026-11-29가 최신 Raw인지 확인 필요 |
 | bus_monthly | 2023-07부터 전 기간, 가상정류소 제거·노선 합산·전체월 교집합·최신 좌표·2025 서울 경계 | 신규 Spark 구현. 새 달이 들어오면 전체 기간 다시 계산 |
 | metro_monthly | 2022-12부터 읽고 2023-07부터 저장, 역명 통일·합산·노원 보정·최신 좌표 | 신규 Spark 구현. 노션의 397개 입력→389개 결과 대응표를 JSON으로 추출. 노원 보정 전년/다음해 자료 필요 |
 | aws | kma_aws_daily + kma_station_info, 일자 복원·요약 제외·유효값 검증·월별 좌표 조인 | 2023-07~2026-09 월별 39개 current 포인터 적재 확인. 좌표 기준시각은 명세대로 검증 |
@@ -79,7 +78,7 @@ python src/glue/silver/validate_all.py --execute
 대응표를 올리고 gongcha-dev-silver-batch 작업을 등록한다. 기존 rent 작업은 바꾸지 않는다.
 작업 생성/갱신 권한과 ops 스크립트 업로드 권한이 필요하다. 거부되면 오류에 나온 권한만 조정한다.
 
-validate_all은 KBO와 기존 rent를 제외한 5개 신규 원천을 최대 2개씩 병렬 검증하고, 각 결과를
+validate_all은 KBO와 기존 rent를 제외한 4개 신규 원천을 최대 2개씩 병렬 검증하고, 각 결과를
 한 번에 출력한다. 검증 모드에서는 Silver에 쓰지 않는다. 날씨는 시점 충돌로, 과거형 stock은
 필드 누락으로 중단될 수 있으며 이는 의도한 품질 검증이다.
 
@@ -132,25 +131,19 @@ _SUCCESS 파일 존재를 완료 판정에 사용하지 않는다. 실제 job �
 2. `publish`: 후보 입력이 바뀌지 않았는지 확인하고 current manifest를 갱신
 3. `catalog`: Glue Catalog 테이블·파티션을 갱신하거나 기존 경로 계약을 확인
 
-각 단계 태스크는 같은 `dag_run.run_id`를 전달해 한 실행의 후보·게시·Catalog 갱신을 연결한다. rent는 기존 Athena/Gold 경로 `cleaned/rent/dt=YYYY-MM-DD/`를 유지하고 publish 단계에서 준비 파일을 복사한다. stock_hourly와 aws는 manifest별 파티션을 갱신하며 bus_monthly와 metro_monthly는 테이블 LOCATION 및 projection 경로를 새 버전으로 바꾼다. work는 기존 snapshot projection 동기화를 Catalog 단계에서 실행한다. 데이터가 없는 stock 일자와 변경 없는 weather 월은 정상 건너뜀으로 처리한다.
+각 단계 태스크는 같은 `dag_run.run_id`를 전달해 한 실행의 후보·게시·Catalog 갱신을 연결한다. rent는 기존 Athena/Gold 경로 `cleaned/rent/dt=YYYY-MM-DD/`를 유지하고 publish 단계에서 준비 파일을 복사한다. stock_hourly와 aws는 manifest별 파티션을 갱신하며 bus_monthly와 metro_monthly는 테이블 LOCATION 및 projection 경로를 새 버전으로 바꾼다. 데이터가 없는 stock 일자와 변경 없는 weather 월은 정상 건너뜀으로 처리한다.
 
-`src/workflows/silver-review/`의 daily, monthly, quarterly YAML은 검토용이다. KBO는 원본 manifest와 스키마가 확인되기 전까지 자동 워크플로에 포함하지 않는다. 실제 AWS workflow의 최신 세 단계 정의 배포 여부는 별도 확인이 필요하다. Silver 실패 알림 4개 EventBridge 규칙은 2026-12-09에 배포했으며, 설계 근거와 검증 범위는 [Silver 실패 알림 구현과 분리 근거](silver_alerts_implementation.md)에 기록했다. 실제 실패 메일 수신은 아직 검증하지 않았다.
+`src/workflows/silver-review/`의 daily, monthly YAML은 검토용이다. KBO는 원본 manifest와 스키마가 확인되기 전까지 자동 워크플로에 포함하지 않는다. 실제 AWS workflow의 최신 세 단계 정의 배포 여부는 별도 확인이 필요하다. Silver 실패 알림 4개 EventBridge 규칙은 2026-12-09에 배포했으며, 설계 근거와 검증 범위는 [Silver 실패 알림 구현과 분리 근거](silver_alerts_implementation.md)에 기록했다. 실제 실패 메일 수신은 아직 검증하지 않았다.
 
 Glue 실행 역할은 cleaned 후보·게시 경로에 대한 S3 권한과 Catalog의 `GetTable`, `UpdateTable`, `GetPartition`, `CreatePartition`, `UpdatePartition` 권한이 필요하다. MWAA 실행 역할은 `infra/policies/gongcha-dev-mwaa-silver-batch-policy.json`의 Glue job 실행 권한이 필요하다.
 
-직장인구 Catalog 결과는 다음 쿼리로 확인할 수 있다.
-
-```sql
-SELECT * FROM gongcha_dev_analytics_cleaned.work LIMIT 10;
-```
-
 ## 검증 범위
 
-Spark 3.5.7 로컬 대표 사례 10개를 실행했다. 시간대 1시 컬럼 예외, 기간 전체 월 교집합,
-노원 보정, 창동 노선 합산, 0값 보존, 거치대 초과 표시, 정수 변환, KBO 취소·날짜 복원,
+Spark 3.5.7 로컬 대표 사례 9개를 실행했다. 시간대 1시 컬럼 예외, 기간 전체 월 교집합,
+노원 보정, 창동 노선 합산, 0값 보존, 거치대 초과 표시, KBO 취소·날짜 복원,
 날씨 좌표 시점 충돌 중단을 검사한다. 실제 S3 입력 전체와 AWS Glue 작업 성공은 별도 검증이다.
 
 추가로 게시 검증 4개(검증 모드 무쓰기, 저장 후 행 수 불일치, 동시 갱신 충돌,
-정상 manifest 갱신)를 통과했다. 총 14개 테스트이며 AWS 배포 성공을 의미하지 않는다.
+정상 manifest 갱신)를 통과했다. 총 13개 테스트이며 AWS 배포 성공을 의미하지 않는다.
 
 코드/명세 미정 사항은 임의의 값으로 채우거나 제거 규칙을 만들어 통과시키지 않는다.

@@ -15,7 +15,7 @@ from batch import publish
 class S3:
     def __init__(self,conflict=False):
         self.original=json.dumps({"run_id":"old","data_uri":"s3://previous/data"}).encode()
-        self.objects={"cleaned/work/_current.json":self.original}
+        self.objects={"cleaned/bus_monthly/_current.json":self.original}
         self.conflict=conflict
         self.meta=SimpleNamespace(events=Events(self))
     def get_object(self,**kw):
@@ -23,7 +23,7 @@ class S3:
             raise ClientError({"Error":{"Code":"NoSuchKey","Message":"missing"}},"GetObject")
         return dict(Body=io.BytesIO(self.objects[kw["Key"]]),ETag='"old"')
     def put_object(self,**kw):
-        if kw["Key"] in ("cleaned/work/_current.json","cleaned/rent/_current/dt=2026-12-06.json"):
+        if kw["Key"] in ("cleaned/bus_monthly/_current.json","cleaned/rent/_current/dt=2026-12-06.json"):
             assert "IfMatch" not in kw and "IfNoneMatch" not in kw
             request=SimpleNamespace(headers={})
             self.meta.events.handler(request)
@@ -59,7 +59,7 @@ class Frame:
 
 
 def context(s3,mode):
-    args=SimpleNamespace(source="work",mode=mode,analytics_bucket="test")
+    args=SimpleNamespace(source="bus_monthly",mode=mode,analytics_bucket="test")
     inputs=SimpleNamespace(s3=s3,items={},unchanged=lambda:None)
     return args,inputs
 
@@ -67,35 +67,35 @@ def context(s3,mode):
 def test_validation_never_writes():
     s3=S3();frame=Frame();args,inputs=context(s3,"validate")
     publish(args,inputs,frame,[])
-    assert frame.writes==0 and s3.objects["cleaned/work/_current.json"]==s3.original
+    assert frame.writes==0 and s3.objects["cleaned/bus_monthly/_current.json"]==s3.original
 
 
 def test_bad_readback_keeps_existing_pointer():
     s3=S3();args,inputs=context(s3,"publish")
     with pytest.raises(ValueError,match="row count differs"):publish(args,inputs,Frame(readback=2),[])
-    assert s3.objects["cleaned/work/_current.json"]==s3.original
+    assert s3.objects["cleaned/bus_monthly/_current.json"]==s3.original
 
 
 def test_concurrent_publication_cannot_replace_pointer():
     s3=S3(conflict=True);args,inputs=context(s3,"publish")
     with pytest.raises(ClientError,match="PreconditionFailed"):publish(args,inputs,Frame(),[])
-    assert s3.objects["cleaned/work/_current.json"]==s3.original
+    assert s3.objects["cleaned/bus_monthly/_current.json"]==s3.original
 
 
 def test_good_publication_advances_pointer():
     s3=S3();args,inputs=context(s3,"publish")
     publish(args,inputs,Frame(),[])
-    current=json.loads(s3.objects["cleaned/work/_current.json"])
+    current=json.loads(s3.objects["cleaned/bus_monthly/_current.json"])
     assert current["rows"]==3 and current["previous_run_id"]=="old"
-    assert "/cleaned/work/_versions/" in current["data_uri"]
+    assert "/cleaned/bus_monthly/_versions/" in current["data_uri"]
 
 
 def test_legacy_pointer_is_read_but_new_pointer_is_written():
-    s3=S3();del s3.objects["cleaned/work/_current.json"]
-    s3.objects["cleaned/_manifests/work.json"]=s3.original
+    s3=S3();del s3.objects["cleaned/bus_monthly/_current.json"]
+    s3.objects["cleaned/_manifests/bus_monthly.json"]=s3.original
     original_put=s3.put_object
     def put(**kw):
-        if kw["Key"]=="cleaned/work/_current.json":
+        if kw["Key"]=="cleaned/bus_monthly/_current.json":
             request=SimpleNamespace(headers={})
             s3.meta.events.handler(request)
             assert request.headers=={"If-None-Match":"*"}
@@ -104,7 +104,7 @@ def test_legacy_pointer_is_read_but_new_pointer_is_written():
     s3.put_object=put
     args,inputs=context(s3,"publish")
     publish(args,inputs,Frame(),[])
-    assert json.loads(s3.objects["cleaned/work/_current.json"])["previous_run_id"]=="old"
+    assert json.loads(s3.objects["cleaned/bus_monthly/_current.json"])["previous_run_id"]=="old"
 
 
 def test_rent_keeps_existing_direct_partition_contract():

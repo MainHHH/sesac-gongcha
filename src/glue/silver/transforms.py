@@ -88,28 +88,6 @@ def stock_hourly(raw, station):
         F.to_date("obs_ts").alias("dt"))
 
 
-WORK_VALUES = ["tot_wrc_popltn_co", "ml_wrc_popltn_co", "fml_wrc_popltn_co"] + [
-    f"{prefix}_{age}_wrc_popltn_co" for prefix in ("agrde", "mag", "fag")
-    for age in ("10", "20", "30", "40", "50", "60_above")]
-
-
-def work(raw):
-    raw = standardize(raw)
-    require(raw, ["stdr_yyqu_cd", "adstrd_cd", "adstrd_cd_nm", *WORK_VALUES])
-    df = raw.select(text("stdr_yyqu_cd").alias("stdr_yyqu_cd"),
-                    text("adstrd_cd").alias("adstrd_cd"),
-                    text("adstrd_cd_nm").alias("adstrd_cd_nm"),
-                    *[integer(c).alias(c) for c in WORK_VALUES])
-    df = df.filter(F.col("stdr_yyqu_cd").rlike(r"^[0-9]{4}[1-4]$")
-                    & F.col("adstrd_cd").rlike(r"^[0-9]{8}$"))
-    df = df.filter((F.col("stdr_yyqu_cd") >= "20233") & F.col("adstrd_cd").startswith("11"))
-    df = df.withColumn("adstrd_cd_nm", F.when(F.col("adstrd_cd") == "11620685", "관악구_신사동")
-        .when(F.col("adstrd_cd") == "11680510", "강남구_신사동").otherwise(F.col("adstrd_cd_nm")))
-    df = df.dropDuplicates()
-    unique(df, ["stdr_yyqu_cd", "adstrd_cd"])
-    return df
-
-
 HOURS = [f"hr_{h}_get_{direction}_nope" for direction in ("on", "off") for h in range(24)]
 
 

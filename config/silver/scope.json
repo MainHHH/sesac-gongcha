@@ -2,7 +2,6 @@
   "scope": [
     "rent",
     "stock_hourly",
-    "work",
     "aws",
     "bus_monthly",
     "metro_monthly",
@@ -32,10 +31,6 @@
     "stock_hourly": {
       "url": "https://app.notion.com/p/42b24bce779880e3b65adc92cd130743?pvs=204",
       "last_edited_at": "2026-12-04T07:54:09.636Z"
-    },
-    "work": {
-      "url": "https://app.notion.com/p/42b24bce7798801f90c4feed38ea908f?pvs=204",
-      "last_edited_at": "2026-12-04T06:14:09.584Z"
     },
     "kbo": {
       "url": "https://app.notion.com/p/42b24bce779880308b75def10b25a466?pvs=204",

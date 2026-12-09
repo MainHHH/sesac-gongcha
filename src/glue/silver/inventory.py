@@ -7,7 +7,7 @@ import boto3
 
 
 def inventory(s3,bucket):
-    names=["rent","stock_hourly","work","kma_aws_daily","bus_monthly","metro_monthly","kbo",
+    names=["rent","stock_hourly","kma_aws_daily","bus_monthly","metro_monthly","kbo",
            "station","bus_stop_locations","metro_station_master","kma_station_info","dong_boundaries"]
     report=[]
     for name in names:

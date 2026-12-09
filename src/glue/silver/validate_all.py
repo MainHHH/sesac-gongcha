@@ -14,8 +14,8 @@ import boto3
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--execute",action="store_true")
-    p.add_argument("--sources",nargs="+",choices=["stock_hourly","work","bus_monthly","metro_monthly","aws"],
-                   default=["stock_hourly","work","bus_monthly","metro_monthly","aws"])
+    p.add_argument("--sources",nargs="+",choices=["stock_hourly","bus_monthly","metro_monthly","aws"],
+                   default=["stock_hourly","bus_monthly","metro_monthly","aws"])
     args=p.parse_args()
     plan=[{"source":source,"arguments":{"--source":source,"--mode":"validate","--partition":"auto"}}
           for source in args.sources]

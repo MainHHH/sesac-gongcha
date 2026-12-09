@@ -44,15 +44,6 @@ def test_stock_legacy_schema_does_not_invent_ids(spark):
         tx.stock_hourly(raw,raw)
 
 
-def test_work_integer_validation_and_name_overrides(spark):
-    row=dict(stdr_yyqu_cd="20233",adstrd_cd="11620685",adstrd_cd_nm="신사동")
-    row.update({c:"10.0" for c in tx.WORK_VALUES})
-    row["ml_wrc_popltn_co"]="10.5";row["fml_wrc_popltn_co"]="-1"
-    out=tx.work(spark.createDataFrame([row])).first()
-    assert out.adstrd_cd_nm=="관악구_신사동" and out.tot_wrc_popltn_co==10
-    assert out.ml_wrc_popltn_co is None and out.fml_wrc_popltn_co is None
-
-
 def test_weather_filters_summaries_and_missing_values(spark):
     base=dict(ym="2023-09",stn_id="400",stn_ko="강남",tm="01",ta_day="0",ta_min="0",ta_max="1",
               rn_day="0",ws_ins_max="2",ws_day="1")
