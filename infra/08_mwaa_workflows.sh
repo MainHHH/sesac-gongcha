@@ -1,9 +1,14 @@
 #!/bin/bash
 # 배치 조율 (기획안 4장): MWAA Serverless 워크플로 3개. 여러 번 실행해도 안전하다.
-#   gongcha-dev-batch-daily      매일 03:00 KST  rent, stock_hourly, station
+#   gongcha-dev-batch-daily      매일 03:00 KST  rent, stock_hourly, station, kbo_games(2026-12-09)
 #   gongcha-dev-batch-monthly    매월 7일 04:00 KST  bus_monthly, metro_monthly, metro_station_master, bus_stop_locations,
 #                                kma_station_info (기상청 지점정보, 실행 전날 기준 목록), kma_aws_daily (기상청 월보, 약 3개월 늦게 발간되어 최근 4개월을 본다)
 #   gongcha-dev-batch-quarterly  1·4·7·10월 15일 05:00 KST  work
+# 인자로 YAML 파일을 주면 그 워크플로만 배포한다. 예: ./08_mwaa_workflows.sh ../src/workflows/gongcha-dev-batch-quarterly.yaml
+# 주의(2026-12-09): 배포된 daily·monthly는 이 저장소의 수집 태스크에 silver 작업자가 실버 태스크를 더한 정의다
+#   (ops workflows/silver-auto/*.yaml). 이 스크립트로 daily·monthly를 배포하면 실버 태스크가 빠진다. 수집 태스크를 바꿀 때는
+#   배포된 정의(aws mwaa-serverless get-workflow)에 같은 변경을 더해 silver-auto에 새 파일로 올리고 update-workflow 한다.
+#   12-09 kbo_games 추가: workflows/silver-auto/gongcha-dev-batch-daily-3stage-kbo-20261209.yaml
 # 정의는 src/workflows/*.yaml (Python DAG를 AWS dag-converter로 변환·검증한 YAML). 일정은 YAML의 schedule(UTC cron)이다.
 # timedelta의 seconds는 정수로 둔다. dag-converter는 300.0처럼 소수로 내보내는데, 그러면 "For input string: 3600.0"으로 등록이 거부된다.
 # 이미 있는 워크플로를 고치면 MWAA Serverless가 새 버전을 만들고 이전 버전의 일정을 끈다.
@@ -21,7 +26,10 @@ aws logs create-log-group --log-group-name "$LOG_GROUP" 2>/dev/null || true
 aws logs put-retention-policy --log-group-name "$LOG_GROUP" --retention-in-days 14 2>/dev/null \
   || log "경고: 로그 보존 기간을 설정하지 못했습니다: $LOG_GROUP"
 
-for file in "$REPO"/src/workflows/*.yaml; do
+files=("$@")
+[ ${#files[@]} -eq 0 ] && files=("$REPO"/src/workflows/*.yaml)
+for file in "${files[@]}"; do
+  [ -f "$file" ] || { log "파일이 없습니다: $file"; exit 1; }
   name="$(basename "$file" .yaml)"
   key="workflows/$name.yaml"
   aws s3 cp "$file" "s3://$BUCKET_OPS/$key" --only-show-errors

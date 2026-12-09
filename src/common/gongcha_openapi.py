@@ -298,3 +298,33 @@ def kma_station_info(key, kind, moment=None, timeout=70, attempts=3):
     if not rows:
         raise CollectionError(f'KMA station info {kind}: no stations')
     return rows
+
+
+# KBO 공식 사이트의 웹 요청(KBO 이용 승인 2026-12). 키가 없고, 요청 사이에 KBO_PAUSE초 쉰다.
+KBO = 'https://www.koreabaseball.com'
+KBO_HEADERS = {'User-Agent': 'Mozilla/5.0 (gongcha-edu-project)', 'X-Requested-With': 'XMLHttpRequest'}
+KBO_PAUSE = 2
+
+
+def kbo_post(endpoint, referer, **form):
+    time.sleep(KBO_PAUSE)
+    request = Request(KBO + endpoint, data=urlencode(form).encode(), headers=dict(KBO_HEADERS, Referer=KBO + referer))
+    return fetch(request, timeout=40)
+
+
+def kbo_schedule(season, category):
+    """일정 화면의 경기 목록. category: '0,9,6'(정규시즌) 또는 '3,4,5,7'(포스트시즌). 응답의 rows(행 원본)."""
+    payload = kbo_post('/ws/Schedule.asmx/GetScheduleList', '/Schedule/Schedule.aspx',
+                       leId=1, srIdList=category, seasonId=season, gameMonth='', teamId='')
+    if not isinstance(payload, dict) or 'rows' not in payload:
+        raise CollectionError(f'KBO schedule {season} {category}: no rows field')
+    return payload['rows']
+
+
+def kbo_scoreboard(season, sr_id, game_id):
+    """경기 하나의 스코어보드 응답 원본. 경기 구분(srId)이 틀리면 KBO가 code 200을 돌려주므로 None."""
+    payload = kbo_post('/ws/Schedule.asmx/GetScoreBoardScroll', '/Schedule/GameCenter/Main.aspx',
+                       leId=1, srId=sr_id, seasonId=season, gameId=game_id)
+    if isinstance(payload, dict) and payload.get('code') == '100' and payload.get('G_ID') == game_id:
+        return payload
+    return None

@@ -28,6 +28,8 @@ Arguments (--name value; Glue's own system arguments are ignored):
                     Locally the keys can come from SEOUL_OPEN_DATA_KEY / KMA_APIHUB_KEY instead.
     --workers       units collected in parallel (default 3)
     --allow_decrease  "true" to overwrite even when the row count drops (manual repair only)
+    --kbo_refresh_days  kbo_games: scoreboards of games within this many days before today are fetched again
+                    (default KBO_REFRESH_DAYS); older ones are reused from the stored season.
     --cadence       daily | monthly | quarterly (set by the workflows). When the run succeeds, it adds 1 to the
                     CloudWatch metric Gongcha/Batch CollectSucceeded{Cadence}. An alarm (09_alerts.sh) fires
                     when the daily cadence has no success for 26 hours: schedule off, workflow not started, stopped.
@@ -37,6 +39,8 @@ Unit kinds:
     obs_month  one month of observations (ym=), always the whole month up to yesterday.
     pub_month  one published month (ym=). A month that is not published yet is skipped, not failed.
     snapshot   the whole dataset as of today (snapshot=<collection date>).
+    season     one KBO season (season=YYYY), rebuilt whole every run: the season of the process date, or every
+               season from --start to --end. A season with no games yet is skipped, not failed.
 The run fails if any unit fails; units that succeeded are kept.
 """
 
@@ -47,6 +51,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import sys
 import tempfile
 
@@ -81,7 +86,16 @@ SOURCES = {
     # Seoul stations; ym = report month, published about three months late, 2010-01 is the first.
     'kma_station_info': ('ym', 'obs_month', 'stn_inf'),
     'kma_aws_daily': ('ym', 'pub_month', 'getDailyAwsData'),
+    # KBO 웹 요청(승인 2026-12). 서울 구장(잠실·고척)의 정규시즌·포스트시즌 일정 행마다 그 경기의 스코어보드 응답을 묶어
+    # 한 줄로 둔다(시범경기 제외). 취소 경기는 scoreboard가 null이다. 실버는 경기 날짜·구장·예정 시작·실제 종료·관중 수만 쓴다.
+    'kbo_games': ('season', 'season', 'GetScheduleList+GetScoreBoardScroll'),
 }
+KEYLESS = ('kbo_games',)                              # no API key: the secret is not read
+STATUS_SOURCE = {'kbo_games': 'web'}                  # raw_batch_status "source" (default 'api')
+KBO_SEOUL = ('잠실', '고척')
+KBO_CATEGORIES = {'0,9,6': ('0', '9', '6'), '3,4,5,7': ('3', '4', '5', '7')}   # 정규시즌, 포스트시즌 (시범경기 '1' 제외)
+KBO_ROUND_SR = {'WC': '4', '준PO': '3', 'PO': '5', 'KS': '7'}                  # 비고 앞머리 → 스코어보드 srId 첫 시도값
+KBO_REFRESH_DAYS = 3                                  # scoreboards of games this recent are fetched again (KBO corrections)
 # published months looked back from the process date (default PUBLISHED_MONTHS_BACK)
 MONTHS_BACK = {'kma_aws_daily': 4}
 KMA_STATION_KINDS = ('AWS',)                          # SFC (ASOS) dropped 2026-12-07: its Seoul station 108 is already in AWS
@@ -196,7 +210,7 @@ def window(source, args, target):
         if kind == 'pub_month':
             first = add_months(month_start(last), -MONTHS_BACK.get(source, PUBLISHED_MONTHS_BACK))
             last = add_months(month_start(last), -1)
-        elif kind == 'snapshot':
+        elif kind in ('snapshot', 'season'):
             first = last
         else:
             mode = args.get('window_base', 'collected')
@@ -224,6 +238,9 @@ def units(source, first, last):
     yesterday = today_kst() - timedelta(days=1)
     if kind == 'snapshot':
         yield today_kst().isoformat(), None
+    elif kind == 'season':
+        for year in range(first.year, last.year + 1):
+            yield str(year), year
     elif kind == 'day':
         if last > yesterday:
             print(json.dumps({'warning': f'{source}: end {last} is clipped to yesterday {yesterday}'}))
@@ -245,7 +262,58 @@ def units(source, first, last):
             month = add_months(month, 1)
 
 
-def records(source, keys, unit):
+def kbo_text(cell):
+    return re.sub(r'<[^>]+>', '', cell.get('Text') or '').strip()
+
+
+def kbo_games(season, previous):
+    """One line per Seoul schedule row of the season: the row and its scoreboard response, both as received.
+    previous: the lines already stored for the season; their scoreboards are reused except for recent games."""
+    reuse = {}
+    for line in previous or ():
+        board = line.get('scoreboard')
+        if board and board.get('G_DT', '') < (today_kst() - timedelta(days=KBO_REFRESH_DAYS)).isoformat():
+            reuse[board['G_ID']] = board
+    fetched = 0
+    for category, sr_ids in KBO_CATEGORIES.items():
+        day = None
+        for row in api.kbo_schedule(season, category):
+            cells = row.get('row') or []
+            if cells and cells[0].get('Class') == 'day':
+                day = cells[0].get('Text')            # 일정표는 같은 날 첫 행에만 날짜 셀이 있다
+                cells = cells[1:]
+            if len(cells) < 8 or kbo_text(cells[6]) not in KBO_SEOUL:
+                continue
+            stadium, note = kbo_text(cells[6]), kbo_text(cells[7])
+            found = re.search(r'gameId=(\w+)', ' '.join(c.get('Text') or '' for c in cells))
+            game_id = found.group(1) if found else None
+            board = None
+            if re.search(r'\d+vs\d+', kbo_text(cells[1])):  # 점수가 있으면 치른 경기
+                if not game_id or not day:
+                    raise api.CollectionError(f'KBO {season}: played game without id or date ({day} {stadium})')
+                board = reuse.get(game_id)
+                if board is None:
+                    first = next((v for k, v in KBO_ROUND_SR.items() if note.startswith(k + ' ')), sr_ids[0])
+                    for sr_id in (first,) + tuple(s for s in sr_ids if s != first):
+                        board = api.kbo_scoreboard(season, sr_id, game_id)
+                        if board:
+                            break
+                    if board is None:
+                        raise api.CollectionError(f'KBO {season}: no scoreboard for {game_id}')
+                    fetched += 1
+                if board.get('S_NM') != stadium:
+                    raise api.CollectionError(f'KBO {game_id}: stadium {board.get("S_NM")} != schedule {stadium}')
+                if board.get('G_DT', '').replace('-', '')[4:] != re.sub(r'\D', '', re.sub(r'<[^>]+>', '', day))[:4]:
+                    raise api.CollectionError(f'KBO {game_id}: date {board.get("G_DT")} != schedule {day}')
+            yield {'season': str(season), 'category': category, 'day': day, 'game_id': game_id,
+                   'schedule': row, 'scoreboard': board}
+    print(json.dumps({'note': f'kbo_games {season}: {fetched} scoreboards fetched, {len(reuse)} reusable'}))
+
+
+def records(source, keys, unit, previous=None):
+    if source == 'kbo_games':
+        yield from kbo_games(unit, previous)
+        return
     seoul = keys.get('seoul_open_data')
     if source == 'kma_station_info':
         first, _ = unit
@@ -350,21 +418,41 @@ class Target:
         if not (key.startswith('raw/batch/') or key.startswith('raw/batch_status/')):
             raise ValueError(f'refusing to write outside raw/batch and raw/batch_status: {key}')
 
+    def read_jsonl_gz(self, key):
+        """The rows of a stored data.jsonl.gz, or None when it does not exist."""
+        if self.local_dir:
+            path = os.path.join(self.local_dir, key)
+            if not os.path.exists(path):
+                return None
+            with open(path, 'rb') as stream:
+                body = stream.read()
+        else:
+            from botocore.exceptions import ClientError
+            try:
+                body = self.s3.get_object(Bucket=self.bucket, Key=key)['Body'].read()
+            except ClientError as error:
+                if error.response['Error']['Code'] in ('NoSuchKey', '404'):
+                    return None
+                raise
+        return [json.loads(line) for line in gzip.decompress(body).decode('utf-8').splitlines() if line]
+
 
 def collect_unit(source, keys, target, value, unit, allow_decrease=False):
     partition_key, kind, service = SOURCES[source]
     status_key = f'raw/batch_status/{source}/{value}.json'
+    data_key = f'raw/batch/{source}/{partition_key}={value}/data.jsonl.gz'
+    previous_rows = target.read_jsonl_gz(data_key) if kind == 'season' else None
     handle, path = tempfile.mkstemp(suffix='.jsonl.gz')
     os.close(handle)
     try:
         count = raw_bytes = 0
         with gzip.open(path, 'wb', compresslevel=3) as store:
-            for row in records(source, keys, unit):
+            for row in records(source, keys, unit, previous_rows):
                 raw_bytes += store.write((json.dumps(row, ensure_ascii=False, separators=(',', ':')) + '\n')
                                          .encode('utf-8'))
                 count += 1
         if count == 0:
-            if kind == 'pub_month':
+            if kind in ('pub_month', 'season'):
                 raise NotPublished(f'{source} {value} is not published yet')
             raise api.CollectionError('the source returned no rows; nothing saved')
         previous = target.read_json(status_key)
@@ -376,10 +464,11 @@ def collect_unit(source, keys, target, value, unit, allow_decrease=False):
                 digest.update(chunk)
         size = os.path.getsize(path)
         status = {'service': service, 'partition': value, 'rows': count, 'bytes': size, 'raw_bytes': raw_bytes,
-                  'fetched_at': datetime.now(KST).isoformat(timespec='seconds'), 'source': 'api',
+                  'fetched_at': datetime.now(KST).isoformat(timespec='seconds'),
+                  'source': STATUS_SOURCE.get(source, 'api'),
                   'sha256': digest.hexdigest()}
         # data first, then the status record: a record always points at data that is already there
-        target.put_file(f'raw/batch/{source}/{partition_key}={value}/data.jsonl.gz', path)
+        target.put_file(data_key, path)
         target.put_bytes(status_key, (json.dumps(status, ensure_ascii=False) + '\n').encode('utf-8'))
         result = {'source': source, 'partition': value, 'rows': count, 'bytes': size, 'outcome': 'saved'}
         if previous:
@@ -421,6 +510,8 @@ def main(argv):
     if bool(args.get('raw_bucket')) == bool(args.get('local_dir')):
         raise SystemExit('give exactly one of --raw_bucket or --local_dir')
     allow_decrease = args.get('allow_decrease', 'false').lower() == 'true'
+    global KBO_REFRESH_DAYS
+    KBO_REFRESH_DAYS = int(args.get('kbo_refresh_days', KBO_REFRESH_DAYS))
     target = Target(args.get('raw_bucket'), args.get('local_dir'))
     first, last, base = window(source, args, target)
     todo = list(units(source, first, last))
@@ -433,7 +524,7 @@ def main(argv):
         report_success(args)
         return
 
-    keys = load_keys(args)
+    keys = {} if source in KEYLESS else load_keys(args)
     fatal = []
 
     def run(item):
