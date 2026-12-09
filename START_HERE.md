@@ -25,5 +25,4 @@
 rent 전처리도 공통 batch 작업 코드에 통합했다. AWS 검증과 소비 경로 전환 전까지 기존 rent 자동화를 유지한다. 공통 작업 대상은 stock_hourly, aws, bus_monthly, metro_monthly, kbo다.
 KBO는 코드가 준비되어 있으나 원본 적재 전이라 실행은 보류한다. 제외한 station 등 6개는 독립 Silver 작업을 만들지 않는다.
 
-새 워크플로우 YAML은 src/workflows/silver-review/의 검토본이며 바로 운영 경로에 올리지 않는다.
-원천별 검증 통과 후 현재 운영 YAML과 합쳐 배포한다.
+2026-12-09에 검토본의 세 단계 Silver 태스크를 `src/workflows/` 일일·월간 운영 YAML에 반영하고 AWS에 배포했다. 두 워크플로는 `READY`·예약 상태다. 새 단계의 실제 예약 실행은 아직 확인해야 한다.
