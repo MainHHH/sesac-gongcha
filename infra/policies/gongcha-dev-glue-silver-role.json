@@ -81,6 +81,7 @@
       "Resource": [
         "arn:aws:glue:__REGION__:__ACCOUNT_ID__:catalog",
         "arn:aws:glue:__REGION__:__ACCOUNT_ID__:database/gongcha_dev_analytics_cleaned",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_analytics_cleaned/rent",
         "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_analytics_cleaned/stock_hourly",
         "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_analytics_cleaned/aws",
         "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_analytics_cleaned/bus_monthly",
