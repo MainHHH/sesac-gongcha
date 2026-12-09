@@ -382,12 +382,16 @@ def cleanup_rent_candidate(s3,bucket,candidate):
     source=urlparse(candidate.get("data_uri",""))
     prefix=source.path.lstrip("/")
     manifest_key=candidate.get("_manifest_key","")
+    run_root=prefix.removesuffix("data/")
     if (source.netloc!=bucket or not prefix.startswith("cleaned/rent/_runs/")
-            or not manifest_key.startswith("cleaned/rent/_runs/")):
+            or not prefix.endswith("/data/") or manifest_key!=run_root+"manifest.json"):
         raise ValueError("Refusing to clean up a rent candidate outside its run prefix")
     for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket,Prefix=prefix):
         objects=[{"Key":item["Key"]} for item in page.get("Contents",[])]
-        if objects:s3.delete_objects(Bucket=bucket,Delete={"Objects":objects})
+        if objects:
+            response=s3.delete_objects(Bucket=bucket,Delete={"Objects":objects})
+            if response.get("Errors"):
+                raise RuntimeError(f"Rent candidate cleanup failed: {response['Errors']}")
     s3.delete_object(Bucket=bucket,Key=manifest_key)
 
 def commit_candidates(args,s3):
