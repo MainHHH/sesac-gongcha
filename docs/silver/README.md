@@ -4,8 +4,7 @@
 station, bus_stop_locations, dong_boundaries, dong_code_links, metro_station_master,
 station_live는 독립 Silver 작업으로 만들지 않는다. 필요한 기준정보는 원본에서 참조한다.
 
-이 작업 브랜치는 origin/main(86275b6)을 기준으로 정리했다. 기존 rent Glue 작업과
-운영 중인 MWAA를 자동으로 바꾸지 않는다. 아래에는 설계 상태와 실제 AWS 실행 상태를 구분해 적었다.
+이 작업 브랜치는 origin/main(86275b6)을 기준으로 정리했다. 2026-12-09에 공통 Silver Glue 작업과 일일·월간 MWAA의 세 단계 정의를 배포했다. 기존 rent 단독 Glue 작업은 유지한다. 아래에는 설계 상태와 실제 AWS 실행 상태를 구분해 적었다.
 
 ## 실제 AWS 실행 기록 (2026-12-07)
 
@@ -133,7 +132,7 @@ _SUCCESS 파일 존재를 완료 판정에 사용하지 않는다. 실제 job �
 
 각 단계 태스크는 같은 `dag_run.run_id`를 전달해 한 실행의 후보·게시·Catalog 갱신을 연결한다. rent는 기존 Athena/Gold 경로 `cleaned/rent/dt=YYYY-MM-DD/`를 유지하고 publish 단계에서 준비 파일을 복사한다. stock_hourly와 aws는 manifest별 파티션을 갱신하며 bus_monthly와 metro_monthly는 테이블 LOCATION 및 projection 경로를 새 버전으로 바꾼다. 데이터가 없는 stock 일자와 변경 없는 weather 월은 정상 건너뜀으로 처리한다.
 
-`src/workflows/silver-review/`의 daily, monthly YAML은 검토용이다. KBO는 원본 manifest와 스키마가 확인되기 전까지 자동 워크플로에 포함하지 않는다. 실제 AWS workflow의 최신 세 단계 정의 배포 여부는 별도 확인이 필요하다. Silver 실패 알림 4개 EventBridge 규칙은 2026-12-09에 배포했으며, 설계 근거와 검증 범위는 [Silver 실패 알림 구현과 분리 근거](silver_alerts_implementation.md)에 기록했다. 실제 실패 메일 수신은 아직 검증하지 않았다.
+`src/workflows/gongcha-dev-batch-daily.yaml`과 `gongcha-dev-batch-monthly.yaml`의 세 단계 정의를 2026-12-09 AWS에 배포했고 두 워크플로가 `READY`·예약 상태임을 확인했다. `src/workflows/silver-review/`는 검토 이력이다. 분기 워크플로는 Raw 수집만 유지한다. KBO는 원본 manifest와 스키마가 확인되기 전까지 자동 워크플로에 포함하지 않는다. Silver 실패 알림 4개 EventBridge 규칙도 배포했으며, 설계 근거와 검증 범위는 [Silver 실패 알림 구현과 분리 근거](silver_alerts_implementation.md)에 기록했다. 새 단계의 실제 예약 실행과 실패 메일 수신은 아직 검증하지 않았다.
 
 Glue 실행 역할은 cleaned 후보·게시 경로에 대한 S3 권한과 Catalog의 `GetTable`, `UpdateTable`, `GetPartition`, `CreatePartition`, `UpdatePartition` 권한이 필요하다. MWAA 실행 역할은 `infra/policies/gongcha-dev-mwaa-silver-batch-policy.json`의 Glue job 실행 권한이 필요하다.
 
