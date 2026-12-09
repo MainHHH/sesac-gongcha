@@ -47,7 +47,7 @@ target_json() {
 import json, sys
 arn, template, paths = sys.argv[1:]
 lines = open(template, encoding="utf-8").read().splitlines()
-input_template = "\n".join(json.dumps(line, ensure_ascii=False) for line in lines if line.strip())
+input_template = json.dumps("\n".join(line for line in lines if line.strip()), ensure_ascii=False)
 print(json.dumps([{"Id":"silver-sns","Arn":arn,"InputTransformer":{
     "InputPathsMap":json.loads(paths),"InputTemplate":input_template}}], ensure_ascii=False))
 PY
