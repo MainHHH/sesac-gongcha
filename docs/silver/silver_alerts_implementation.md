@@ -25,9 +25,20 @@ Silver 원천은 수집 의존성을 충족한 뒤 같은 순서로 처리한다
 
 ## 배포 및 검증 상태 (2026-12-09 KST)
 
-`silver-layer-expansion` 브랜치의 배포 스크립트와 메시지 템플릿을 기준으로 네 EventBridge 규칙을 `ap-northeast-2`에 생성했다. 네 규칙 모두 `ENABLED`이고 SNS 대상 등록 실패 건수는 0이다. SNS 주제에는 확인 완료된 이메일 구독 1개가 있으며, 주제 정책은 `gongcha-dev-silver-*` EventBridge 규칙의 게시를 허용한다. 각 규칙의 예시 실패 이벤트는 `TestEventPattern`에서 일치했다. 메시지 변환 템플릿은 단일 JSON 문자열로 수정해 AWS 설정과 배포 스크립트에 함께 반영했다.
+`silver-layer-expansion` 브랜치의 배포 스크립트로 네 EventBridge 규칙을 `ap-northeast-2`에 구성했다. 네 규칙 모두 `ENABLED`이고 SNS 대상은 `gongcha-dev-silver-alerts`다. 구독이 확인된 이메일은 1개다. 규칙별 예시 이벤트 매칭과 무관한 작업의 제외를 `TestEventPattern`으로 확인했다.
 
-2026-12-09에 공통 Silver Glue 작업과 일일·월간 워크플로의 세 단계 정의를 AWS에 배포했다. 두 워크플로는 `READY`·예약 상태이며 기존 `silver_*` 단일 태스크는 새 정의에서 제거됐다. 분기 워크플로는 Raw 수집만 유지한다. 이 검증은 워크플로 등록과 예시 이벤트 매칭까지다. 새 단계의 실제 예약 실행과 각 실패 상황에서 이메일이 도착하는지는 별도 확인이 필요하다. 기존 `gongcha-dev-silver-task-failure` 및 전체 배치 실패 규칙도 유지 중이므로, 겹치는 실패의 중복 알림 여부를 운영 실행에서 확인해야 한다.
+실제 AWS 실패 이벤트와 메일 수신도 다음과 같이 확인했다.
+
+| 규칙 | AWS 실패 시험 | 메일 수신 |
+| --- | --- | --- |
+| 전처리·검증 | 수동 전용 MWAA 테스트 워크플로의 `preprocess_validate_silver_alert_test` 태스크가 최종 `FAILED` | 확인 |
+| 게시 | 같은 워크플로의 `publish_silver_alert_test` 태스크가 최종 `FAILED` | 확인 |
+| Catalog 갱신 | 같은 워크플로의 `catalog_silver_alert_test` 태스크가 최종 `FAILED` | 확인 |
+| 수동 실행 | `gongcha-dev-silver-manual` Glue 작업을 잘못된 `--mode`로 실행해 `FAILED` | 두 번째 시험에서 확인 |
+
+세 MWAA 시험 태스크는 예약 없는 테스트 워크플로에서 Bash 명령으로 의도적으로 실패시켰다(실행 ID `TwWuyhSFjSPI8kk`). 실제 Silver 전처리·게시·Catalog 데이터 작업을 실패시킨 시험은 아니다. 시험 뒤 워크플로 정의는 원래 버전으로 복구했다. 수동 Glue 시험은 유효하지 않은 모드가 인자 파싱에서 거부되도록 했으며 데이터 게시 전에 종료됐다. 첫 수동 시험에서는 메일이 확인되지 않아 입력 변환기에서 선택적인 `detail.message` 필드를 제거했다. 두 번째 시험(`jr_c43059ec70dd95fb8e1652ed13da36ca370b7f95728e5257027ff513b1e361e4`)의 메일 수신을 확인했다. 첫 메일 누락의 정확한 원인은 전달 지표 조회 권한이 없어 확정하지 못했다.
+
+2026-12-09에 공통 Silver Glue 작업과 일일·월간 워크플로의 세 단계 정의를 AWS에 배포했다. 두 워크플로는 `READY`·예약 상태이며 기존 `silver_*` 단일 태스크는 새 정의에서 제거됐다. 분기 워크플로는 Raw 수집만 유지한다. 다음 검증은 실제 예약 실행에서 세 단계가 정상 완료되고 current manifest 및 Glue Catalog가 예상 결과를 가리키는지 확인하는 것이다. 기존 `gongcha-dev-silver-task-failure` 규칙과 공통 배치 실패 규칙은 유지돼 있으므로 워크플로 실패 시 공통 알림이 추가로 갈 수 있다.
 
 ## 권한
 
