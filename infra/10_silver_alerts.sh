@@ -89,4 +89,4 @@ ensure_rule manual-failure \
   "$(printf '{"source":["aws.glue"],"detail-type":["Glue Job State Change"],"detail":{"jobName":["%s-silver-manual"],"state":["FAILED","TIMEOUT"]}}' "$PREFIX")" \
   "Manual Silver Glue job failed or timed out" \
   "silver-manual-failure.txt" \
-  '{"job":"$.detail.jobName","state":"$.detail.state","run":"$.detail.jobRunId","msg":"$.detail.message","time":"$.time"}'
+  '{"job":"$.detail.jobName","state":"$.detail.state","run":"$.detail.jobRunId","time":"$.time"}'
