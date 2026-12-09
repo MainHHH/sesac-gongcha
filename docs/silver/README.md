@@ -134,7 +134,7 @@ _SUCCESS 파일 존재를 완료 판정에 사용하지 않는다. 실제 job �
 
 각 단계 태스크는 같은 `dag_run.run_id`를 전달해 한 실행의 후보·게시·Catalog 갱신을 연결한다. rent는 기존 Athena/Gold 경로 `cleaned/rent/dt=YYYY-MM-DD/`를 유지하고 publish 단계에서 준비 파일을 복사한다. stock_hourly와 aws는 manifest별 파티션을 갱신하며 bus_monthly와 metro_monthly는 테이블 LOCATION 및 projection 경로를 새 버전으로 바꾼다. work는 기존 snapshot projection 동기화를 Catalog 단계에서 실행한다. 데이터가 없는 stock 일자와 변경 없는 weather 월은 정상 건너뜀으로 처리한다.
 
-`src/workflows/silver-review/`의 daily, monthly, quarterly YAML은 검토용이다. KBO는 원본 manifest와 스키마가 확인되기 전까지 자동 워크플로에 포함하지 않는다. 실제 AWS workflow와 알림 규칙은 필요한 IAM 권한이 준비된 뒤 배포한다.
+`src/workflows/silver-review/`의 daily, monthly, quarterly YAML은 검토용이다. KBO는 원본 manifest와 스키마가 확인되기 전까지 자동 워크플로에 포함하지 않는다. 실제 AWS workflow의 최신 세 단계 정의 배포 여부는 별도 확인이 필요하다. Silver 실패 알림 4개 EventBridge 규칙은 2026-12-09에 배포했으며, 설계 근거와 검증 범위는 [Silver 실패 알림 구현과 분리 근거](silver_alerts_implementation.md)에 기록했다. 실제 실패 메일 수신은 아직 검증하지 않았다.
 
 Glue 실행 역할은 cleaned 후보·게시 경로에 대한 S3 권한과 Catalog의 `GetTable`, `UpdateTable`, `GetPartition`, `CreatePartition`, `UpdatePartition` 권한이 필요하다. MWAA 실행 역할은 `infra/policies/gongcha-dev-mwaa-silver-batch-policy.json`의 Glue job 실행 권한이 필요하다.
 
