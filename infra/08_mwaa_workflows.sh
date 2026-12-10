@@ -1,10 +1,11 @@
 #!/bin/bash
-# 배치 조율 (기획안 4장): MWAA Serverless 워크플로 3개. 여러 번 실행해도 안전하다.
+# 배치 조율 (기획안 4장): MWAA Serverless 워크플로 2개. 여러 번 실행해도 안전하다.
 #   gongcha-dev-batch-daily      매일 03:00 KST  rent, stock_hourly, station, kbo_games(2026-12-09)
 #   gongcha-dev-batch-monthly    매월 7일 04:00 KST  bus_monthly, metro_monthly, metro_station_master, bus_stop_locations,
 #                                kma_station_info (기상청 지점정보, 실행 전날 기준 목록), kma_aws_daily (기상청 월보, 약 3개월 늦게 발간되어 최근 4개월을 본다)
-#   gongcha-dev-batch-quarterly  1·4·7·10월 15일 05:00 KST  work
-# 인자로 YAML 파일을 주면 그 워크플로만 배포한다. 예: ./08_mwaa_workflows.sh ../src/workflows/gongcha-dev-batch-quarterly.yaml
+#   (gongcha-dev-batch-quarterly는 2026-12-10 직장인구 수집 중단으로 정의를 지웠다. 삭제 권한이 없어 워크플로는 예약 없는
+#    정의 ops workflows/retired/gongcha-dev-batch-quarterly-unscheduled-20261210.yaml로 남아 있다. 관리자가 지운다.)
+# 인자로 YAML 파일을 주면 그 워크플로만 배포한다. 예: ./08_mwaa_workflows.sh ../src/workflows/gongcha-dev-batch-alert-test.yaml
 # 주의(2026-12-09): 배포된 daily·monthly는 이 저장소의 수집 태스크에 silver 작업자가 실버 태스크를 더한 정의다
 #   (ops workflows/silver-auto/*.yaml). 이 스크립트로 daily·monthly를 배포하면 실버 태스크가 빠진다. 수집 태스크를 바꿀 때는
 #   배포된 정의(aws mwaa-serverless get-workflow)에 같은 변경을 더해 silver-auto에 새 파일로 올리고 update-workflow 한다.

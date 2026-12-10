@@ -15,7 +15,7 @@ spec() {   # 테이블 -> "파티션열 시작 끝"
     *) echo "snapshot 0000 9999" ;;
   esac
 }
-TABLES="${*:-rent stock_hourly asos bus_monthly metro_monthly living_population station bus_stop_locations metro_station_master culture_events work resident dong_code_history dong_code_links}"
+TABLES="${*:-rent stock_hourly asos bus_monthly metro_monthly living_population station bus_stop_locations metro_station_master culture_events resident dong_code_history dong_code_links}"
 bad=0
 printf '%-22s %8s %14s %14s %6s %6s %8s\n' table parts status_rows athena_rows diff unrec scanned
 for t in $TABLES; do

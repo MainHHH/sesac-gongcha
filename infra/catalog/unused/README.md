@@ -11,5 +11,6 @@
 | 상주인구 `resident` | `unused/batch/resident/`, `unused/batch_status/resident/` |
 | 실시간 도시데이터 `city_data` | `unused/live/city_data/`, `unused/live_status/city_data/` |
 | 기상청 초단기실황 `weather_grid` | `unused/live/weather_grid/`, `unused/live_status/weather_grid/` |
+| 직장인구 `work` (2026-12-10 제외·이동) | `unused/batch/work/`, `unused/batch_status/work/` |
 
 Athena 테이블은 지웠다. 다시 조회하려면 이 폴더의 DDL(LOCATION이 `unused/`)로 만든다. `05_glue_catalog.sh`는 이 폴더를 읽지 않는다.

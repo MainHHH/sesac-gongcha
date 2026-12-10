@@ -30,7 +30,7 @@ Arguments (--name value; Glue's own system arguments are ignored):
     --allow_decrease  "true" to overwrite even when the row count drops (manual repair only)
     --kbo_refresh_days  kbo_games: scoreboards of games within this many days before today are fetched again
                     (default KBO_REFRESH_DAYS); older ones are reused from the stored season.
-    --cadence       daily | monthly | quarterly (set by the workflows). When the run succeeds, it adds 1 to the
+    --cadence       daily | monthly (set by the workflows; quarterly was used by work until 2026-12-10). When the run succeeds, it adds 1 to the
                     CloudWatch metric Gongcha/Batch CollectSucceeded{Cadence}. An alarm (09_alerts.sh) fires
                     when the daily cadence has no success for 26 hours: schedule off, workflow not started, stopped.
 
@@ -71,7 +71,8 @@ DEFAULT_SECRET = 'gongcha/dev/source-api-keys'
 
 # source: (partition key, unit kind, service name)
 # asos (ASOS weather) and resident (resident population) were collected until 2026-12-02, culture_events (cultural
-# events) until 2026-12-03; they were then dropped from the plan and their partitions stay in S3. The obs_month kind is kept for a monthly-observation source in the future.
+# events) until 2026-12-03, work (직장인구, VwsmAdstrdWrcPopltnW) until 2026-12-10; they were then dropped from the plan and
+# their partitions were moved to unused/ in the raw bucket. The obs_month kind is kept for a monthly-observation source in the future.
 SOURCES = {
     'rent': ('dt', 'day', 'tbCycleRentData'),
     'stock_hourly': ('dt', 'day', 'bikeListHist'),
@@ -80,7 +81,6 @@ SOURCES = {
     'metro_monthly': ('ym', 'pub_month', 'CardSubwayTime'),
     'metro_station_master': ('snapshot', 'snapshot', 'subwayStationMaster'),
     'bus_stop_locations': ('snapshot', 'snapshot', 'busStopLocationXyInfo'),
-    'work': ('snapshot', 'snapshot', 'VwsmAdstrdWrcPopltnW'),
     # 기상청 API허브. kma_station_info: every AWS station (inf=AWS, includes 108 서울 and 110 김포공항) as it stood on the 1st of the month at 09:00 KST
     # (the cleaning spec's loc_snapshot_tm), the station master (lat, lon, 법정동). kma_aws_daily: 방재기상월보 daily rows of the
     # Seoul stations; ym = report month, published about three months late, 2010-01 is the first.

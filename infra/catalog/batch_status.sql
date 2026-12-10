@@ -16,5 +16,5 @@ ROW FORMAT SERDE 'org.openx.data.jsonserde.JsonSerDe'
 STORED AS INPUTFORMAT 'org.apache.hadoop.mapred.TextInputFormat'
 OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
 LOCATION 's3://__BUCKET_RAW__/raw/batch_status/'
-TBLPROPERTIES ('projection.enabled'='true', 'projection.src.type'='enum', 'projection.src.values'='kma_aws_daily,kma_station_info,bus_monthly,bus_stop_locations,dong_code_history,dong_code_links,metro_monthly,metro_station_master,rent,station,stock_hourly,work,dong_boundaries',
+TBLPROPERTIES ('projection.enabled'='true', 'projection.src.type'='enum', 'projection.src.values'='kma_aws_daily,kma_station_info,bus_monthly,bus_stop_locations,dong_code_history,dong_code_links,metro_monthly,metro_station_master,rent,station,stock_hourly,kbo_games,dong_boundaries',
   'storage.location.template'='s3://__BUCKET_RAW__/raw/batch_status/${src}/')
