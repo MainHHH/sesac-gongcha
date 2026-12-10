@@ -1,8 +1,22 @@
 """Rent cleansing extracted from the validated standalone Glue job.
 
 This function returns data and rejected rows. Publication is handled by batch.py.
+
+Distance policy: NULL negative/non-finite values, >=50 km, invalid or >24 h
+elapsed durations for positive trips, >30 km/h from exact elapsed seconds,
+untrusted sub-meter inter-station values, and values at least 100 m and 20%
+shorter than a >200 m straight-line distance. Geometry is checked only when
+both RENT_NO and ST code resolve to the same unambiguous station coordinates.
+No geographic region filter is applied.
 """
 from pyspark.sql import functions as F
+
+
+MAX_DISTANCE_M = 50_000
+MAX_SPEED_KMH = 30
+MIN_STRAIGHT_DISTANCE_M = 200
+MIN_DISTANCE_RATIO = 0.8
+MIN_STRAIGHT_GAP_M = 100
 
 
 def transform_rent(spark, inputs, day, snapshot):
@@ -52,46 +66,63 @@ def transform_rent(spark, inputs, day, snapshot):
     # Historical snapshots may have numeric RENT_NO but no ST code (RENT_ID).
     code_value = clean("RENT_ID") if has_station_code else F.lit(None).cast("string")
     station_codes = (stations.select(code_value.alias("code"),
-                                     clean("STA_ADD1").alias("address"))
+                                     clean("STA_ADD1").alias("address"),
+                                     F.col("STA_LAT").cast("double").alias("lat"),
+                                     F.col("STA_LONG").cast("double").alias("lon"))
                      .filter(F.col("code").isNotNull())
                      .groupBy("code").agg(F.countDistinct("address").alias("n"),
-                                          F.max("address").alias("address"))
-                     .filter(F.col("n") == 1).select("code", "address"))
+                                          F.countDistinct("lat").alias("lat_n"),
+                                          F.countDistinct("lon").alias("lon_n"),
+                                          F.max("address").alias("address"),
+                                          F.max("lat").alias("lat"),
+                                          F.max("lon").alias("lon"))
+                     .filter((F.col("n") == 1) & (F.col("lat_n") == 1) & (F.col("lon_n") == 1))
+                     .select("code", "address", "lat", "lon"))
     number_codes = (stations.select(clean("RENT_NO").alias("number"),
                                     code_value.alias("code"),
-                                    clean("STA_ADD1").alias("address"))
+                                    clean("STA_ADD1").alias("address"),
+                                    F.col("STA_LAT").cast("double").alias("lat"),
+                                    F.col("STA_LONG").cast("double").alias("lon"))
                     .filter(F.col("number").isNotNull())
                     .groupBy("number").agg(F.countDistinct("code").alias("n"),
                                            F.countDistinct("address").alias("address_n"),
+                                           F.countDistinct("lat").alias("lat_n"),
+                                           F.countDistinct("lon").alias("lon_n"),
                                            F.max("code").alias("code"),
-                                           F.max("address").alias("address"))
-                    .filter((F.col("n") <= 1) & (F.col("address_n") == 1))
-                    .select("number", "code", "address"))
+                                           F.max("address").alias("address"),
+                                           F.max("lat").alias("lat"),
+                                           F.max("lon").alias("lon"))
+                    .filter((F.col("n") <= 1) & (F.col("address_n") == 1)
+                            & (F.col("lat_n") == 1) & (F.col("lon_n") == 1))
+                    .select("number", "code", "address", "lat", "lon"))
 
     joined = period
     for side, code_col, number_col in (("start", "rent_station_id", "rent_id"),
                                        ("end", "return_station_id", "rtn_id")):
         by_code = station_codes.select(F.col("code").alias(f"{side}_key"),
-                                       F.col("address").alias(f"{side}_address_code"))
+                                       F.col("address").alias(f"{side}_address_code"),
+                                       F.col("lat").alias(f"{side}_lat_code"),
+                                       F.col("lon").alias(f"{side}_lon_code"))
         by_number = number_codes.select(F.col("number").alias(f"{side}_number"),
                                         F.col("code").alias(f"{side}_number_code"),
-                                        F.col("address").alias(f"{side}_address_number"))
+                                        F.col("address").alias(f"{side}_address_number"),
+                                        F.col("lat").alias(f"{side}_lat_number"),
+                                        F.col("lon").alias(f"{side}_lon_number"))
         joined = (joined.join(F.broadcast(by_code), F.col(code_col) == F.col(f"{side}_key"), "left")
                   .join(F.broadcast(by_number), F.col(number_col) == F.col(f"{side}_number"), "left")
-                  .withColumn(f"{side}_address", F.coalesce(
-                      F.col(f"{side}_address_code"), F.col(f"{side}_address_number"))))
+                  .withColumn(f"{side}_ids_match",
+                              F.col(f"{side}_key").isNotNull()
+                              & (F.col(f"{side}_key") == F.col(f"{side}_number_code")))
+                  .withColumn(f"{side}_address", F.when(F.col(f"{side}_ids_match"),
+                              F.coalesce(F.col(f"{side}_address_code"), F.col(f"{side}_address_number"))))
+                  .withColumn(f"{side}_lat", F.when(F.col(f"{side}_ids_match"),
+                              F.coalesce(F.col(f"{side}_lat_code"), F.col(f"{side}_lat_number"))))
+                  .withColumn(f"{side}_lon", F.when(F.col(f"{side}_ids_match"),
+                              F.coalesce(F.col(f"{side}_lon_code"), F.col(f"{side}_lon_number")))))
 
-    def outside(side):
-        return F.coalesce(
-            F.col(f"{side}_address").isNotNull()
-            & ~F.col(f"{side}_address").rlike(r"^서울(특별시)?(\s|$)")
-            & ~F.coalesce(F.col("rent_station_id" if side == "start" else "return_station_id")
-                          .isin("ST-3190", "ST-3191"), F.lit(False)),
-            F.lit(False),
-        )
-
-    scoped = joined.filter(~(outside("start") & outside("end"))).cache()
-    outside_count = period.count() - scoped.count()
+    # All source rent records are in scope regardless of station address.
+    # Station reference is used only to decide whether a 0 m trip can be trusted.
+    scoped = joined.cache()
     # Merge only identical event identities; return times may differ by at most 1 second.
     key = ["bike_id", "rent_dt"]
     identity = ["rent_id", "rent_nm", "rtn_id", "rtn_nm",
@@ -138,18 +169,22 @@ def transform_rent(spark, inputs, day, snapshot):
     seconds = F.col("rtn_dt").cast("long") - F.col("rent_dt").cast("long")
     original_min = F.when(F.col("raw_min").rlike(r"^\d+$"), F.col("raw_min").cast("int"))
     original_dst = F.col("raw_dst").cast("double")
-    both_ST = F.col("rent_station_id").isNotNull() & F.col("return_station_id").isNotNull()
-    same_station = (F.when(both_ST, F.col("rent_station_id") == F.col("return_station_id"))
-                    .otherwise(F.col("start_number").isNotNull()
-                               & F.col("end_number").isNotNull()
-                               & (F.col("start_number") == F.col("end_number"))))
+    same_station = (F.col("rent_station_id").isNotNull()
+                    & F.col("return_station_id").isNotNull()
+                    & (F.col("rent_station_id") == F.col("return_station_id"))
+                    & (F.col("rent_id") == F.col("rtn_id")))
     result_rows = (valid_scoped.withColumn("elapsed", seconds)
               .withColumn("minutes", original_min)
               .withColumn("distance", original_dst)
+              .withColumn("start_lat", F.col("start_lat"))
+              .withColumn("start_lon", F.col("start_lon"))
+              .withColumn("end_lat", F.col("end_lat"))
+              .withColumn("end_lon", F.col("end_lon"))
               .select(
                   "bike_id", "rent_dt", "rent_id", "rent_nm",
                   F.when((F.col("elapsed") >= 0), F.col("rtn_dt")).alias("rtn_dt"),
                   "rtn_id", "rtn_nm",
+                  "start_lat", "start_lon", "end_lat", "end_lon",
                   F.when(F.col("elapsed").isNull() | (F.col("elapsed") < 0)
                          | (F.col("elapsed") > 86400), F.lit(None).cast("int"))
                    .when((F.col("elapsed") >= 60) & (F.col("minutes") == 0)
@@ -168,7 +203,8 @@ def transform_rent(spark, inputs, day, snapshot):
     elapsed_minutes = F.floor((F.col("rtn_dt").cast("long") - F.col("rent_dt").cast("long")) / 60).cast("int")
     result = (with_groups.groupBy(*key).agg(
         *[F.first(c, ignorenulls=True).alias(c) for c in
-          ("rent_id", "rent_nm", "rtn_id", "rtn_nm", "rent_station_id", "return_station_id", "dt")],
+          ("rent_id", "rent_nm", "rtn_id", "rtn_nm", "rent_station_id", "return_station_id", "dt",
+           "start_lat", "start_lon", "end_lat", "end_lon")],
         F.min("rtn_dt").alias("rtn_dt"),
         F.max("minute_versions").alias("minute_versions"),
         F.max("distance_versions").alias("distance_versions"),
@@ -183,18 +219,101 @@ def transform_rent(spark, inputs, day, snapshot):
         F.when(F.col("distance_versions") > 1, F.lit(None).cast("double"))
          .otherwise(F.col("single_dst")).alias("use_dst"),
         "rent_station_id", "return_station_id", "dt",
+        "start_lat", "start_lon", "end_lat", "end_lon",
     ))
 
+    # Apply distance checks after merging: the selected return timestamp may change
+    # the implied speed, and a conflicting source distance is already NULL here.
+    elapsed_seconds = F.col("rtn_dt").cast("long") - F.col("rent_dt").cast("long")
+    positive_distance = F.col("use_dst") > 0
+    bad_duration_for_distance = elapsed_seconds.isNull() | (elapsed_seconds <= 0) | (elapsed_seconds > 86400)
+    too_far = F.col("use_dst") >= MAX_DISTANCE_M
+    straight_distance_m = F.when(
+        F.col("start_lat").between(30, 45) & F.col("end_lat").between(30, 45)
+        & F.col("start_lon").between(120, 135) & F.col("end_lon").between(120, 135),
+        F.lit(12742000) * F.asin(F.sqrt(
+            F.pow(F.sin(F.radians(F.col("end_lat") - F.col("start_lat")) / 2), 2)
+            + F.cos(F.radians(F.col("start_lat"))) * F.cos(F.radians(F.col("end_lat")))
+            * F.pow(F.sin(F.radians(F.col("end_lon") - F.col("start_lon")) / 2), 2)
+        ))
+    )
+    too_short_vs_straight = (
+        (straight_distance_m > MIN_STRAIGHT_DISTANCE_M)
+        & (F.col("use_dst") + MIN_STRAIGHT_GAP_M < straight_distance_m)
+        & (F.col("use_dst") < straight_distance_m * MIN_DISTANCE_RATIO)
+    )
+    submeter_between_stations = (
+        (F.col("use_dst") > 0) & (F.col("use_dst") < 1)
+        & F.col("rent_station_id").isNotNull()
+        & F.col("return_station_id").isNotNull()
+        & (F.col("rent_station_id") != F.col("return_station_id"))
+    )
+    too_fast = positive_distance & (elapsed_seconds > 0) & (elapsed_seconds <= 86400) & (
+        F.col("use_dst") * F.lit(3.6) > F.lit(MAX_SPEED_KMH) * elapsed_seconds
+    )
+    invalid_numeric_distance = F.isnan("use_dst") | (F.abs(F.col("use_dst")) == F.lit(float("inf")))
+    result = (result.withColumn("distance_bad_duration", positive_distance & bad_duration_for_distance)
+              .withColumn("distance_too_far", too_far)
+              .withColumn("distance_too_short_vs_straight", too_short_vs_straight)
+              .withColumn("distance_submeter_between_stations", submeter_between_stations)
+              .withColumn("distance_too_fast", too_fast)
+              .withColumn("distance_invalid_numeric", invalid_numeric_distance))
+    distance_metrics = result.agg(
+        F.sum(F.col("distance_bad_duration").cast("long")).alias("bad_duration"),
+        F.sum(F.col("distance_too_far").cast("long")).alias("ge_50km"),
+        F.sum(F.col("distance_too_short_vs_straight").cast("long")).alias("short_vs_straight"),
+        F.sum(F.col("distance_submeter_between_stations").cast("long")).alias("submeter_between_stations"),
+        F.sum(F.col("distance_too_fast").cast("long")).alias("gt_30kmh"),
+        F.sum(F.col("distance_invalid_numeric").cast("long")).alias("nonfinite"),
+    ).first().asDict()
+    result = result.withColumn(
+        "use_dst",
+        F.when(F.col("distance_bad_duration") | F.col("distance_too_far")
+               | F.col("distance_too_short_vs_straight")
+               | F.col("distance_submeter_between_stations")
+               | F.col("distance_too_fast")
+               | F.col("distance_invalid_numeric"),
+               F.lit(None).cast("double")).otherwise(F.col("use_dst")),
+    ).drop("distance_bad_duration", "distance_too_far", "distance_too_short_vs_straight",
+           "distance_submeter_between_stations",
+           "distance_too_fast", "distance_invalid_numeric",
+           "start_lat", "start_lon", "end_lat", "end_lon")
+
     output_count = result.count()
-    print(f"bad_keys={bad_keys}, out_of_period={out_of_period}, outside_seoul={outside_count}, output={output_count}")
+    print(f"bad_keys={bad_keys}, out_of_period={out_of_period}, output={output_count}")
     if output_count == 0:
         raise ValueError("No rows survived cleaning")
     if input_count != ((input_count - unique_count) + bad_keys + out_of_period
-                       + outside_count + merged_rows + rejected_rows + output_count):
+                       + merged_rows + rejected_rows + output_count):
         raise ValueError("Row reconciliation failed")
     if result.filter(F.date_format("dt", "yyyy-MM-dd") != F.lit(day)).limit(1).count():
         raise ValueError("Input day and output partition disagree")
-
+    final_seconds = F.col("rtn_dt").cast("long") - F.col("rent_dt").cast("long")
+    final_straight = F.when(
+        F.col("start_lat").between(30, 45) & F.col("end_lat").between(30, 45)
+        & F.col("start_lon").between(120, 135) & F.col("end_lon").between(120, 135),
+        F.lit(12742000) * F.asin(F.sqrt(
+            F.pow(F.sin(F.radians(F.col("end_lat") - F.col("start_lat")) / 2), 2)
+            + F.cos(F.radians(F.col("start_lat"))) * F.cos(F.radians(F.col("end_lat")))
+            * F.pow(F.sin(F.radians(F.col("end_lon") - F.col("start_lon")) / 2), 2)
+        ))
+    )
+    final_too_short = ((final_straight > MIN_STRAIGHT_DISTANCE_M)
+                       & (F.col("use_dst") + MIN_STRAIGHT_GAP_M < final_straight)
+                       & (F.col("use_dst") < final_straight * MIN_DISTANCE_RATIO))
+    if result.filter(
+        (F.col("use_dst") >= MAX_DISTANCE_M)
+        | ((F.col("use_dst") > 0) & (final_seconds.isNull() | (final_seconds <= 0)
+                                     | (final_seconds > 86400)))
+        | ((F.col("use_dst") > 0) & (final_seconds > 0) & (final_seconds <= 86400)
+           & (F.col("use_dst") * F.lit(3.6) > F.lit(MAX_SPEED_KMH) * final_seconds))
+        | final_too_short
+        | ((F.col("use_dst") > 0) & (F.col("use_dst") < 1)
+           & F.col("rent_station_id").isNotNull() & F.col("return_station_id").isNotNull()
+           & (F.col("rent_station_id") != F.col("return_station_id")))
+        | F.isnan("use_dst") | (F.abs(F.col("use_dst")) == F.lit(float("inf")))
+    ).limit(1).count():
+        raise ValueError("Invalid distance survived Silver quality rules")
 
     rejects = (scoped.join(conflicts.select(*key), key, "inner")
                .select("bike_id", "rent_dt", "rent_id", "rent_nm", "rtn_dt",
@@ -203,4 +322,5 @@ def transform_rent(spark, inputs, day, snapshot):
     return result, rejects, {"input": input_count, "output": output_count,
                             "exact_duplicates": input_count - unique_count,
                             "merged_rows": merged_rows, "rejected_rows": rejected_rows,
-                            "station_snapshot": snapshot}
+                            "station_snapshot": snapshot,
+                            "distance_quality": distance_metrics}
