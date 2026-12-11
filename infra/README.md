@@ -12,7 +12,7 @@ AWS CLI 스크립트로 인프라를 만든다(Terraform 미사용). 이름과 �
 | 순서 | 스크립트 | 만드는 것 | 상태 (2026-11-29) |
 | --- | --- | --- | --- |
 | 01 | `01_s3.sh` | ops 버킷 `gongcha-dev-ops-{계정}`(퍼블릭 차단, 소유권 강제, 암호화, 버전 관리, 수명주기 `s3/ops-lifecycle.json`, 태그). 원본 버킷도 같은 보안 설정·태그, 버전 관리와 수명주기 `s3/raw-lifecycle.json`. 두 버킷 모두 HTTPS가 아닌 요청 거부(`s3/<용도>-policy.json`) | 완료(보안 설정·정책 11-30) |
-| 02 | `02_iam_roles.sh [역할...]` | 실행 역할과 인라인 정책(`policies/<역할>.json`, 신뢰 정책 `policies/trust/`): `glue-collect`, `glue-silver`, `lambda-collector`, `scheduler`, `mwaa` | 5개 완료(사용자 승인 후 생성). `glue-silver`는 2026-12-06 추가 |
+| 02 | `02_iam_roles.sh [역할...]` | 실행 역할과 인라인 정책(`policies/<역할>.json`, 신뢰 정책 `policies/trust/`): `glue-collect`, `glue-silver`, `glue-etl`, `lambda-collector`, `lambda-map`, `scheduler`, `mwaa` | 7개 완료. `glue-silver`는 2026-12-06, `glue-etl`은 2026-12-11, `lambda-map`은 2026-12-11 추가(같은 날 `glue-etl`에 지도 버킷 `base/` 쓰기 더함) |
 | 03 | — | 시크릿 `gongcha/dev/source-api-keys`. **콘솔에서 직접 만든다**(키 `seoul_open_data`, `data_go_kr`) | 완료(콘솔) |
 | 04 | `04_initial_load.sh` | 최초 적재: 로컬 적재본 → `raw/batch/`, `raw/batch_status/`, 표식 `raw/_initial_load.json` | 완료(15,802개, 37.70GB) |
 | 05 | `05_glue_catalog.sh [테이블 ...]` | Glue DB `gongcha_dev_raw`, 원본 테이블 19개(`catalog/<테이블>.sql`: 배치 15, 실시간 3, `batch_status`). 컬럼은 모두 string, JSON 줄(OpenX SerDe), 파티션 projection(새 파티션 등록 불필요). 행정동 경계는 GeoJSON이라 제외. 정의를 바꾸면 지우고 다시 만든다(외부 테이블이라 자료는 그대로) | 완료(2026-11-29) |
@@ -22,6 +22,7 @@ AWS CLI 스크립트로 인프라를 만든다(Terraform 미사용). 이름과 �
 | 09 | `ALERT_EMAIL=… 09_alerts.sh` | SNS 토픽 `gongcha-dev-alerts`(토픽 정책: 실패 규칙 2개와 `gongcha-dev-live-*`·`gongcha-dev-batch-*` 경보만 게시), 이메일 구독, EventBridge 규칙 `gongcha-dev-batch-failure`(워크플로 실패·시간 초과·중지), `gongcha-dev-collect-job-failure`(Glue 수집 작업 실패), CloudWatch 경보 `gongcha-dev-live-<원천>-failed`(실시간 연속 실패: 5분 원천 `LIVE_FAIL_ROUNDS`=3회, weather_grid `WEATHER_FAIL_ROUNDS`=2회, 기록 없음도 실패), `gongcha-dev-batch-daily-no-success`(매일 수집 성공 지표 `Gongcha/Batch CollectSucceeded{Cadence=daily}`가 26시간 없음: 예약 꺼짐·미실행·중지. 지표가 생긴 뒤에만 만든다). 메일 본문은 `alerts/<규칙>.txt` 한글 문안(한 줄에 따옴표 문자열 하나, 문안에 큰따옴표 금지), 제목은 SNS 고정값 | 완료. 수신 확인(2026-11-29): Glue 실패, 워크플로 실패(`MWAA Serverless Workflow Run Failed`), 워크플로 중지(`… Run Stopped`), CloudWatch 경보 |
 | 10 | `10_realtime.sh` | Lambda `gongcha-dev-live-collector`(Python 3.12, 60초, 비동기 재시도 0), Scheduler 그룹 `gongcha-dev`와 일정 2개(따릉이 재고 5분, 기상청 AWS 매분자료 `kma_aws_minute` 5분, Asia/Seoul). 매분자료는 시크릿의 `kma_apihub` 키를 쓴다. 도시데이터·기상 일정은 2026-12-02 수집 제외로 지웠다(재실행하면 남은 일정을 지운다). 회차마다 사용자 지표 `Gongcha/Live` `Failed{Source}`=0/1을 로그(EMF)로 남긴다 | 완료(2026-11-29 20:36부터 수집). 09를 먼저 실행했어도 경보는 지표가 생긴 뒤에 맞게 동작한다 |
 | 11 | `11_mart_job.sh` | 골드 마트 정기 실행: 실행기 `src/glue/etl/build_mart.py`와 SQL(`sql/cleaned`, `sql/mart`)을 ops `glue-scripts/mart/`에 올리고, Glue Python Shell 작업 `gongcha-dev-etl-mart`(0.0625 DPU, 60분, 역할 `gongcha-dev-glue-etl-role`)를 만든다. 배포된 `gongcha-dev-batch-daily` 정의에 `build_mart` 태스크(실버 `catalog_silver_stock_hourly` 성공 뒤)를 더해 `workflows/silver-auto/releases/{날짜}-mart/daily.yaml`로 올리고 `update-workflow` 한다(이미 있으면 건너뜀). `SKIP_WORKFLOW=1`이면 코드와 작업만 맞춘다. 앞 단계: `02_iam_roles.sh glue-etl mwaa` | 완료(2026-12-11). 수동 시험 실행 506초 성공, daily에 붙임(첫 예약 실행 12-12 03:00) |
+| 12 | `12_map.sh` | 실시간 지도 게시: 지도 버킷 `gongcha-dev-map-{계정}`(퍼블릭 차단, 소유권 강제, SSE-S3, HTTPS 전용, 수명 규칙 `s3/map-lifecycle.json`: `live/rounds/` 7일), Lambda `gongcha-dev-map-publisher`(`src/lambda/map_publisher`, Python 3.12, 1024MB, 60초, 동시 실행 1, 비동기 재시도 2회·최대 10분, 로그 14일), 경보 `gongcha-dev-live-map-publisher-errors`(15분 연속 오류 → `gongcha-dev-alerts`), 원본 버킷 S3 알림(`raw/live/station_live/*.jsonl.gz` → Lambda, 알림 Id `gongcha-map-publisher`만 바꿈). `SKIP_TRIGGER=1`이면 알림을 건드리지 않고, `TRIGGER=off`면 알림만 뺀다. 기준값(`base/`)은 골드 작업이 `--map-bucket`으로 내보낸다(`11_mart_job.sh`). 앞 단계: `02_iam_roles.sh lambda-map glue-etl`, `09_alerts.sh` | 완료(2026-12-11) |
 
 예산 알림은 콘솔에서 만들었다.
 
@@ -84,6 +85,14 @@ Quick이 S3·Athena 자료를 읽을 때 쓰는 역할 `service-role/aws-quicksi
 - 결측 회차: `raw/live_status/<원천>/failed/`
 - 일정 멈추기: `SCHEDULE_STATE=DISABLED bash infra/10_realtime.sh` (다시 켜기는 `ENABLED`)
 - 한 회차 직접 실행: `aws lambda invoke --function-name gongcha-dev-live-collector --cli-binary-format raw-in-base64-out --payload '{"source":"station_live"}' out.json`
+
+## 실시간 지도
+
+- 지금 게시본: `aws s3 cp s3://gongcha-dev-map-<계정>/live/latest.json - | gunzip | head -c 600` (gzip으로 저장, 화면은 그대로 풀어 읽음)
+- 기준값: `aws s3 cp s3://gongcha-dev-map-<계정>/base/latest.json -` (골드 작업이 매일 바꿈)
+- 한 회차 직접 실행: `aws lambda invoke --function-name gongcha-dev-map-publisher --cli-binary-format raw-in-base64-out --payload '{"round":"YYYYMMDDTHHMM"}' out.json` (지금 게시본보다 오래된 회차는 버린다)
+- 기준값만 다시 내보내기(내보내기만 실패한 날): `aws glue start-job-run --job-name gongcha-dev-etl-mart --arguments '{"--export-only":"true"}'`
+- 알림 끄기·켜기: `TRIGGER=off bash infra/12_map.sh` / `bash infra/12_map.sh`
 
 ## 주기 수집 실행 (MWAA 연결 전까지 수동, 연결 후에는 워크플로가 실행)
 

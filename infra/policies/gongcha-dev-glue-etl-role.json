@@ -113,6 +113,17 @@
       "Resource": "arn:aws:s3:::__BUCKET_OPS__/glue-scripts/*"
     },
     {
+      "Sid": "WriteMapBase",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:AbortMultipartUpload"
+      ],
+      "Resource": "arn:aws:s3:::__BUCKET_MAP__/base/*"
+    },
+    {
       "Sid": "ListBuckets",
       "Effect": "Allow",
       "Action": [
@@ -123,7 +134,8 @@
       "Resource": [
         "arn:aws:s3:::__BUCKET_RAW__",
         "arn:aws:s3:::__BUCKET_ANALYTICS__",
-        "arn:aws:s3:::__BUCKET_OPS__"
+        "arn:aws:s3:::__BUCKET_OPS__",
+        "arn:aws:s3:::__BUCKET_MAP__"
       ]
     },
     {

@@ -24,7 +24,7 @@ map_tags() {
 render() {
   sed -e "s/__ACCOUNT_ID__/$ACCOUNT_ID/g" -e "s/__REGION__/$REGION/g" \
       -e "s/__BUCKET_RAW__/$BUCKET_RAW/g" -e "s/__BUCKET_OPS__/$BUCKET_OPS/g" \
-      -e "s/__BUCKET_ANALYTICS__/$BUCKET_ANALYTICS/g" "$1"
+      -e "s/__BUCKET_ANALYTICS__/$BUCKET_ANALYTICS/g" -e "s/__BUCKET_MAP__/$BUCKET_MAP/g" "$1"
 }
 
 bucket_exists() { aws s3api head-bucket --bucket "$1" >/dev/null 2>&1; }

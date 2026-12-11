@@ -1,7 +1,8 @@
 #!/bin/bash
 # 마트(골드) 정기 실행. 여러 번 실행해도 안전하다.
 #   1) 실행기와 SQL을 ops 버킷 glue-scripts/mart/에 올린다 (src/glue/etl/build_mart.py, sql/cleaned·mart/*.sql)
-#   2) Glue Python Shell 작업 gongcha-dev-etl-mart를 만들거나 설정을 맞춘다 (0.0625 DPU, 60분)
+#   2) Glue Python Shell 작업 gongcha-dev-etl-mart를 만들거나 설정을 맞춘다 (0.0625 DPU, 60분).
+#      마트를 교체한 뒤 지도 버킷 base/에 지도 기준값을 내보낸다(--map-bucket, 버킷은 12_map.sh가 만든다)
 #   3) 배포된 매일 워크플로 gongcha-dev-batch-daily 끝에 build_mart 태스크를 붙인다.
 #      실버 마지막 태스크(catalog_silver_stock_hourly)가 성공해야 돌므로 실버가 실패한 날은 골드를 건너뛰고 어제 마트를 그대로 둔다.
 #      배포된 정의는 silver 작업자가 ops workflows/silver-auto/에 올린 것이라, 그 정의를 받아 태스크만 더해
@@ -27,7 +28,7 @@ aws s3 sync "$REPO/sql/" "$BASE/sql/" --exclude "*" --include "cleaned/*.sql" --
 log "실행기와 SQL 업로드: $BASE/"
 
 # 2) 작업 만들기 또는 고치기
-DEFAULT_ARGS=$(printf '{"--sql-s3":"%s/sql/","--keep":"3"}' "$BASE")
+DEFAULT_ARGS=$(printf '{"--sql-s3":"%s/sql/","--keep":"3","--map-bucket":"%s"}' "$BASE" "$BUCKET_MAP")
 COMMAND=$(printf '{"Name":"pythonshell","ScriptLocation":"%s/build_mart.py","PythonVersion":"3.9"}' "$BASE")
 DESC="Gongcha mart (gold) build: silver supplements, candidate, validate, publish"
 if aws glue get-job --job-name "$JOB" >/dev/null 2>&1; then

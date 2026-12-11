@@ -1,0 +1,45 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadRawLive",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::__BUCKET_RAW__/raw/live/station_live/*",
+        "arn:aws:s3:::__BUCKET_RAW__/raw/live/kma_aws_minute/*"
+      ]
+    },
+    {
+      "Sid": "ListRawLiveSoMissingKeysReturn404",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::__BUCKET_RAW__",
+      "Condition": {"StringLike": {"s3:prefix": ["raw/live/station_live/*", "raw/live/kma_aws_minute/*"]}}
+    },
+    {
+      "Sid": "ReadMapBase",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::__BUCKET_MAP__/base/*"
+    },
+    {
+      "Sid": "WriteMapLive",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject"],
+      "Resource": "arn:aws:s3:::__BUCKET_MAP__/live/*"
+    },
+    {
+      "Sid": "ListMapSoMissingKeysReturn404",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::__BUCKET_MAP__"
+    },
+    {
+      "Sid": "FunctionLogs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": "arn:aws:logs:__REGION__:__ACCOUNT_ID__:log-group:/aws/lambda/gongcha-dev-map-publisher*"
+    }
+  ]
+}

@@ -5,6 +5,8 @@
 → 검증 SQL(fail()로 실패) → 모두 통과하면 마트 교체(mart/{table}/{run_id}/로 복사 후 Glue UpdateTable로 테이블 위치·열 변경,
   표를 지우지 않으므로 교체 중에도 Quick·Athena가 읽을 수 있음)
 → mart_build_log에 원천별 기간·행 수·결과 기록. 하나라도 떨어지면 교체하지 않고 rejected로 기록한다.
+→ (--map-bucket을 주면) 교체한 마트에서 지도 갱신 Lambda가 읽을 기준값 파일을 지도 버킷 base/{run_id}/에 쓰고
+  base/latest.json을 맨 마지막에 바꾼다. 내보내기가 실패하면 마트는 교체된 채로 두고 작업을 실패로 끝낸다(지도는 직전 기준값을 씀).
 
 SQL은 dev/sql/cleaned/*.sql, dev/sql/mart/*.sql에 있다. 파일마다 '-- @ddl', '-- @build', '-- @validate' 구역을 두고
 {{이름}} 자리에 실행값을 넣는다. Athena 작업 그룹 gongcha-dev는 CTAS를 막아 두어 DDL + INSERT INTO로 만든다.
@@ -14,6 +16,8 @@ SQL은 dev/sql/cleaned/*.sql, dev/sql/mart/*.sql에 있다. 파일마다 '-- @dd
   python build_mart.py --skip-cleaned  # 보조 재료는 지금 것을 그대로 쓰고 골드만
   python build_mart.py --no-publish    # 후보 영역과 검증까지만
   python build_mart.py --keep 0        # 지난 실행본을 지우지 않음 (기본은 최신 3개만 남김)
+  python build_mart.py --map-bucket gongcha-dev-map-{계정} --export-only
+                                       # 지금 마트로 지도 기준값만 다시 내보냄 (내보내기만 실패했을 때)
 
 정기 실행: Glue Python Shell 작업 gongcha-dev-etl-mart가 매일 실버 실행(gongcha-dev-batch-daily)의 마지막 태스크로 돈다.
 작업에는 SQL 파일이 없으므로 --sql-s3로 준 S3 경로(ops 버킷 glue-scripts/mart/sql/)에서 내려받아 쓴다.
@@ -21,7 +25,9 @@ SQL은 dev/sql/cleaned/*.sql, dev/sql/mart/*.sql에 있다. 파일마다 '-- @dd
 """
 import argparse
 import calendar
+import csv
 import datetime as dt
+import gzip
 import json
 import pathlib
 import re
@@ -275,12 +281,12 @@ def copy_prefix(src, dst):
     return n
 
 
-def delete_prefix(prefix):
+def delete_prefix(prefix, bucket=BUCKET):
     n, keys = 0, []
-    for page in s3.get_paginator("list_objects_v2").paginate(Bucket=BUCKET, Prefix=prefix):
+    for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix):
         keys += [{"Key": o["Key"]} for o in page.get("Contents", [])]
     for i in range(0, len(keys), 1000):
-        r = s3.delete_objects(Bucket=BUCKET, Delete={"Objects": keys[i:i + 1000], "Quiet": True})
+        r = s3.delete_objects(Bucket=bucket, Delete={"Objects": keys[i:i + 1000], "Quiet": True})
         if r.get("Errors"):
             raise RuntimeError(f"지우지 못함: {r['Errors'][:3]}")
         n += len(keys[i:i + 1000])
@@ -306,6 +312,122 @@ def cleanup(keep):
             removed += delete_prefix(r)
             log(f"  지난 실행본 지움: {r}")
     log(f"지난 실행본 정리: 파일 {removed}개 (최신 {keep}개 유지)")
+
+
+# ---------- 지도 기준값 내보내기 ----------
+# 지도 갱신 Lambda(gongcha-dev-map-publisher)는 Athena를 부르지 않고 이 파일들만 읽는다. 화면도 stations.json.gz를 하루 한 번 읽는다.
+#   base/{run_id}/stations.json.gz           station_info + dong_info (지금 운영 대여소)
+#   base/{run_id}/neighbors.json.gz          station_neighbor (1km 안 대여소 쌍, 대여소별로 가까운 순)
+#   base/{run_id}/slot/{평일주말}_{비}_{기온 번호}.json.gz   station_weather_slot을 비슷한 날 조건 16개로 나눔
+#                                            (weekday·weekend, rain·dry, 기온 구간 0~3). 대여소마다 [날 수, 시간대별 대여 24, 반납 24]
+#   base/latest.json                         지금 쓸 run_id와 원천별 자료 기간. 위 파일을 다 쓴 뒤 맨 마지막에 바꾼다
+# .json.gz는 Content-Encoding gzip으로 둔다(브라우저는 그대로 풀어 읽고, Lambda는 gzip을 직접 푼다).
+SLOT_DAY = {"평일": "weekday", "주말": "weekend"}
+SLOT_BANDS = ["5℃ 미만", "5~15℃", "15~25℃", "25℃ 이상"]  # 파일 이름의 기온 번호 0~3 (station_weather_slot.sql과 같은 이름)
+STATION_COLS = [  # (열, 형식) 형식: s 문자열, f 실수, i 정수. 화면 필터·상세 머리에 쓰는 값
+    ("station_id", "s"), ("station_name", "s"), ("lat", "f"), ("lon", "f"), ("rack_count", "i"),
+    ("dong_code", "s"), ("gu_name", "s"), ("dong_name", "s"), ("nearest_metro_name", "s"), ("nearest_metro_m", "f"),
+    ("aws_stn_id", "i"), ("zero_hours_30d", "i"), ("obs_hours_30d", "i"), ("zero_hours_90d", "i"),
+    ("obs_hours_90d", "i"), ("empty_days_30d", "i"), ("obs_days_30d", "i"), ("empty_days_90d", "i"), ("obs_days_90d", "i"),
+]
+
+
+def query_csv(sql, label):
+    """쿼리 결과 CSV를 S3에서 줄 단위로 읽는다(get_query_results는 1,000행씩이라 100만 행에 느림). 머리글은 뺀다."""
+    run_sql(sql, label)
+    qid = STATS["steps"][-1]["qid"]
+    loc = athena.get_query_execution(QueryExecutionId=qid)["QueryExecution"]["ResultConfiguration"]["OutputLocation"]
+    bucket, key = loc[len("s3://"):].split("/", 1)
+    body = s3.get_object(Bucket=bucket, Key=key)["Body"]
+    rows = csv.reader(line.decode("utf-8") for line in body.iter_lines())
+    next(rows)
+    return rows
+
+
+def _typed(v, kind):
+    if v == "":
+        return None
+    return float(v) if kind == "f" else int(v) if kind == "i" else v
+
+
+def put_gz_json(bucket, key, obj):
+    body = gzip.compress(json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+    s3.put_object(Bucket=bucket, Key=key, Body=body, ContentType="application/json", ContentEncoding="gzip")
+    return len(body)
+
+
+def export_map_base(run_id, map_bucket, keep):
+    """교체한 마트(DB_MART)에서 지도 기준값을 내보낸다. 행 수가 마트와 다르면 base/latest.json을 바꾸지 않고 실패한다."""
+    log(f"지도 기준값 내보내기: s3://{map_bucket}/base/{run_id}/")
+    m, base = DB_MART, f"base/{run_id}/"
+    cols = ", ".join(("d." if c in ("gu_name", "dong_name") else "s.") + c for c, _ in STATION_COLS)
+    st_rows = [[_typed(v, k) for v, (_, k) in zip(r, STATION_COLS)] for r in query_csv(
+        f'SELECT {cols} FROM "{m}"."station_info" s LEFT JOIN "{m}"."dong_info" d ON d.dong_code = s.dong_code '
+        f"ORDER BY s.station_id", "지도 기준값: 대여소")]
+    sizes = {"stations.json.gz": put_gz_json(map_bucket, base + "stations.json.gz",
+                                             {"run_id": run_id, "columns": [c for c, _ in STATION_COLS], "rows": st_rows})}
+
+    nb, pairs = {}, 0
+    for sid, other, dist in query_csv(
+            f'SELECT station_id, neighbor_station_id, distance_m FROM "{m}"."station_neighbor" ORDER BY 1, 3, 2',
+            "지도 기준값: 1km 안 대여소 쌍"):
+        nb.setdefault(sid, []).append([other, round(float(dist), 1)])
+        pairs += 1
+    sizes["neighbors.json.gz"] = put_gz_json(map_bucket, base + "neighbors.json.gz",
+                                             {"run_id": run_id, "max_m": 1000, "neighbors": nb})
+
+    slots = {}
+    for sid, day_type, rain, band, hour, days, rent, ret in query_csv(
+            f'SELECT station_id, day_type, is_rain_day, temp_band, hour, day_count, rent_count, return_count '
+            f'FROM "{m}"."station_weather_slot"', "지도 기준값: 비슷한 날 칸"):
+        name = f"{SLOT_DAY[day_type]}_{'rain' if rain == 'true' else 'dry'}_{SLOT_BANDS.index(band)}"
+        cell = slots.setdefault(name, {}).setdefault(sid, [int(days), [None] * 24, [None] * 24])
+        if cell[0] != int(days):
+            raise RuntimeError(f"지도 기준값: {sid} {name}의 날 수가 시간대마다 다름")
+        cell[1][int(hour)], cell[2][int(hour)] = int(rent), int(ret)
+    slot_rows = 0
+    for name in (f"{d}_{r}_{b}" for d in ("weekday", "weekend") for r in ("rain", "dry") for b in range(len(SLOT_BANDS))):
+        by_station = slots.get(name, {})  # 자료가 없는 조건도 빈 파일로 둔다(Lambda는 '비슷한 날 없음'으로 읽음)
+        if any(None in c[1] or None in c[2] for c in by_station.values()):
+            raise RuntimeError(f"지도 기준값: {name}에 24시간이 다 있지 않은 대여소가 있음")
+        slot_rows += 24 * len(by_station)
+        day, rain, b = name.split("_")
+        sizes[f"slot/{name}.json.gz"] = put_gz_json(map_bucket, f"{base}slot/{name}.json.gz", {
+            "run_id": run_id, "day_type": {"weekday": "평일", "weekend": "주말"}[day], "is_rain_day": rain == "rain",
+            "temp_band": SLOT_BANDS[int(b)], "stations": by_station})
+
+    want = run_sql(f'SELECT (SELECT count(*) FROM "{m}"."station_info"), (SELECT count(*) FROM "{m}"."station_neighbor"), '
+                   f'(SELECT count(*) FROM "{m}"."station_weather_slot")', "지도 기준값: 마트 행 수", fetch=True)[0]
+    got = [len(st_rows), pairs, slot_rows]
+    if got != [int(x) for x in want]:
+        raise RuntimeError(f"지도 기준값 행 수가 마트와 다름: 내보냄 {got}, 마트 {want}")
+
+    srcs = run_sql(f"SELECT table_name, source, CAST(data_from AS varchar), CAST(data_to AS varchar), "
+                   f"CAST(built_at AS varchar) FROM \"{m}\".\"mart_build_log\" WHERE run_id = '{run_id}' "
+                   f"AND status = 'published' ORDER BY 1, 2", "지도 기준값: 자료 기간", fetch=True)
+    if not srcs:
+        raise RuntimeError(f"mart_build_log에 {run_id} published 기록이 없음")
+    latest = {"run_id": run_id, "built_at": srcs[0][4][:19],
+              "exported_at": dt.datetime.now(KST).strftime("%Y-%m-%dT%H:%M:%S+09:00"),
+              "files": {"stations": base + "stations.json.gz", "neighbors": base + "neighbors.json.gz",
+                        "slot": base + "slot/{day}_{rain}_{band}.json.gz"},
+              "slot_bands": SLOT_BANDS,
+              "counts": {"stations": len(st_rows), "neighbor_pairs": pairs, "slot_files": 16},
+              "sources": [{"table": t, "source": s_, "from": a, "to": b} for t, s_, a, b, _ in srcs]}
+    s3.put_object(Bucket=map_bucket, Key="base/latest.json", ContentType="application/json",
+                  Body=json.dumps(latest, ensure_ascii=False, indent=1).encode("utf-8"))
+    log(f"  base/latest.json → {run_id} (대여소 {len(st_rows)}, 쌍 {pairs}, 자료가 있는 칸 조건 {len(slots)}/16, "
+        f"압축 {sum(sizes.values()) / 1e6:.1f} MB)")
+
+    # 수명 규칙 대신 여기서 지운다: 배치가 여러 날 실패해 latest.json이 오래된 run_id를 가리켜도 그 폴더는 남는다.
+    if keep > 0:
+        runs = sorted(c["Prefix"] for page in s3.get_paginator("list_objects_v2").paginate(
+            Bucket=map_bucket, Prefix="base/", Delimiter="/") for c in page.get("CommonPrefixes", []))
+        runs = [r for r in runs if RUN_ID_RE.fullmatch(r[len("base/"):].rstrip("/"))]
+        for r in runs[:-keep]:
+            if r != base:
+                delete_prefix(r, map_bucket)
+                log(f"  지난 기준값 지움: {r}")
 
 
 def log_sources(p):
@@ -351,7 +473,15 @@ def main():
     ap.add_argument("--report")
     ap.add_argument("--sql-s3", help="SQL을 S3에서 내려받아 쓴다 (Glue 작업용)")
     ap.add_argument("--keep", type=int, default=3, help="교체 뒤 남길 실행본 수. 0이면 지우지 않는다")
+    ap.add_argument("--map-bucket", default="", help="교체 뒤 지도 기준값을 내보낼 버킷. 비우면 내보내지 않는다")
+    ap.add_argument("--export-only", action="store_true", help="지금 마트로 지도 기준값만 내보낸다")
     a, _ = ap.parse_known_args()  # Glue가 붙이는 --JOB_ID 같은 인자는 무시한다
+    if a.export_only:
+        if not a.map_bucket:
+            raise RuntimeError("--export-only에는 --map-bucket이 필요합니다")
+        loc = glue.get_table(DatabaseName=DB_MART, Name="station_info")["Table"]["StorageDescriptor"]["Location"]
+        export_map_base(loc.rstrip("/").rsplit("/", 1)[1], a.map_bucket, a.keep)
+        return 0
     run_id = a.run_id or dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%S")
     started = time.time()
     built_at = dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S")
@@ -404,6 +534,8 @@ def main():
         write_log(p, counts, status, built_at)
     if status == "published" and a.keep > 0:
         cleanup(a.keep)
+    if status == "published" and a.map_bucket:
+        export_map_base(run_id, a.map_bucket, a.keep)
 
     summary = {"run_id": run_id, "status": status, "failed": failed, "params": {k: v for k, v in p.items() if k != "hour_onoff"},
                "row_counts": counts, "queries": STATS["queries"],

@@ -4,8 +4,10 @@
 #   gongcha-dev-glue-collect-role     : 주기 수집 Glue 작업
 #   gongcha-dev-glue-silver-role      : 전처리(실버) Glue Spark 작업. 원본은 읽기만, 쓰기와 삭제는 분석용 버킷의 cleaned/ 안에서만
 #   gongcha-dev-glue-etl-role         : 마트(골드) Glue Python Shell 작업 gongcha-dev-etl-mart. Athena로 계산하고, 쓰기와 삭제는
-#                                       분석용 버킷의 mart/, candidate/, cleaned/station_base·station_hour/ 안에서만
+#                                       분석용 버킷의 mart/, candidate/, cleaned/station_base·station_hour/와 지도 버킷 base/ 안에서만
 #   gongcha-dev-lambda-collector-role : 실시간 수집 Lambda
+#   gongcha-dev-lambda-map-role       : 지도 갱신 Lambda gongcha-dev-map-publisher. 원본 raw/live/의 재고·매분 기상은 읽기만,
+#                                       쓰기는 지도 버킷 live/ 안에서만 (기준값 base/는 읽기만)
 #   gongcha-dev-scheduler-role        : EventBridge Scheduler가 실시간 수집 Lambda를 호출할 때
 #   gongcha-dev-mwaa-role             : MWAA Serverless 워크플로가 Glue 작업을 실행할 때
 # 인자로 역할 이름(접두사 제외)을 주면 그 역할만 맞춘다: bash infra/02_iam_roles.sh lambda-collector scheduler
@@ -36,6 +38,7 @@ wanted glue-collect     && ensure_role "${PREFIX}-glue-collect-role"     "$HERE/
 wanted glue-silver      && ensure_role "${PREFIX}-glue-silver-role"      "$HERE/policies/trust/glue.json"               batch    문지영
 wanted glue-etl         && ensure_role "${PREFIX}-glue-etl-role"         "$HERE/policies/trust/glue.json"               batch    jmlee-user
 wanted lambda-collector && ensure_role "${PREFIX}-lambda-collector-role" "$HERE/policies/trust/lambda.json"             realtime 홍현기
+wanted lambda-map       && ensure_role "${PREFIX}-lambda-map-role"       "$HERE/policies/trust/lambda.json"             realtime jmlee-user
 wanted scheduler        && ensure_role "${PREFIX}-scheduler-role"        "$HERE/policies/trust/scheduler.json"          realtime 홍현기
 wanted mwaa             && ensure_role "${PREFIX}-mwaa-role"             "$HERE/policies/trust/airflow-serverless.json" batch    조우현
 true
