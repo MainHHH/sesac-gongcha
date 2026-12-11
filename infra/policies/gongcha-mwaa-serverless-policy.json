@@ -1,0 +1,49 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllMwaaServerlessActions",
+      "Effect": "Allow",
+      "Action": "airflow-serverless:*",
+      "Resource": "*"
+    },
+    {
+      "Sid": "PassRolesToMwaaServerless",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "airflow-serverless.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "CreateMwaaServiceLinkedRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateServiceLinkedRole",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "iam:AWSServiceName": "airflow-serverless.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "WorkflowLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:PutRetentionPolicy",
+        "logs:Describe*",
+        "logs:Get*",
+        "logs:FilterLogEvents",
+        "logs:StartQuery",
+        "logs:StopQuery",
+        "logs:StartLiveTail",
+        "logs:StopLiveTail"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

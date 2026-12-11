@@ -11,16 +11,13 @@
       "Resource": "arn:aws:s3:::__BUCKET_ANALYTICS__"
     },
     {
-      "Sid": "ReadRequestedCleanedPaths",
+      "Sid": "ReadCleanedPrefix",
       "Effect": "Allow",
       "Action": [
         "s3:GetObject",
         "s3:GetObjectVersion"
       ],
-      "Resource": [
-        "arn:aws:s3:::__BUCKET_ANALYTICS__/cleaned/aws/_versions/*",
-        "arn:aws:s3:::__BUCKET_ANALYTICS__/cleaned/rent_candidates/kst_20261208/data/*"
-      ]
+      "Resource": "arn:aws:s3:::__BUCKET_ANALYTICS__/cleaned/*"
     }
   ]
 }
