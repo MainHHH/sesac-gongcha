@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 725" width="1200" height="725" role="img" aria-label="골드 마트 한 번 실행의 구축, 검증, 교체 순서와 2026-12-11 실행 실적">
+  <defs>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#5B6660"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2F7A2B"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#D94343"/>
+    </marker>
+    <style>
+      .title { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 20px; font-weight: 700; fill: #1D2420; }
+      .subtitle { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 15px; fill: #5B6660; }
+      .step-title { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 16px; font-weight: 700; fill: #1D2420; }
+      .body { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 15px; fill: #1D2420; }
+      .body-b { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 15px; font-weight: 700; fill: #1D2420; }
+      .small { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 13.5px; fill: #5B6660; }
+      .small-b { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 13.5px; font-weight: 700; fill: #1D2420; }
+      .mono { font-family: 'SF Mono', Menlo, monospace; font-size: 12px; fill: #5B6660; }
+      .mono-sm { font-family: 'SF Mono', Menlo, monospace; font-size: 11px; fill: #5B6660; }
+      .mono-b { font-family: 'SF Mono', Menlo, monospace; font-size: 12.5px; font-weight: 700; fill: #1D2420; }
+      .pill { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 12.5px; font-weight: 700; }
+      .c-green { fill: #2F7A2B; }
+      .c-red { fill: #D94343; }
+      .c-white { fill: #FFFFFF; }
+    </style>
+  </defs>
+
+  <!-- White Background -->
+  <rect width="1200" height="725" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="32" y="36" class="title">골드 마트 구축 · 검증 · 교체 순서 (build_mart.py 1회 실행)</text>
+  <text x="32" y="60" class="subtitle">후보 영역에서 전체를 다시 계산하고 표별 검증 SQL을 모두 통과한 실행만 마트 경로를 교체한다</text>
+
+  <!-- ==================== ROW 1: STEPS 1 -> 2 -> 3 ==================== -->
+  <!-- Step 1 -->
+  <rect x="32" y="88" width="348" height="178" rx="8" fill="#F4F6F3" stroke="#D3D9D0" stroke-width="1.5"/>
+  <circle cx="56" cy="114" r="13" fill="#2F7A2B"/>
+  <text x="56" y="119" text-anchor="middle" class="small-b c-white">1</text>
+  <text x="78" y="120" class="step-title">원천별 마지막 날로 기준일 정하기</text>
+  <line x1="48" y1="136" x2="364" y2="136" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="48" y="158" class="small">• 대여·재고 끝 날: <tspan class="mono-b">2026-12-09</tspan></text>
+  <text x="48" y="180" class="small">• 다 찬 달 · 버스·지하철: <tspan class="mono-b">2026-11</tspan></text>
+  <text x="48" y="202" class="small">• 기상 일자료 끝 날: <tspan class="mono-b">2026-09-30</tspan></text>
+  <text x="48" y="224" class="small">• 대여소 목록: <tspan class="mono-b">2026-12-11 01시</tspan></text>
+  <text x="48" y="246" class="small">• 행정동 경계: <tspan class="mono-b">2025</tspan>년판 (426개 동)</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="380" y1="177" x2="422" y2="177" stroke="#5B6660" stroke-width="2" marker-end="url(#arr-gray)"/>
+
+  <!-- Step 2 -->
+  <rect x="426" y="88" width="348" height="178" rx="8" fill="#EEF7EC" stroke="#55B649" stroke-width="1.6"/>
+  <circle cx="450" cy="114" r="13" fill="#2F7A2B"/>
+  <text x="450" y="119" text-anchor="middle" class="small-b c-white">2</text>
+  <text x="472" y="120" class="step-title c-green">실버 보충 2표 재구축 · 검증</text>
+  <line x1="442" y1="136" x2="758" y2="136" stroke="#C5DFC1" stroke-width="1"/>
+  <text x="442" y="158" class="mono">gongcha_dev_analytics_cleaned</text>
+  <text x="442" y="182" class="small">• <tspan class="mono-b">station_base</tspan> (운영 대여소·최근접 연결)</text>
+  <text x="442" y="204" class="small">• <tspan class="mono-b">station_hour</tspan> (대여소×날짜×시간, 연 분할)</text>
+  <rect x="442" y="218" width="316" height="32" rx="5" fill="#FFFFFF" stroke="#2F7A2B" stroke-width="1.2"/>
+  <text x="600" y="239" text-anchor="middle" class="pill c-green">검증 2회(7항목) 통과 시에만 다음 단계로</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="774" y1="177" x2="816" y2="177" stroke="#2F7A2B" stroke-width="2" marker-end="url(#arr-green)"/>
+
+  <!-- Step 3 -->
+  <rect x="820" y="88" width="348" height="178" rx="8" fill="#EEF7EC" stroke="#55B649" stroke-width="1.6"/>
+  <circle cx="844" cy="114" r="13" fill="#2F7A2B"/>
+  <text x="844" y="119" text-anchor="middle" class="small-b c-white">3</text>
+  <text x="866" y="120" class="step-title c-green">후보 영역에 13표 전체 계산</text>
+  <line x1="836" y1="136" x2="1152" y2="136" stroke="#C5DFC1" stroke-width="1"/>
+  <text x="836" y="158" class="mono">gongcha_dev_candidate · candidate/{run_id}/</text>
+  <text x="836" y="182" class="small">• 보조 2표: <tspan class="mono-b">dong_geom</tspan>, <tspan class="mono-b">point_dong</tspan></text>
+  <text x="836" y="204" class="small">• 골드 11표 전체 재계산 (덧붙이기 안 함)</text>
+  <rect x="836" y="218" width="316" height="32" rx="5" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="994" y="239" text-anchor="middle" class="small-b">계산 중 운영 마트(gongcha_dev_mart) 무영향</text>
+
+  <!-- ==================== CONNECTOR ROW 1 -> ROW 2 ==================== -->
+  <polyline points="994,266 994,292 206,292 206,316" fill="none" stroke="#2F7A2B" stroke-width="2" marker-end="url(#arr-green)"/>
+
+  <!-- ==================== ROW 2: STEPS 4 -> 5 -> 6 ==================== -->
+  <!-- Step 4: Validation Gate -->
+  <rect x="32" y="320" width="348" height="186" rx="8" fill="#FFFFFF" stroke="#2F7A2B" stroke-width="2"/>
+  <circle cx="56" cy="346" r="13" fill="#2F7A2B"/>
+  <text x="56" y="351" text-anchor="middle" class="small-b c-white">4</text>
+  <text x="78" y="352" class="step-title c-green">표마다 검증 SQL 실행</text>
+  <line x1="48" y1="368" x2="364" y2="368" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="48" y="390" class="small-b">후보 보조 2표 + 골드 11표 (13회 · 59항목)</text>
+  <text x="48" y="411" class="small">실버 보충 포함 <tspan class="small-b c-green">전체 15회 · 66개 확인 항목</tspan></text>
+  <text x="48" y="435" class="small">• 행 수 범위 · 기본 키(PK) 중복 여부</text>
+  <text x="48" y="456" class="small">• 필수 열 빈 값 · 합계 일치 · 자료 끝 날</text>
+  <text x="48" y="484" class="small-b c-red">※ 항목 1개라도 실패하면 즉시 중단</text>
+
+  <!-- Arrow 4 -> 5 (PASS) -->
+  <line x1="380" y1="413" x2="422" y2="413" stroke="#2F7A2B" stroke-width="2.2" marker-end="url(#arr-green)"/>
+  <rect x="383" y="384" width="38" height="20" rx="4" fill="#EEF7EC"/>
+  <text x="402" y="398" text-anchor="middle" class="pill c-green">통과</text>
+
+  <!-- Step 5: Copy & Swap -->
+  <rect x="426" y="320" width="348" height="186" rx="8" fill="#EEF7EC" stroke="#2F7A2B" stroke-width="1.8"/>
+  <circle cx="450" cy="346" r="13" fill="#2F7A2B"/>
+  <text x="450" y="351" text-anchor="middle" class="small-b c-white">5</text>
+  <text x="472" y="352" class="step-title c-green">마트 복사 · 테이블 경로 교체</text>
+  <line x1="442" y1="368" x2="758" y2="368" stroke="#C5DFC1" stroke-width="1"/>
+  <rect x="442" y="380" width="316" height="46" rx="5" fill="#FFFFFF" stroke="#55B649" stroke-width="1.2"/>
+  <text x="454" y="399" class="small-b">S3 파일 복사 (골드 11표)</text>
+  <text x="454" y="418" class="mono-sm">candidate/{run_id}/ → mart/{table}/{run_id}/</text>
+
+  <rect x="442" y="436" width="316" height="54" rx="5" fill="#FFFFFF" stroke="#55B649" stroke-width="1.2"/>
+  <text x="454" y="457" class="small-b">Glue 마트 표 경로 교체</text>
+  <text x="454" y="478" class="small"><tspan class="mono-b">gongcha_dev_mart</tspan> 11표가 새 경로 참조</text>
+
+  <!-- Arrow 5 -> 6 -->
+  <line x1="774" y1="413" x2="816" y2="413" stroke="#2F7A2B" stroke-width="2.2" marker-end="url(#arr-green)"/>
+
+  <!-- Step 6: mart_build_log -->
+  <rect x="820" y="320" width="348" height="186" rx="8" fill="#F4F6F3" stroke="#5B6660" stroke-width="1.6"/>
+  <circle cx="844" cy="346" r="13" fill="#2F7A2B"/>
+  <text x="844" y="351" text-anchor="middle" class="small-b c-white">6</text>
+  <text x="866" y="352" class="step-title"><tspan class="mono-b">mart_build_log</tspan> 기록</text>
+  <line x1="836" y1="368" x2="1152" y2="368" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="836" y="392" class="small">• 표 × 실행 × 원천별 <tspan class="mono-b c-green">published</tspan> 18행 추가</text>
+  <text x="836" y="415" class="small">• 기존 기록을 지우지 않고 계속 누적</text>
+  <text x="836" y="438" class="small">• 각 표·원천의 <tspan class="mono-b">data_from</tspan> · <tspan class="mono-b">data_to</tspan> 저장</text>
+  <rect x="836" y="454" width="316" height="36" rx="5" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="994" y="477" text-anchor="middle" class="small-b">화면 머리 '분석 자료 ○○까지'가 최신 data_to 읽음</text>
+
+  <!-- ==================== FAIL BRANCH BELOW STEP 4 ==================== -->
+  <line x1="206" y1="506" x2="206" y2="536" stroke="#D94343" stroke-width="2.2" marker-end="url(#arr-red)"/>
+  <rect x="216" y="510" width="54" height="20" rx="4" fill="#FDF3F3"/>
+  <text x="243" y="524" text-anchor="middle" class="pill c-red">실패 시</text>
+
+  <rect x="32" y="540" width="348" height="86" rx="8" fill="#FDF3F3" stroke="#D94343" stroke-width="1.6"/>
+  <text x="48" y="566" class="body-b c-red">실행 멈춤 · 기존 마트 그대로 유지</text>
+  <text x="48" y="590" class="small">• 마트 복사·경로 교체 수행 안 함 (화면 무영향)</text>
+  <text x="48" y="612" class="small">• <tspan class="mono-b">mart_build_log</tspan>에 <tspan class="mono-b c-red">rejected</tspan>로 실패 이력 남김</text>
+
+  <!-- ==================== SCREEN HEADER USAGE BOX BELOW 5 & 6 ==================== -->
+  <line x1="994" y1="506" x2="994" y2="536" stroke="#2F7A2B" stroke-width="2" marker-end="url(#arr-green)"/>
+  <rect x="426" y="540" width="742" height="86" rx="8" fill="#FFFFFF" stroke="#55B649" stroke-width="1.5"/>
+  <text x="446" y="566" class="body-b c-green">화면 머리 기준일 연결 (최신 published 행의 data_to)</text>
+  <text x="446" y="591" class="small">• <tspan class="small-b">재배치 화면</tspan>: <tspan class="mono">station_info</tspan> 재고 끝 날 (<tspan class="mono-b">2026-12-09</tspan>)  ·  <tspan class="small-b">폐쇄 검토 화면</tspan>: <tspan class="mono">station_month</tspan> 다 찬 달 (<tspan class="mono-b">2026-11</tspan>)</text>
+  <text x="446" y="613" class="small">• <tspan class="small-b">이용패턴 화면</tspan>: <tspan class="mono">station_month</tspan>(<tspan class="mono-b">2026-11</tspan>) · <tspan class="mono">weather_month_usage</tspan> 기상(<tspan class="mono-b">2026-09</tspan>) · <tspan class="mono">dong_transit_month</tspan>(<tspan class="mono-b">2026-11</tspan>)</text>
+
+  <!-- ==================== EXECUTION REPORT SUMMARY BAR ==================== -->
+  <rect x="32" y="646" width="1136" height="58" rx="8" fill="#EEF7EC" stroke="#2F7A2B" stroke-width="1.6"/>
+  <text x="52" y="672" class="body-b c-green">2026-12-11 실행 보고서 실적</text>
+  <text x="272" y="672" class="mono-b">run_id 20261210T162108</text>
+  <text x="52" y="694" class="body">Athena 쿼리 <tspan class="body-b c-green">109개</tspan>  ·  총 스캔량 <tspan class="body-b c-green">10.43 GB</tspan>  ·  Athena 실행 <tspan class="body-b c-green">4.8분</tspan>  ·  전체 소요 <tspan class="body-b c-green">8.0분</tspan>  ·  검증 <tspan class="body-b c-green">15회(66항목) 통과</tspan>  ·  결과 <tspan class="mono-b c-green">published</tspan></text>
+</svg>

@@ -1,0 +1,403 @@
+<title>공차 골드 설계</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design brief the team reads before building the gold layer
+   IDEA a lineage board: every box is a real table, every line a real dependency
+   PICTURE the clickable raw → silver → gold → screen map, then the star around station_info
+   COLOUR ice ground, deep ink, hot pink for what still blocks us; group colours for tables
+   TYPE Space Grotesk for table names and figures + Noto Sans KR for text
+   LAYOUT laptop: title and figures across the top, the flow map full width with a detail rail; phone: stacked columns, detail under */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#ffffff,#0c303e);--ink:light-dark(#06222e,#e3f3f8);--mute:light-dark(#3d5a66,#a9c6d0);--line:light-dark(#b9d6e0,#24505f);--edge:light-dark(#7b9aa6,#5d8794);--pink:light-dark(#d4005a,#ff5c97);--g-base:light-dark(#4f6873,#9db6c0);--g-rebal:light-dark(#0a62b0,#5aa9f0);--g-close:light-dark(#d4005a,#ff5c97);--g-ref:light-dark(#0e7f5e,#3fc796);--g-ops:light-dark(#7a8188,#a6adb4);--ok:light-dark(#0a62b0,#5aa9f0)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:600 clamp(34px,5vw,50px)/1.08 "Space Grotesk","Noto Sans KR",sans-serif;letter-spacing:-.02em;margin:0 0 12px}
+h2{font:700 clamp(22px,2.6vw,28px)/1.25 "Noto Sans KR",sans-serif;letter-spacing:-.01em;margin:0 0 8px}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 10px}
+.lead{font-size:18px;max-width:62ch}
+.mute{color:var(--mute)}
+.mono{font-family:"Space Grotesk",ui-monospace,monospace}
+.top{display:grid;gap:20px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:end}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fig-n{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.fig-n b{display:block;font:600 30px/1.1 "Space Grotesk",sans-serif}
+.fig-n span{font-size:13px;color:var(--mute)}
+.fig-n.alert b{color:var(--pink)}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+nav.toc a{font-size:14px;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px}
+nav.toc a:hover{border-color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin:8px 0 12px}
+.legend i{display:inline-block;width:26px;height:0;border-top:2px solid var(--edge);vertical-align:middle;margin-right:6px}
+.legend i.lv{border-top:2px dashed var(--pink)}
+.legend i.in{border-top:2px dotted var(--edge)}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;line-height:16px;white-space:nowrap}
+.badge.ok{background:var(--ok);color:var(--panel)}
+.badge.no{border:1px solid var(--pink);color:var(--pink)}
+.flowgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.flow{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.flow svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cols{position:relative;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.05fr) minmax(0,1.15fr);gap:44px}
+.colh{font-weight:700;font-size:14px;margin-bottom:2px}
+.colh small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.col{display:flex;flex-direction:column;gap:6px}
+.node{position:relative;z-index:1;text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px 6px 12px;cursor:pointer;transition:opacity .15s,border-color .15s}
+.node:hover,.node:focus-visible{border-color:var(--ink);outline:none}
+.node .nl{display:block;font-size:13px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.node .ns{display:block;font-size:12px;color:var(--mute);line-height:1.35}
+.node.raw{background:color-mix(in srgb,var(--bg) 55%,var(--panel))}
+.node.live{border-style:dashed;border-color:var(--pink)}
+.node.sil{background:color-mix(in srgb,var(--ok) 7%,var(--panel))}
+.node.missing{border-color:var(--pink)}
+.node.gold::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:4px;border-radius:2px;background:var(--gc,var(--g-base))}
+.node.scr{border:1.5px solid var(--ink)}
+.node.lam{border:1.5px dashed var(--pink);background:color-mix(in srgb,var(--pink) 6%,var(--panel))}
+.node.scr ul{margin:4px 0 0;padding-left:16px;font-size:12px;color:var(--mute)}
+.gold .nl,.raw .nl{font-family:"Space Grotesk",ui-monospace,monospace;font-weight:600}
+.edge{fill:none;stroke:var(--edge);stroke-width:1.2;opacity:.45}
+.edge.live{stroke:var(--pink);stroke-dasharray:5 4;opacity:.8}
+.edge.inner{stroke-dasharray:2 3;opacity:.7}
+.focus .edge{opacity:.07}
+.focus .edge.on{opacity:1;stroke:var(--ink);stroke-width:2}
+.focus .edge.live.on{stroke:var(--pink)}
+.focus .node{opacity:.3}
+.focus .node.on{opacity:1}
+.rail{position:sticky;top:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.rail h3{font-family:"Space Grotesk","Noto Sans KR",sans-serif;overflow-wrap:anywhere}
+.rail dl{margin:8px 0 0;font-size:14px}
+.rail dt{font-size:12px;color:var(--mute);margin-top:8px}
+.rail dd{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font:inherit;font-size:12px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:3px 9px;cursor:pointer}
+.chip:hover{border-color:var(--ink)}
+.chip.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.paths{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.path{font:inherit;color:var(--ink);text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer}
+.path:hover,.path.on{border-color:var(--ink)}
+.path b{display:block;margin-bottom:4px}
+.path span{font-size:14px;color:var(--mute)}
+.stargrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.starfig{position:relative;height:540px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.starfig svg{position:absolute;inset:0;width:100%;height:100%}
+.starfig text{font:12px "Space Grotesk",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px;cursor:pointer}
+.starfig .hub{font-weight:600;font-size:14px}
+.sl{stroke-width:1.3;opacity:.55}
+.starlist{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:14px;margin:8px 0 12px}
+.meta div span{display:block;font-size:12px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500;white-space:nowrap}
+td.c{font-family:"Space Grotesk",ui-monospace,monospace;white-space:nowrap}
+td.k{font-weight:700;white-space:nowrap;color:var(--g-rebal)}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rules .card p{font-size:15px;color:var(--mute);margin:0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.mini{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+.blk{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;background:color-mix(in srgb,var(--bg) 40%,var(--panel))}
+.blk b{display:block;font-size:13px}
+.blk.out{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--panel))}
+.arr{color:var(--mute);font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin:6px 0 10px}
+.seg button{font:inherit;font-size:13px;border:0;background:transparent;color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--panel)}
+ul.why{margin:6px 0 10px;padding-left:18px;font-size:15px}
+ul.why li{margin:4px 0}
+.without{border-left:0;background:color-mix(in srgb,var(--pink) 8%,var(--panel));border-radius:8px;padding:10px 12px;font-size:14px}
+.without b{color:var(--pink)}
+.qt td{padding:9px 8px;vertical-align:top}.qt .calc{font-size:13px;color:var(--mute);margin-top:4px;line-height:1.5}.qt td:nth-child(2){color:var(--mute);white-space:nowrap}.qt .chip{font-family:"Space Grotesk",ui-monospace,monospace}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;counter-reset:s}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;position:relative}
+.step.now{border-color:var(--pink)}
+.step .who{font-size:12px;color:var(--mute)}
+.step ul{margin:6px 0 0;padding-left:16px;font-size:14px}
+details{margin-top:16px}
+summary{cursor:pointer;font-weight:700}
+footer{font-size:13px;color:var(--mute)}
+@media(max-width:1060px){.flowgrid,.stargrid{grid-template-columns:minmax(0,1fr)}.rail{position:static}}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr);gap:18px}.flow svg{display:none}.paths,.two,.rules{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.starfig{display:none}.starlist{display:block}.steps{grid-template-columns:minmax(0,1fr)}.meta{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.node{transition:none}}
+</style>
+
+<header class="band">
+<div class="wrap top">
+<div>
+<h1>공차 골드 설계</h1>
+<p class="lead">골드 12개는 재배치·폐쇄 검토·이용패턴 목업에 보이는 값에서 나왔습니다. 실버에 <b>대여소 정제본</b>과 <b>대여소×날짜×시간 집계</b>를 더해 2026-12-11에 골드 12개를 처음 반영했습니다. 행정동 경계는 골드가 바로 읽습니다(팀 결정).</p>
+<nav class="toc" aria-label="목차"><a href="#questions">목업 값에서 표 찾기</a><a href="#flow">흐름도</a><a href="#star">스타 스키마</a><a href="#boundary">실버·골드 경계</a><a href="#silver">실버에 더한 두 표</a><a href="#next">남은 순서</a></nav>
+</div>
+<div class="figs">
+<div class="fig-n"><b>12</b><span>골드 테이블 (20판)</span></div>
+<div class="fig-n"><b>12-11</b><span>골드 첫 반영 · 검증 66개 통과</span></div>
+<div class="fig-n"><b>2</b><span>팀에 공유할 단순화 (폐쇄)</span></div>
+</div>
+</div>
+</header>
+
+<section class="band" id="questions" style="padding-top:0">
+<div class="wrap">
+<h2>목업에 보이는 값마다 어떤 열로 계산하는지</h2>
+<p class="mute">화면을 고르면 목업에 위에서 아래 순서로 보이는 값과, 그 값을 만드는 골드 열·계산식이 나옵니다. Σ는 고른 기간(달)을 더한다는 뜻입니다. 표 이름을 누르면 아래 스타 스키마에서 열을 볼 수 있습니다.</p>
+<div class="seg" role="tablist" aria-label="화면" id="qtabs"></div>
+<div class="card scroll" style="padding:6px 16px"><table class="qt"><thead><tr><th>보여 주는 값</th><th>영역</th><th>골드 계산</th></tr></thead><tbody id="qrows"></tbody></table></div>
+</div>
+</section>
+
+<section class="band" id="flow" style="padding-top:0">
+<div class="wrap">
+<h2>원본에서 화면까지, 상자를 누르면 이어진 흐름만 남습니다</h2>
+<div class="legend"><span><i></i>배치 흐름</span><span><i class="lv"></i>실시간 (실버·골드를 거치지 않음)</span><span><i class="in"></i>같은 단계 안에서 다른 표를 씀</span><span><span class="badge ok">있음</span> 실버가 만들어져 있음</span><span><span class="badge no">없음</span> 아직 없음</span></div>
+<div class="flowgrid">
+<div class="flow" id="flowbox"><svg id="flowsvg" aria-hidden="true"></svg><div class="cols" id="cols"></div></div>
+<aside class="rail" id="rail" aria-live="polite"></aside>
+</div>
+<div class="paths" id="paths"></div>
+</div>
+</section>
+
+<section class="band" id="star" style="padding-top:0">
+<div class="wrap">
+<h2>모든 골드는 대여소 기준 하나에 붙는 스타 스키마입니다</h2>
+<p class="mute">가운데 <span class="mono">station_info</span>가 기준표이고, 행정동 단위 표는 <span class="mono">dong_info</span>에 붙습니다. 표를 누르면 한 행의 단위와 열이 나옵니다.</p>
+<div class="chips" id="gchips" style="margin:10px 0 12px"></div>
+<div class="stargrid">
+<div><div class="starfig" id="starfig"><svg id="starsvg" role="img" aria-label="골드 스타 스키마"></svg></div><div class="starlist" id="starlist"></div></div>
+<div class="card" id="tcard"></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="rules" style="padding-top:0">
+<div class="wrap">
+<h2>설계에서 지킨 원칙</h2>
+<div class="rules">
+<div class="card"><h3>비율 대신 분자와 분모</h3><p>화면에서 요일·시간대·기간을 묶어도 비율을 정확히 다시 계산할 수 있습니다. 상관계수처럼 다시 더할 수 없는 값은 두지 않습니다.</p></div>
+<div class="card"><h3>요인은 두 종류</h3><p>지하철 거리·0대 시간 비율·빈 날 비율처럼 대여소마다 하나인 값은 열로 둡니다. 평일·주말, 시간대, 비, 기온처럼 고르면 0대 비율이 바뀌는 조건은 키(PK)로 넣습니다.</p></div>
+<div class="card"><h3>실시간은 골드에 넣지 않음</h3><p>현재 재고, 지금 시각의 보충↔회수 짝, 주변 0대 비율은 지도 갱신 Lambda가 실시간 재고·매분 기상에 골드를 붙여 계산합니다.</p></div>
+<div class="card"><h3>재고가 거치대보다 많아도 정상</h3><p>'가득 참'은 쓰지 않습니다. 회수할 곳은 정각 재고와 2시간 뒤 예상 재고가 모두 [N]대 이상인 곳이고 거치대와 비교하지 않습니다. 대상 대여소는 최신 실시간 목록의 대여소뿐입니다.</p></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="boundary" style="padding-top:0">
+<div class="wrap">
+<h2>실버와 골드를 나누는 기준</h2>
+<p class="lead" style="margin-bottom:14px">"대시보드를 통째로 바꿔도 이 값이 필요한가?" 필요하면 실버, 화면 규칙이 바뀔 때 다시 만들어야 하면 골드입니다.</p>
+<div class="two">
+<div class="card"><h3><span class="badge ok">실버</span> 화면이 바뀌어도 필요한 것</h3><ul class="why">
+<li>원천을 깨끗하게: 대여·반납, 정시 재고, AWS, 버스·지하철</li>
+<li>위치로 정해지는 연결: 가장 가까운 역·버스 정류소·기상 지점</li>
+<li>공통 집계: 대여소×날짜×시간 (실제 날짜·시각)</li></ul></div>
+<div class="card"><h3><span class="badge no" style="border-color:var(--ink);color:var(--ink)">골드</span> 화면 규칙에 따라 바뀌는 것</h3><ul class="why">
+<li>행정동 경계를 바로 읽어 대여소의 행정동 찾기 (팀 결정, 예외)</li>
+<li>반경 300·500m 대안, 1km 재배치 짝 (<span class="mono">station_neighbor</span>)</li>
+<li>기온 구간, 빈 날 정의, 회수 기준 N대</li>
+<li>화면이 읽는 기준표 사본 (<span class="mono">station_info</span>, <span class="mono">dong_info</span>): 화면은 골드만 읽음</li></ul></div>
+</div>
+<p class="without" style="margin-top:12px;border-left:0;background:color-mix(in srgb,var(--ok) 8%,var(--panel))"><b style="color:var(--ink)">그래서</b> 기준표를 실버로 옮겨도 골드 표 수는 그대로입니다. 대신 골드의 계산이 가벼워지고, 화면 규칙을 바꿔도 실버를 다시 만들 필요가 없습니다.</p>
+</div>
+</section>
+
+<section class="band" id="silver" style="padding-top:0">
+<div class="wrap">
+<h2>실버에 더한 두 표와 행정동 경계</h2>
+<div class="two">
+<article class="card" style="grid-column:1/-1">
+<h3>대여소 정제본 · <span class="mono">station_base</span></h3>
+<p class="mute">최신 실시간 목록의 대여소(ST 코드, 2026-12-10 기준 2,746곳)에 위치 연결을 붙입니다. 한 대여소 한 행.</p>
+<div class="mini"><div class="blk"><b>station_live</b>최신 수집분 1회<br>대여소·좌표·거치대</div><span class="arr">+</span><div class="blk"><b>위치 연결</b>가까운 역 · 정류소<br>기상 지점</div><span class="arr">→</span><div class="blk out"><b>한 행</b>대여소 1곳<br>골드 station_info가 받아 씀</div></div>
+<ul class="why">
+<li><b>지금 운영 중인 대여소만 둡니다.</b> 닫은 대여소의 과거 이용은 모든 집계에서 빼기로 했습니다(2026-12-10 팀 결정). 그래서 운영 여부 열이 없습니다.</li>
+<li><b>실시간은 최신 한 번만 씁니다.</b> 5분마다 쌓이므로 마지막 수집분의 대여소 목록을 씁니다. 문 연 날은 골드가 대여·반납 기록에서 처음 나온 날로 정합니다.</li>
+<li><b>위치 연결은 화면과 무관한 사실입니다.</b> 가장 가까운 역·정류소·기상 지점은 대시보드를 바꿔도 같습니다. 행정동은 골드가 경계 파일로 찾습니다.</li>
+</ul>
+</article>
+<article class="card">
+<h3>대여소 × 날짜 × 시간 집계 · <span class="mono">station_hour</span></h3>
+<p class="mute">정시 재고 한 행에 같은 시간대의 대여·반납 건수를 붙입니다. 2023-07-01 ~ 2026-12-09 약 8,532만 행.</p>
+<div class="mini"><div class="blk"><b>정시 재고</b>대여소 × ○○:00<br>재고·거치대</div><span class="arr">+</span><div class="blk"><b>대여·반납</b>건별 1.1억 건<br>시간대별로 셈</div><span class="arr">→</span><div class="blk out"><b>한 행</b>대여소·날짜·시간대<br>재고·거치대·대여·반납</div></div>
+<ul class="why">
+<li><b>두 갈래 재료를 합칩니다.</b> 골드 8개가 '그 시각의 재고'와 '그 시간대의 이용'을 함께 씁니다.</li>
+<li><b>규칙을 한 번만 적용합니다.</b> 한국 시각 보정, 자정 넘긴 반납은 반납 날짜, 미관측과 0대 구분. 하루는 0~24시 달력 날짜입니다(2026-12-10 팀 결정).</li>
+<li><b>지금은 실행마다 전체를 다시 만듭니다.</b> 한 번에 약 0.39GB입니다. 매일 돌리게 되면 새 날짜와 다시 받은 최근 3일만 계산하도록 바꿉니다.</li>
+</ul>
+<div class="seg" role="group" aria-label="비교" id="cmpseg"><button type="button" class="on" data-v="s">실버에 둘 때</button><button type="button" data-v="g">골드에서 매번 만들 때</button></div>
+<div class="scroll"><table><tbody id="cmp"></tbody></table></div>
+<p class="without" style="margin-top:12px"><b>없으면</b> 골드를 만들 때마다 큰 조인을 반복하고, 시각 처리 규칙이 표마다 달라질 수 있습니다.</p>
+</article>
+<article class="card">
+<h3>행정동 경계 (골드가 바로 읽음)</h3>
+<p class="mute">기준 연도를 정한 행정동 경계와 코드·이름입니다. 실버를 거치지 않고 골드가 바로 읽어 <span class="mono">dong_info</span>를 만들고 대여소의 행정동을 찾습니다(팀 결정).</p>
+<div class="mini"><div class="blk"><b>경계 파일</b>2015~2025년치<br>해마다 바뀜</div><span class="arr">→</span><div class="blk out"><b>기준표</b>426개 동<br>2025년 경계로 고정</div><span class="arr">→</span><div class="blk"><b>좌표 → 행정동</b>대여소 · 역<br>버스 정류소</div></div>
+<ul class="why">
+<li><b>행정동 단위 화면이 모두 여기에 달려 있습니다.</b> 이용패턴의 행정동 선택, 행정동별 이용량 지도와 순위, 대중교통 비교, 폐쇄 목록의 행정동 이름.</li>
+<li><b>행정동은 해마다 나뉘고 합쳐집니다.</b> 경계는 2015~2025년치가 있어 기준 연도를 한 번 정해 모든 표가 같은 경계를 쓰게 합니다.</li>
+<li><b>경계 밖 대여소는 가장 가까운 동에 넣습니다.</b> 북위례 2곳 → 송파구 위례동, 좌표는 그대로. 직장인구는 신뢰성 부족으로 빼기로 해서 행안부 코드와 잇는 대응은 두지 않습니다.</li>
+</ul>
+<p class="without"><b>없으면</b> <span class="mono">station_info.dong_code</span>, <span class="mono">dong_info</span>, <span class="mono">dong_transit_month</span>를 만들 수 없어 이용패턴의 행정동 선택과 지도·순위, 대중교통 비교, 폐쇄 목록의 행정동 이름이 빠집니다.</p>
+</article>
+</div>
+</div>
+</section>
+
+<section class="band" id="next" style="padding-top:0">
+<div class="wrap">
+<h2>남은 순서</h2>
+<div class="steps">
+<div class="step"><div class="who">실버 · 완료 12-11</div><h3>실버 두 표 만들기</h3><ul><li>대여소 정제본 <span class="mono">station_base</span> 2,746곳</li><li>대여소×날짜×시간 집계 <span class="mono">station_hour</span></li><li>실버 담당과 정식 작업으로 옮길지 확인 필요</li></ul></div>
+<div class="step"><div class="who">골드 · 완료 12-11</div><h3>골드 만들기</h3><ul><li>12개 표 · 실행본 <span class="mono">20261210T162108</span></li><li>후보 영역에서 검증 66개 통과 후 교체</li><li>직접 실행 <span class="mono">build_mart.py</span> (약 8분)</li></ul></div>
+<div class="step"><div class="who">팀 공유</div><h3>단순화한 것</h3><ul><li>폐쇄 대안: 같이 후보인 곳은 표시만</li><li>운영 일수 95% 자동 제외 없앰</li></ul></div>
+<div class="step now"><div class="who">다음</div><h3>운영에 붙이기</h3><ul><li>정기 실행 일정 (MWAA)</li><li>지난 실행본 정리 규칙</li><li>화면 연결: 지도 JSON(Lambda) · QuickSight</li></ul></div>
+</div>
+<details><summary>설정값 전체 보기</summary><div class="scroll" style="margin-top:10px"><table><thead><tr><th>항목</th><th>값</th></tr></thead><tbody id="settings"></tbody></table></div></details>
+</div>
+</section>
+
+<footer class="band" style="padding-top:0"><div class="wrap">기준: 설계 문서 20판 <span class="mono">dev/docs/프로젝트/골드_테이블_설계.md</span>와 2026-12-11 골드 반영 결과(실행본 <span class="mono">20261210T162108</span>).</div></footer>
+
+<script>
+{
+const DATA={"tables": [{"name": "station_info", "kor": "대여소 기준", "grain": "지금 운영 대여소 1곳", "rows": "약 2,750", "q": "전체 (지도 좌표, 행정동 묶음, 지하철역까지 거리, 대응 기상 지점, 문 연 날(운영 일수의 시작), 이용패턴 '역·정류소 거리별 대여소당 이용'의 구간), 재배치 필터 '과거에 0대였던 시간이 많은 곳'(0대 시간 비율·빈 날 비율, 최근 30·90일)과 상세 머리의 '0대 시간 비율'·'빈 날'(필터에서 고른 기간)", "note": "지금 운영 중인 대여소만 넣는다: 최신 실시간 재고(station_live) 목록의 대여소(ST 코드)다(2026-12-10 팀 결정). 닫은 대여소는 이 표에 없고, 그 과거 이용은 모든 골드 집계에서 빠진다. 그래서 운영 여부 열이 없고 화면의 비율·순위·대안은 이 표의 대여소를 그대로 쓴다. 2026-12-10 0시 기준 2,746곳이고 모두 ST 코드다. 문 연 날(open_date)은 대여소×날짜×시간 집계에 대여 또는 반납이 처음 나온 날이고, 운영 일수(station_month.operating_days)는 이날부터 센다. 자료 시작(2023-07-01) 전부터 있던 곳은 2023-07 안의 첫 이용일이 잡히므로 화면에는 '2023-07 이전'으로 보인다. 번호가 바뀐 대여소(예: ST-739 → 3214)는 바뀐 날 문을 연 것으로 잡힌다. 좌표·거치대와 위치로 정해지는 연결(가장 가까운 역·버스 정류소·기상 지점)은 실버 대여소 정제본에서 받는다. 행정동 코드는 골드가 행정동 경계 파일로 찾는다(팀 결정). 경계 밖 대여소는 가장 가까운 행정동에 넣고(북위례 2곳 → 송파구 위례동) 좌표는 그대로 둔다. 대여소마다 값이 하나인 0대 요인(최근 30·90일)도 이 표에 둔다. 0대 시간 비율 = zero_hours_{30d·90d} ÷ obs_hours_{30d·90d}, 빈 날 비율 = empty_days_{30d·90d} ÷ obs_days_{30d·90d}이고 필터에서 30·90일을 고른다(상세 머리도 같은 기간). 관측이 0이면(새로 생긴 대여소) 비율은 NULL로 두어 필터에 걸리지 않고 상세에는 '자료 없음'으로 보인다. 날짜는 달력 날짜(0~24시)다. 기준일(재고 자료 끝 날)은 mart_build_log의 station_info 행에서 읽는다.", "src": "실버 대여소 정제본(최신 실시간 목록의 대여소·좌표·거치대 + 가장 가까운 역·정류소·기상 지점), 행정동 경계 파일(골드가 바로 읽음), 대여소×날짜×시간 집계 (문 연 날, 0대 요인)", "group": "기준", "cols": [{"c": "station_id", "t": "varchar", "k": "PK", "d": "대여소 ID (ST-…)"}, {"c": "station_name", "t": "varchar", "k": "", "d": "대여소 이름"}, {"c": "lat", "t": "double", "k": "", "d": "위도"}, {"c": "lon", "t": "double", "k": "", "d": "경도"}, {"c": "dong_code", "t": "varchar", "k": " FK", "d": "행정동 코드 (골드가 경계 파일로 찾음. 경계 밖이면 가장 가까운 행정동)"}, {"c": "rack_count", "t": "int", "k": "", "d": "거치대 수 (최신 실시간 목록). 재고가 이보다 많은 것은 정상"}, {"c": "open_date", "t": "date", "k": "", "d": "문 연 날: 대여소×날짜×시간 집계에 대여 또는 반납이 처음 나온 날 (자료 시작 2023-07-01 전부터 있던 곳은 2023-07 안의 첫 이용일. 화면에는 '2023-07 이전')"}, {"c": "nearest_metro_name", "t": "varchar", "k": "", "d": "가장 가까운 지하철역"}, {"c": "nearest_metro_m", "t": "double", "k": "", "d": "지하철역까지 직선거리(m)"}, {"c": "nearest_bus_m", "t": "double", "k": "", "d": "가장 가까운 버스 정류소까지 직선거리(m). 이용패턴 거리별 이용에만 씀"}, {"c": "aws_stn_id", "t": "int", "k": "", "d": "대응 기상 관측 지점 (가장 가까운 AWS). 오늘 날씨 판정(Lambda)과 비슷한 날 조건에 씀"}, {"c": "zero_hours_30d", "t": "int", "k": "", "d": "최근 30일 0대였던 시간 수"}, {"c": "obs_hours_30d", "t": "int", "k": "", "d": "최근 30일 재고가 관측된 시간 수"}, {"c": "zero_hours_90d", "t": "int", "k": "", "d": "최근 90일 0대였던 시간 수"}, {"c": "obs_hours_90d", "t": "int", "k": "", "d": "최근 90일 재고가 관측된 시간 수"}, {"c": "empty_days_30d", "t": "int", "k": "", "d": "최근 30일 중 빈 날 수 (0대가 1시간 이상)"}, {"c": "obs_days_30d", "t": "int", "k": "", "d": "최근 30일 중 재고가 관측된 날 수"}, {"c": "empty_days_90d", "t": "int", "k": "", "d": "최근 90일 중 빈 날 수"}, {"c": "obs_days_90d", "t": "int", "k": "", "d": "최근 90일 중 재고가 관측된 날 수"}], "refs": ["dong_info"]}, {"name": "dong_info", "kor": "행정동 기준", "grain": "행정동 1곳", "rows": "426", "q": "재배치 상세 머리·회수할 곳 후보의 구·동 이름, 폐쇄 목록의 행정동 이름, 이용패턴 보기 조건 '행정동'(구 → 동 선택), '행정동별 이용량' 지도와 '행정동 순위'", "note": "키는 지도 경계 파일의 행정동 코드다(기준 연도 고정). 직장인구를 빼기로 해서(2026-12-08, 자료 신뢰성 부족) 행안부 코드와 잇는 대응은 두지 않는다. 경계·이름은 경계 파일에서 바로 읽는다(팀 결정. '실버와 골드의 경계' 원칙의 예외). 행정동 순위의 '대여소 수'는 고른 기간에 운영한 대여소를 station_month에서 세므로(과거 기간에 지금 대여소 수를 쓰지 않게) 이 표에 두지 않는다.", "src": "행정동 경계 파일 (실버를 거치지 않고 골드가 바로 읽음, 팀 결정)", "group": "기준", "cols": [{"c": "dong_code", "t": "varchar", "k": "PK", "d": "행정동 코드 (경계 파일 기준)"}, {"c": "dong_name", "t": "varchar", "k": "", "d": "행정동 이름"}, {"c": "gu_name", "t": "varchar", "k": "", "d": "자치구"}], "refs": []}, {"name": "station_neighbor", "kor": "가까운 대여소 쌍", "grain": "지금 운영 대여소 × 1km 안의 다른 지금 운영 대여소", "rows": "약 5.6만", "q": "재배치 짝 계산(Lambda, 500m·1km 중 고른 거리. 회수할 곳은 필터와 상관없이 전체에서), 지도 숫자 '회수할 곳'(선택한 대여소의 고른 거리 안), 상세 '회수할 곳 후보'와 '주변도 함께 비는지'(300·500m 안 지금 0대 비율), 폐쇄 필터 '근처에 대체 대여소가 있는가'(반경 안 대안 수), 상세 '주위에서 대신 빌릴 수 있는가'·머리의 '가장 가까운 대안' (같이 폐쇄 후보인 대안은 대안 목록에 표시만)", "note": "station_info의 대여소가 모두 지금 운영 중이라 그대로 쌍을 만든다(폐쇄 대안과 재배치 짝은 지금 갈 수 있는 곳이어야 하므로). 같이 폐쇄 후보가 된 대안도 빼지 않고 폐쇄 화면의 대안 목록에 '폐쇄 후보' 표시만 붙인다(화면 계산). 방향이 있는 쌍이라 A→B와 B→A를 모두 넣는다. 가장 가까운 대안은 distance_m이 가장 작은 행이다(순위 열은 두지 않음). 반경 안 대안 수는 이 표에서 distance_m으로 센다. 실제 쌍 수는 약 5.6만(2026-12-11 반영본 55,914쌍).", "src": "골드 station_info", "group": "기준", "cols": [{"c": "station_id", "t": "varchar", "k": "PK FK", "d": "기준 대여소"}, {"c": "neighbor_station_id", "t": "varchar", "k": "PK FK", "d": "주변 대여소"}, {"c": "distance_m", "t": "double", "k": "", "d": "직선거리(m)"}], "refs": ["station_info"]}, {"name": "station_weather_slot", "kor": "비슷한 날의 시간대 프로필", "grain": "대여소 × 평일·주말 × 시간대 × 강수일 × 기온 구간", "rows": "약 106만", "q": "재배치 상세 '비슷한 날 24시간 따릉이·지하철 이용량'의 따릉이 선과 '비슷한 날 24시간 0대 비율', 재배치 순위의 보충 순서(오늘 조건의 다음 2시간 예상 순유출)", "note": "재배치 화면의 중심 표. '비슷한 날'은 고른 대여소의 대응 기상 지점에서 오늘과 같은 기온 구간·비 여부·평일·주말인 과거 날이다. 오늘 조건으로 정해지고 화면에서 바꾸지 않는다(표시만). 하루 평균 대여 = rent_count ÷ day_count, 0대 비율 = stock_zero_count ÷ stock_obs_count, 예상 순유출 = 칸마다 (rent_count − return_count) ÷ day_count를 구해 다음 2칸을 더한다. 재배치 순위는 이 예상 순유출을 매시 정각 재고와 비교해 Lambda가 정한다(설정값 '보충 대상'·'회수할 곳'). 대여소당 칸이 384개라 표본이 얇다. day_count가 5일 미만이면 오늘 기온에 더 가까운 옆 기온 구간을 더하고, 그래도 5일 미만이면 '비슷한 날 없음'으로 표시하고 그래프와 재배치 순위에서 뺀다(설정값 '최소 표본'). 23시처럼 두 칸의 평일·주말이 다르면 칸마다 그 칸의 조건으로 판정·합침하고, 한 칸이라도 '비슷한 날 없음'이면 순위에서 뺀다. 평일·주말과 시간대는 달력 날짜·실제 시각이다(공휴일은 평일). 대여소가 문 연 날(station_info.open_date)부터 센다. day_count는 조건에 맞는 날 수라 24시간 칸 모두 같고, 이용이 없던 시간은 0건으로 센다. 기상 자료가 끝난 달 이후의 날은 들어가지 않는다(지금 2026-09까지). 2026-12-10 확인: 조건 하나라도 5일 미만인 대여소 113곳, 옆 구간을 더해도 5일 미만 33곳(대부분 2026년에 문 연 곳)이다.", "src": "대여소×날짜×시간 집계 (실버), AWS 일 단위 정제본 (+ 골드 station_info의 대응 기상 지점)", "group": "재배치", "cols": [{"c": "station_id", "t": "varchar", "k": "PK FK", "d": "대여소"}, {"c": "day_type", "t": "varchar", "k": "PK", "d": "평일·주말 (토·일 = 주말, 공휴일은 평일)"}, {"c": "hour", "t": "tinyint", "k": "PK", "d": "시간대 (0~23)"}, {"c": "is_rain_day", "t": "boolean", "k": "PK", "d": "강수일 여부 (대응 지점 rn_day 0 초과)"}, {"c": "temp_band", "t": "varchar", "k": "PK", "d": "기온 구간 (대응 지점 ta_day: 5℃ 미만·5~15·15~25·25℃ 이상)"}, {"c": "day_count", "t": "int", "k": "", "d": "조건에 맞는 날 수 (문 연 날 이후, 24시간 칸 모두 같은 값. 하루 평균의 분모)"}, {"c": "rent_count", "t": "bigint", "k": "", "d": "대여 건수 합계"}, {"c": "return_count", "t": "bigint", "k": "", "d": "반납 건수 합계"}, {"c": "stock_obs_count", "t": "bigint", "k": "", "d": "유효한 정시 재고 관측 수"}, {"c": "stock_zero_count", "t": "bigint", "k": "", "d": "그중 0대였던 횟수"}], "refs": ["station_info"]}, {"name": "station_metro_hour", "kor": "반경 안 지하철역 시간대별 이용량", "grain": "지금 운영 대여소 × 반경(300·500·1000m) × 시간대", "rows": "약 12만", "q": "재배치 상세 '비슷한 날 24시간 따릉이·지하철 이용량'의 지하철 이용량 선(승차+하차, 필터에서 고른 거리 안 역 합계)과 캡션의 역 이름", "note": "지하철역 거리 필터가 300·500·1000m 세 칩이라, 반경마다 그 안 역의 승하차를 미리 더해 둔다. 필터가 '전체'면 500m 행을 쓴다. 반경은 누적이다(1000m에 300·500m 안 역이 들어 있음). 환승역은 호선을 합친 역 하나로 본다(같은 승객을 두 번 세지 않게). 지하철 원본이 월 합계라 날씨·평일·주말로 나눌 수 없어 최근 12개월 하루 평균 하나로 두고, 그래프에는 '날씨·요일 구분 없음'을 표시한다. 하루 평균 = metro_count ÷ day_count. 그래프는 승차와 하차를 나누지 않고 합친 이용량 한 선이다(20판). 반경 안에 역이 없으면 행이 없다. 이때 그래프는 지하철 이용량 선과 범례 칸, 오른쪽 축 이름을 감추고(따릉이 이용량 선만 남음) 캡션을 '지하철: [거리] 안 역 없음'으로 보인다. 집계 기간은 mart_build_log의 버스·지하철 원천 행에 있다. 가장 가까운 역 하나는 station_info.nearest_metro_name·nearest_metro_m에 있다.", "src": "버스·지하철 월별 정제본(시간대별 승하차, 역 좌표) (+ 골드 station_info)", "group": "재배치", "cols": [{"c": "station_id", "t": "varchar", "k": "PK FK", "d": "대여소"}, {"c": "radius_m", "t": "int", "k": "PK", "d": "반경(m), 300·500·1000"}, {"c": "hour", "t": "tinyint", "k": "PK", "d": "시간대 (0~23, 실제 시각)"}, {"c": "metro_station_names", "t": "varchar", "k": "", "d": "반경 안 역 이름 (가까운 순, 쉼표로 이음)"}, {"c": "day_count", "t": "int", "k": "", "d": "집계 기간의 날 수 (하루 평균의 분모)"}, {"c": "metro_count", "t": "bigint", "k": "", "d": "반경 안 역 승차+하차 합계"}], "refs": ["station_info"]}, {"name": "station_week_hour", "kor": "지난 7일 시간별 재고", "grain": "지금 운영 대여소 × 날짜(어제까지 7일) × 시간", "rows": "약 46만", "q": "재배치 상세 '지난 일주일 요일별 0대인 시간' (x 시간, y 요일)", "note": "지난 일주일을 달력처럼 실제 날짜·시각으로 보여 준다. 재고가 관측되지 않은 칸은 bikes가 NULL이고 화면에서 점선 칸으로 둔다(1대 이상은 회색). 요일은 obs_date에서, 0대 여부는 bikes = 0으로 화면에서 정한다. 7일은 재고 자료 끝 날(어제)까지이고 오늘은 넣지 않는다(배치 재고에 오늘이 없음).", "src": "대여소×날짜×시간 집계 (실버)", "group": "재배치", "cols": [{"c": "station_id", "t": "varchar", "k": "PK FK", "d": "대여소"}, {"c": "obs_date", "t": "date", "k": "PK", "d": "날짜 (실제 날짜)"}, {"c": "hour", "t": "tinyint", "k": "PK", "d": "시각 (0~23)"}, {"c": "bikes", "t": "int", "k": "", "d": "정시 재고 (NULL = 미관측, 0 = 0대)"}], "refs": ["station_info"]}, {"name": "station_month", "kor": "대여소 월별 이용·재고", "grain": "대여소 × 월", "rows": "약 11만", "q": "폐쇄 필터 '기간'·'이용량 하위 몇 %'·'0대 시간 비율', 상세 '전체 대여소와 이용량 추이 비교'·'0대였던 적이 있나(0대 시간 비율, 평균 재고, 재고 관측)'·'근처 대여소가 풍족한가'(반경 안 재고 합계, 빌린 시각에 반경 안 재고가 [k]대 이하였던 비율)·대안 목록의 대안별 값·머리의 '하루 평균 이용'·'대여·반납', 이용패턴 머리의 이용량·운영 대여소 수, '월별 이용량', '역·정류소 거리별 대여소당 월평균 이용량', '행정동별 이용량'(대여소 수, 1곳당 하루 평균)", "note": "폐쇄 화면의 기간 선택은 월 단위이고 이 표를 고른 달만큼 더해서 쓴다. 하루 평균 이용 = (rent_count + return_count) ÷ operating_days이고, 이용량 하위 %는 고른 기간에 Σoperating_days > 0인 대여소(그 기간에 운영한 대여소) 안에서 이 값으로 순위 매겨 정한다. 그 기간에 아직 문 열지 않은 대여소는 폐쇄 순위(하위 %의 모집단)에서 빠지고, 대안 목록에서는 값 자리에 '–'를 둔다. 전체 대여소 추이는 달마다 운영 대여소 1곳당 하루 평균으로 그려(대여소 수가 늘어난 효과를 빼기 위해) 선택한 대여소와 같은 단위로 겹친다. 0대 시간 비율 = zero_hours ÷ stock_obs_hours, 평균 재고 = bikes_sum ÷ stock_obs_hours, 재고 관측 = stock_obs_hours ÷ (operating_days × 24)다. 재고 관측은 잠시 닫았던 대여소를 운영자가 알아보도록 상세에 보인다(자동으로 빼지 않음). Σstock_obs_hours가 0이면 세 값은 NULL이라 0대 시간 비율 필터에 걸리지 않고 상세에는 '자료 없음'으로 보인다. 대안 목록의 대안별 값도 이 표에서 같은 기간으로 읽는다. 이용패턴의 '운영 대여소 [ ]곳'과 행정동 순위의 대여소 수도 고른 기간에 operating_days > 0인 대여소 수다(행정동은 station_info.dong_code로 묶음). 행정동 순위의 1곳당은 Σ(rent_count + return_count) ÷ Σoperating_days(하루 평균)라 기간 중에 문 연 대여소가 많은 동도 낮게 나오지 않는다. 운영한 날은 문 연 날(station_info.open_date)부터 자료 끝 날까지의 모든 날이다(2026-12-10 팀 결정). 닫은 대여소는 쓰지 않으므로 폐쇄일은 없고, 잠시 닫은 날도 운영한 날로 센다. alt300_·alt500_ 열은 '근처 대여소가 풍족한가'용이다(반경이 300·500m 둘뿐이라 반경 키 대신 열로 펼침). 대안은 지금 운영 중인 반경 안 대여소(station_neighbor)로 고정하고 그 대여소들의 과거 달 재고를 본다('지금 닫으면 이용자가 어디로 가나'를 묻기 때문). 대안 전체를 하나로 보며, 시간은 대상과 대안 1곳 이상이 관측된 정시를 세고, 반경 안 재고 합계는 그 시각에 관측된 대안만 더한다(늦게 문 연 대안은 문 열기 전 시각에 빠짐). 빌린 건은 빌린 시각 직전 정시(10:40 → 10시)의 반경 안 재고와 비교한다. 이 열들은 반경 안 지금 운영 대여소를 모두 대안으로 본다(같이 폐쇄 후보인 대안도 빼지 않으므로 대안 수·대안 목록과 같은 기준). 반경 안 재고 합계(평균) = alt{r}_bikes_total_sum ÷ alt{r}_obs_hours. 근처 재고가 부족할 때 빌린 비율 = alt{r}_rent_le{k} ÷ alt{r}_rent_in_obs이고 k는 화면에서 0·2·5대 중 고른다. 화면에는 분모(빌린 건수)를 함께 보이고, 0건이면 '대여 없음'으로 둔다. '대안이 모두 0대'만 세면 대안이 여러 곳일 때 거의 0이 나오고 대안 수에 따라 값이 갈리므로, 대안 수와 상관없이 그 시각 반경 안에 남은 자전거 수로 본다. 반경 안에 대안이 없으면 이 열들은 NULL이고, 대안 수는 station_neighbor에서 센다. 거치대가 차도 반납은 막히지 않으므로 빈 거치대는 보지 않는다.", "src": "대여소×날짜×시간 집계 (실버) (+ 골드 station_neighbor의 300·500m 안 대안)", "group": "폐쇄", "cols": [{"c": "station_id", "t": "varchar", "k": "PK FK", "d": "대여소"}, {"c": "month_start", "t": "date", "k": "PK", "d": "월 (그달 1일)"}, {"c": "operating_days", "t": "int", "k": "", "d": "운영한 날 수 (그달 중 문 연 날 이후이고 자료 끝 날까지인 날)"}, {"c": "rent_count", "t": "bigint", "k": "", "d": "대여 건수"}, {"c": "return_count", "t": "bigint", "k": "", "d": "반납 건수"}, {"c": "stock_obs_hours", "t": "bigint", "k": "", "d": "재고가 관측된 시간 수"}, {"c": "zero_hours", "t": "bigint", "k": "", "d": "0대였던 시간 수"}, {"c": "bikes_sum", "t": "bigint", "k": "", "d": "관측 시간의 재고 합계"}, {"c": "alt300_obs_hours", "t": "bigint", "k": "", "d": "300m: 대상과 대안 1곳 이상이 관측된 시간 수"}, {"c": "alt300_bikes_total_sum", "t": "bigint", "k": "", "d": "300m: 시간마다 반경 안 재고 합계를 더한 값"}, {"c": "alt300_rent_in_obs", "t": "bigint", "k": "", "d": "300m: 같은 시간들에 이 대여소에서 빌린 건수"}, {"c": "alt300_rent_le0", "t": "bigint", "k": "", "d": "300m: 그중 빌린 시각 직전 정시에 반경 안 재고 합계가 0대였던 건수"}, {"c": "alt300_rent_le2", "t": "bigint", "k": "", "d": "300m: 2대 이하였던 건수"}, {"c": "alt300_rent_le5", "t": "bigint", "k": "", "d": "300m: 5대 이하였던 건수"}, {"c": "alt500_obs_hours", "t": "bigint", "k": "", "d": "500m: 대상과 대안 1곳 이상이 관측된 시간 수"}, {"c": "alt500_bikes_total_sum", "t": "bigint", "k": "", "d": "500m: 시간마다 반경 안 재고 합계를 더한 값"}, {"c": "alt500_rent_in_obs", "t": "bigint", "k": "", "d": "500m: 같은 시간들에 이 대여소에서 빌린 건수"}, {"c": "alt500_rent_le0", "t": "bigint", "k": "", "d": "500m: 그중 빌린 시각 직전 정시에 반경 안 재고 합계가 0대였던 건수"}, {"c": "alt500_rent_le2", "t": "bigint", "k": "", "d": "500m: 2대 이하였던 건수"}, {"c": "alt500_rent_le5", "t": "bigint", "k": "", "d": "500m: 5대 이하였던 건수"}], "refs": ["station_info"]}, {"name": "station_month_hour", "kor": "대여소 월별 24시간 이용", "grain": "대여소 × 월 × 시간대", "rows": "약 270만", "q": "폐쇄 상세 '선택한 대여소 24시간 이용량'(대여+반납 합계)", "note": "고른 기간의 달을 더해 시간대별 하루 평균 이용(대여+반납 합계)을 막대 하나로 그린다. 하루 평균 = 고른 달의 use_count 합 ÷ 고른 달의 station_month.operating_days 합이다. 분모는 24시간 칸 모두 같은 값이고(행이 없는 시간은 0건), 분모를 두 표에 두 번 저장하지 않는다. 월과 시간대는 달력 날짜·실제 시각이다. 평일·주말은 나누지 않는다.", "src": "대여소×날짜×시간 집계 (실버)", "group": "폐쇄", "cols": [{"c": "station_id", "t": "varchar", "k": "PK FK", "d": "대여소"}, {"c": "month_start", "t": "date", "k": "PK", "d": "월 (그달 1일)"}, {"c": "hour", "t": "tinyint", "k": "PK", "d": "시간대 (0~23)"}, {"c": "use_count", "t": "bigint", "k": "", "d": "대여+반납 건수"}], "refs": ["station_info"]}, {"name": "dong_transit_month", "kor": "행정동 대중교통과 따릉이", "grain": "행정동 × 월 × 시간대", "rows": "약 42만", "q": "이용패턴 '따릉이·버스·지하철 이용량' 시간대별 선 그래프, 보기 조건 '행정동'", "note": "보기 조건에서 행정동을 고르면 그 행정동 행만, 서울 전체면 모든 행정동을 더해 그린다. 정류소·역·대여소는 각각 행정동 하나에만 속하므로 더해도 중복되지 않는다. 역·정류소의 행정동은 좌표로 경계 파일에서 찾는다. 상관계수는 두지 않는다(시간대 24개 점은 셋 다 하루 주기를 따라 어느 행정동이든 높게 나와 차이를 보여 주지 못함). 대중교통 원본이 월 합계라 요일은 나누지 않고, 시간대는 실제 시각 기준이다. 버스·지하철 자료가 없는 달은 넣지 않는다. 세 선은 각자 최대 = 100으로 그리므로 날 수로 나누지 않고 고른 달의 합계를 쓴다(같은 달들이라 하루 평균과 모양이 같음). 고른 지역·기간에 합계가 0인 선(역이 없는 행정동의 지하철 등)은 그리지 않는다. 고른 달에 버스·지하철 자료가 없으면 '자료 없음'이다.", "src": "버스·지하철 월별 정제본(시간대별 승하차, 좌표, 역·정류소의 행정동), 대여소×날짜×시간 집계 (실버) (+ 골드 station_info의 행정동)", "group": "이용패턴", "cols": [{"c": "month_start", "t": "date", "k": "PK", "d": "월 (그달 1일)"}, {"c": "dong_code", "t": "varchar", "k": "PK FK", "d": "행정동 코드"}, {"c": "hour", "t": "tinyint", "k": "PK", "d": "시간대 (0~23, 실제 시각)"}, {"c": "use_count", "t": "bigint", "k": "", "d": "따릉이 대여+반납 건수 (그 행정동 대여소 합계)"}, {"c": "bus_count", "t": "bigint", "k": "", "d": "버스 승차+하차 (그달 그 시간대 합계)"}, {"c": "metro_count", "t": "bigint", "k": "", "d": "지하철 승차+하차"}], "refs": ["dong_info"]}, {"name": "trip_length_hist", "kor": "이용시간·거리 분포", "grain": "월 × 행정동 × 지표 × 구간", "rows": "약 60만", "q": "이용패턴 '사용시간·이동거리 분포' 히스토그램, 머리의 평균 사용시간·이동거리, 보기 조건 '행정동'", "note": "행정동은 빌린 대여소의 행정동이다. 서울 전체는 행정동을 더한다. 구간 번호를 키로 쓴다. 구간은 사용시간 10분 폭(120분 이상 한 칸), 이동거리 500m 폭(10km 이상 한 칸)이다. 평균은 value_sum ÷ trip_count로 구간을 더해 계산한다. 이동거리(use_dst)는 m라 화면에서 ÷ 1000해 km로 보인다(구간 축도 km). 중앙값은 누적 건수가 절반이 되는 구간 안에서 비례로 나눠 구하고 화면에 '약'을 붙인다.", "src": "대여·반납 정제본 (+ 골드 station_info의 행정동)", "group": "이용패턴", "cols": [{"c": "month_start", "t": "date", "k": "PK", "d": "월 (그달 1일)"}, {"c": "dong_code", "t": "varchar", "k": "PK FK", "d": "빌린 대여소의 행정동"}, {"c": "metric", "t": "varchar", "k": "PK", "d": "use_min(분)·use_dst(m)"}, {"c": "bin_no", "t": "int", "k": "PK", "d": "구간 번호 (0부터)"}, {"c": "bin_start", "t": "double", "k": "", "d": "구간 시작"}, {"c": "bin_end", "t": "double", "k": "", "d": "구간 끝"}, {"c": "trip_count", "t": "bigint", "k": "", "d": "건수"}, {"c": "value_sum", "t": "double", "k": "", "d": "구간 안 값의 합계 (평균 계산용)"}], "refs": ["dong_info"]}, {"name": "weather_month_usage", "kor": "날씨와 월별 이용량", "grain": "월 × 행정동", "rows": "약 1.8만", "q": "이용패턴 '기온·강수에 따라 이용량이 얼마나 달라지나' (탭 두 개: 따릉이–기온, 따릉이–강수량, 월별 선 그래프)와 '비 온 날 vs 안 온 날 하루 평균 이용', 보기 조건 '행정동'", "note": "한 점이 한 달이다. 행정동의 기상 지점은 그 행정동 대여소들이 가장 많이 쓰는 대응 AWS 지점이다(서울 AWS는 27곳이라 대부분의 동은 가까운 측정소 값을 빌려 쓴다. 화면에 '가장 가까운 측정소 기준'을 표시). 하루 평균 이용 = use_count ÷ day_count로 달마다 날 수 차이를 없앤다. 기온은 그달 일평균 기온의 평균, 강수량은 그달 합계다. 행정동을 고르면 그 행을 쓴다. 서울 전체면 use_count는 행정동을 더하고 day_count는 한 번만 쓰며, 기온·강수는 서울 AWS 지점 평균 열(seoul_ta_avg, seoul_rain_mm, 행정동 행마다 같은 값)을 쓴다. 기상 자료가 끝난 달은 기상 값이 NULL이다. 월별 그래프는 기온이 계절과 함께 움직여 날씨 효과와 계절 효과를 나누지 못하므로, 비 효과는 같은 달 안에서 비교한다. 달마다 비 온 날 하루 평균 a = rain_day_use_count ÷ rain_day_count, 안 온 날 하루 평균 b = dry_day_use_count ÷ dry_day_count이고, 고른 기간은 그달 비 온 날 수 r(= rain_day_count)로 가중한다: 비 온 날 = Σ(a × r) ÷ Σr, 안 온 날 = Σ(b × r) ÷ Σr, 차이(%) = 1 − 비 온 날 ÷ 안 온 날. 비 온 날이나 안 온 날이 없는 달은 뺀다. 비 온 날은 그 행정동 기상 지점의 일강수가 0 초과인 날, 안 온 날은 0인 날이다. 서울 전체에는 하나의 '비 온 날'이 없다. 행정동마다 자기 기상 지점으로 비 온 날을 나누고, 달마다 행정동별 a·b를 구해 더한다(서울 a = Σ행정동 a, 서울 b = Σ행정동 b. '서울 전 지역에 비가 왔다면·안 왔다면 하루 몇 건'). 그달 비 온 날이나 안 온 날이 없는 행정동은 그달 양쪽에서 뺀다. 여러 달의 가중치 r은 그달 더한 행정동들의 rain_day_count 평균이다. 이용과 날 수를 각각 더한 뒤 나누면 이용이 많은 동의 기상 지점에 비가 더 자주 온 달에 비 효과가 없어도 차이가 생겨서 이렇게 한다(20판). 고른 기간에 비 온 날이나 안 온 날이 하나도 없으면(Σr = 0) '비교 불가'이고, 차이는 부호에 따라 '[ ]% 적음'·'[ ]% 많음'으로 보인다. 고른 달에 기상 자료가 없으면(2026-10 이후만 고름) 기온·강수 그래프와 비 온 날 비교는 '자료 없음'이다.", "src": "AWS 일 단위 정제본, 대여소×날짜×시간 집계 (실버) (+ 골드 station_info의 행정동·대응 기상 지점)", "group": "이용패턴", "cols": [{"c": "month_start", "t": "date", "k": "PK", "d": "월 (그달 1일)"}, {"c": "dong_code", "t": "varchar", "k": "PK FK", "d": "행정동 코드"}, {"c": "day_count", "t": "int", "k": "", "d": "그달 날 수 (하루 평균의 분모. 행정동 행마다 같은 값)"}, {"c": "use_count", "t": "bigint", "k": "", "d": "대여+반납 건수 (그 행정동 대여소 합계)"}, {"c": "ta_avg", "t": "double", "k": "", "d": "월평균 기온(℃, 그 지점 일평균의 평균)"}, {"c": "rain_mm", "t": "double", "k": "", "d": "월 강수량 합계(mm, 그 지점)"}, {"c": "rain_day_count", "t": "int", "k": "", "d": "그달 비 온 날 수 (그 지점 일강수 0 초과)"}, {"c": "rain_day_use_count", "t": "bigint", "k": "", "d": "비 온 날의 대여+반납 건수"}, {"c": "dry_day_count", "t": "int", "k": "", "d": "그달 비 안 온 날 수 (일강수 0)"}, {"c": "dry_day_use_count", "t": "bigint", "k": "", "d": "안 온 날의 대여+반납 건수"}, {"c": "seoul_ta_avg", "t": "double", "k": "", "d": "서울 AWS 지점 평균 월평균 기온 (서울 전체 보기용)"}, {"c": "seoul_rain_mm", "t": "double", "k": "", "d": "서울 AWS 지점 평균 월 강수량"}], "refs": ["dong_info"]}, {"name": "mart_build_log", "kor": "마트 생성 기록", "grain": "테이블 × 실행 × 원천", "rows": "실행마다 수십 행", "q": "모든 화면 머리의 '분석 자료 ○○까지'(재배치 = station_info 행, 폐쇄·이용패턴 = station_month 행), 이용패턴 머리의 '기상 ○○ · 버스·지하철 ○○까지'(weather_month_usage·dong_transit_month 행)", "note": "다른 골드와 달리 다시 만들지 않고 실행마다 덧붙이는 운영 기록이다. 검증에서 떨어진 실행도 rejected로 남기고, 화면은 테이블별 최신 published 행만 읽는다. 자료 끝 날짜는 원천마다 다르므로(재고·대여 매일, 버스·지하철 월, 기상 월) 테이블이 쓴 원천마다 한 행씩 남긴다. 화면 머리는 화면마다 정한 테이블 행을 읽는다: 재배치는 station_info의 재고 원천 data_to(날짜), 폐쇄·이용패턴은 station_month의 대여 원천 data_to(월 단위 표는 다 찬 달의 끝 날이라 'YYYY-MM까지'로 보임), 이용패턴의 기상·버스·지하철은 weather_month_usage·dong_transit_month의 해당 원천 data_to다. 표마다 따로 교체되어도 화면 머리와 그래프의 끝이 어긋나지 않게 하려고 화면이 실제로 읽는 표의 행을 쓴다. 다른 골드 표에 기준일 열을 두지 않고 여기서 읽는다.", "src": "집계 작업이 직접 기록", "group": "운영", "cols": [{"c": "table_name", "t": "varchar", "k": "PK", "d": "골드 테이블 이름"}, {"c": "run_id", "t": "varchar", "k": "PK", "d": "실행 ID (후보 영역 경로와 같음)"}, {"c": "source", "t": "varchar", "k": "PK", "d": "원천 (재고·대여·기상·버스지하철)"}, {"c": "built_at", "t": "timestamp", "k": "", "d": "만든 시각"}, {"c": "data_from", "t": "date", "k": "", "d": "그 원천 자료 시작일"}, {"c": "data_to", "t": "date", "k": "", "d": "그 원천 자료 끝일"}, {"c": "row_count", "t": "bigint", "k": "", "d": "행 수"}, {"c": "status", "t": "varchar", "k": "", "d": "published(교체됨)·rejected(검증 탈락)"}], "refs": []}], "nodes": [{"id": "r_rent", "col": 0, "label": "rent", "sub": "대여·반납", "live": false}, {"id": "r_stock", "col": 0, "label": "stock_hourly", "sub": "정시 재고", "live": false}, {"id": "r_station", "col": 0, "label": "station", "sub": "대여소 기준정보", "live": false}, {"id": "r_live", "col": 0, "label": "station_live", "sub": "실시간 재고 · 5분", "live": true}, {"id": "r_awsd", "col": 0, "label": "kma_aws_daily", "sub": "AWS 일 단위 기상", "live": false}, {"id": "r_awsi", "col": 0, "label": "kma_station_info", "sub": "기상 지점 정보", "live": false}, {"id": "r_awsm", "col": 0, "label": "kma_aws_minute", "sub": "AWS 매분 기상 · 실시간", "live": true}, {"id": "r_bus", "col": 0, "label": "bus_monthly", "sub": "버스 월별 승하차", "live": false}, {"id": "r_metro", "col": 0, "label": "metro_monthly", "sub": "지하철 월별 승하차", "live": false}, {"id": "r_stop", "col": 0, "label": "bus_stop_locations", "sub": "버스 정류소 좌표", "live": false}, {"id": "r_mstn", "col": 0, "label": "metro_station_master", "sub": "지하철역 좌표", "live": false}, {"id": "r_dong", "col": 0, "label": "dong_boundaries · dong_code_*", "sub": "행정동 경계·코드표", "live": false}, {"id": "s_rent", "col": 1, "label": "대여·반납 정제본", "sub": "cleaned/rent", "status": "있음"}, {"id": "s_stock", "col": 1, "label": "정시 재고 정제본", "sub": "cleaned/stock_hourly", "status": "있음"}, {"id": "s_station", "col": 1, "label": "대여소 정제본", "sub": "cleaned/station_base · 실시간 목록(ST) · 가까운 역·정류소·기상 지점", "status": "있음"}, {"id": "s_hourly", "col": 1, "label": "대여소 × 날짜 × 시간 집계", "sub": "cleaned/station_hour · 실제 날짜·시각 · 대여·반납·재고", "status": "있음"}, {"id": "s_aws", "col": 1, "label": "AWS 일 단위 정제본", "sub": "cleaned/aws", "status": "있음"}, {"id": "s_transit", "col": 1, "label": "버스·지하철 정제본", "sub": "시간대별 승하차 · 좌표", "status": "있음"}, {"id": "station_info", "col": 2, "label": "station_info", "sub": "대여소 기준", "group": "기준"}, {"id": "dong_info", "col": 2, "label": "dong_info", "sub": "행정동 기준", "group": "기준"}, {"id": "station_neighbor", "col": 2, "label": "station_neighbor", "sub": "가까운 대여소 쌍", "group": "기준"}, {"id": "station_weather_slot", "col": 2, "label": "station_weather_slot", "sub": "비슷한 날의 시간대 프로필", "group": "재배치"}, {"id": "station_metro_hour", "col": 2, "label": "station_metro_hour", "sub": "반경 안 지하철역 시간대별 이용량", "group": "재배치"}, {"id": "station_week_hour", "col": 2, "label": "station_week_hour", "sub": "지난 7일 시간별 재고", "group": "재배치"}, {"id": "station_month", "col": 2, "label": "station_month", "sub": "대여소 월별 이용·재고", "group": "폐쇄"}, {"id": "station_month_hour", "col": 2, "label": "station_month_hour", "sub": "대여소 월별 24시간 이용", "group": "폐쇄"}, {"id": "dong_transit_month", "col": 2, "label": "dong_transit_month", "sub": "행정동 대중교통과 따릉이", "group": "이용패턴"}, {"id": "trip_length_hist", "col": 2, "label": "trip_length_hist", "sub": "이용시간·거리 분포", "group": "이용패턴"}, {"id": "weather_month_usage", "col": 2, "label": "weather_month_usage", "sub": "날씨와 월별 이용량", "group": "이용패턴"}, {"id": "mart_build_log", "col": 2, "label": "mart_build_log", "sub": "마트 생성 기록", "group": "운영"}, {"id": "v_lambda", "col": 3, "label": "지도 갱신 Lambda", "sub": "판정·순위 매시 정각 · 0대 테두리 5분마다", "items": ["실시간 재고 + 오늘 날씨 판정", "보충 순위 (매시 정각, 2시간 뒤 예상 재고 < 0, 모자란 순)", "보충 ↔ 회수 짝 (정각 재고와 2시간 뒤 예상이 모두 [N]대 이상, 많은 순)", "주변 300·500m 지금 0대 비율", "요인 붙여 지도 JSON 게시"]}, {"id": "v_rebal", "col": 3, "label": "재배치 화면", "sub": "지도 JSON(Lambda) · 상세 그래프 SPICE", "items": ["실시간 재고 · 재배치 순위", "필터: 재배치 기준 · 자주 비는 곳 · 지하철 거리", "상세: 회수할 곳 후보", "상세: 비슷한 날 24시간 따릉이·지하철 이용량", "상세: 비슷한 날 24시간 0대 비율", "상세: 지난 7일 요일 × 시간 0대", "상세: 주변 0대 비율"]}, {"id": "v_close", "col": 3, "label": "폐쇄 검토 화면", "sub": "지도 JSON · SPICE", "items": ["필터: 기간 · 이용량 하위 % · 0대 관측률 · 대체 대여소", "폐쇄 후보 순위 · 지도", "상세: 근처 대여소가 풍족한가", "상세: 전체와 이용량 추이 비교 · 24시간 이용량", "상세: 0대 시간 비율 · 평균 재고", "상세: 대신 빌릴 곳 목록 · 가장 가까운 대안"]}, {"id": "v_usage", "col": 3, "label": "이용패턴 화면", "sub": "SPICE · 행정동 지도", "items": ["보기 조건: 기간 · 행정동", "월별 이용량 막대", "사용시간·이동거리 분포", "이용량·기온·강수 선 그래프 · 비 온 날 차이", "버스·지하철과 따릉이 · 역·정류소 거리별 이용", "행정동별 이용량 · 순위"]}], "edges": [{"a": "r_rent", "b": "s_rent", "k": "e"}, {"a": "r_station", "b": "s_rent", "k": "e"}, {"a": "r_stock", "b": "s_stock", "k": "e"}, {"a": "r_station", "b": "s_stock", "k": "e"}, {"a": "r_live", "b": "s_station", "k": "e"}, {"a": "r_mstn", "b": "s_station", "k": "e"}, {"a": "r_stop", "b": "s_station", "k": "e"}, {"a": "r_awsi", "b": "s_station", "k": "e"}, {"a": "s_rent", "b": "s_hourly", "k": "inner"}, {"a": "s_stock", "b": "s_hourly", "k": "inner"}, {"a": "s_station", "b": "s_hourly", "k": "inner"}, {"a": "r_awsd", "b": "s_aws", "k": "e"}, {"a": "r_awsi", "b": "s_aws", "k": "e"}, {"a": "r_bus", "b": "s_transit", "k": "e"}, {"a": "r_metro", "b": "s_transit", "k": "e"}, {"a": "r_stop", "b": "s_transit", "k": "e"}, {"a": "r_mstn", "b": "s_transit", "k": "e"}, {"a": "r_dong", "b": "s_transit", "k": "e"}, {"a": "s_station", "b": "station_info", "k": "e"}, {"a": "s_hourly", "b": "station_info", "k": "e"}, {"a": "r_dong", "b": "station_info", "k": "e"}, {"a": "r_dong", "b": "dong_info", "k": "e"}, {"a": "s_hourly", "b": "station_weather_slot", "k": "e"}, {"a": "s_aws", "b": "station_weather_slot", "k": "e"}, {"a": "s_transit", "b": "station_metro_hour", "k": "e"}, {"a": "s_hourly", "b": "station_week_hour", "k": "e"}, {"a": "s_hourly", "b": "station_month", "k": "e"}, {"a": "s_hourly", "b": "station_month_hour", "k": "e"}, {"a": "s_transit", "b": "dong_transit_month", "k": "e"}, {"a": "s_hourly", "b": "dong_transit_month", "k": "e"}, {"a": "s_rent", "b": "trip_length_hist", "k": "e"}, {"a": "s_aws", "b": "weather_month_usage", "k": "e"}, {"a": "s_hourly", "b": "weather_month_usage", "k": "e"}, {"a": "station_info", "b": "station_neighbor", "k": "inner"}, {"a": "station_info", "b": "station_weather_slot", "k": "inner"}, {"a": "station_info", "b": "station_metro_hour", "k": "inner"}, {"a": "station_neighbor", "b": "station_month", "k": "inner"}, {"a": "station_info", "b": "dong_transit_month", "k": "inner"}, {"a": "station_info", "b": "trip_length_hist", "k": "inner"}, {"a": "station_info", "b": "weather_month_usage", "k": "inner"}, {"a": "station_info", "b": "v_lambda", "k": "e"}, {"a": "station_neighbor", "b": "v_lambda", "k": "e"}, {"a": "station_weather_slot", "b": "v_lambda", "k": "e"}, {"a": "r_live", "b": "v_lambda", "k": "live"}, {"a": "r_awsm", "b": "v_lambda", "k": "live"}, {"a": "station_info", "b": "v_rebal", "k": "e"}, {"a": "dong_info", "b": "v_rebal", "k": "e"}, {"a": "station_neighbor", "b": "v_rebal", "k": "e"}, {"a": "station_weather_slot", "b": "v_rebal", "k": "e"}, {"a": "station_metro_hour", "b": "v_rebal", "k": "e"}, {"a": "station_week_hour", "b": "v_rebal", "k": "e"}, {"a": "mart_build_log", "b": "v_rebal", "k": "e"}, {"a": "station_info", "b": "v_close", "k": "e"}, {"a": "dong_info", "b": "v_close", "k": "e"}, {"a": "station_neighbor", "b": "v_close", "k": "e"}, {"a": "station_month", "b": "v_close", "k": "e"}, {"a": "station_month_hour", "b": "v_close", "k": "e"}, {"a": "mart_build_log", "b": "v_close", "k": "e"}, {"a": "station_month", "b": "v_usage", "k": "e"}, {"a": "station_info", "b": "v_usage", "k": "e"}, {"a": "dong_info", "b": "v_usage", "k": "e"}, {"a": "trip_length_hist", "b": "v_usage", "k": "e"}, {"a": "weather_month_usage", "b": "v_usage", "k": "e"}, {"a": "dong_transit_month", "b": "v_usage", "k": "e"}, {"a": "mart_build_log", "b": "v_usage", "k": "e"}, {"a": "v_lambda", "b": "v_rebal", "k": "inner"}], "settings": [["분석 기간", "대여·반납은 2023-07-01부터, 재고는 2023-07-23부터 (재고에 거치대 수가 있는 날부터). 비슷한 날 비교 기간도 2023-07부터 전부 (팀 결정). 기상은 자료가 있는 달까지 (지금 2026-09. 원천에 10월 이후 자료가 아직 없음). 월 단위 표(station_month, station_month_hour, dong_transit_month, trip_length_hist, weather_month_usage)는 다 찬 달까지만 넣어 폐쇄·이용패턴의 기간 선택도 다 찬 달까지다 (지금 2026-11. 덜 찬 달은 월평균과 월별 막대를 낮게 만듦)"], ["하루의 기준", "달력 날짜 0~24시 (2026-12-10 팀 결정). 0~3시를 전날에 붙이는 운영일 규칙은 쓰지 않는다. 실버 집계의 실제 날짜·시각을 그대로 쓴다"], ["평일·주말", "토·일 = 주말, 공휴일은 평일 (팀 결정)"], ["재고와 거치대", "재고가 거치대 수보다 많은 것은 정상이다. 자르거나 오류로 보지 않는다. 그래서 '가득 참' 정의는 쓰지 않는다"], ["[ ]/[ ] 표기", "재고 [ ]/[ ]대 = 재고 / 거치대 수 (재배치 회수 후보는 [hh]시 정각 재고, 폐쇄 대안은 고른 기간 평균 재고). 주변 0대 [ ]/[ ]곳 = 지금 0대인 곳 / 반경 안 운영 대여소. 빈 날 [ ]% ([ ]/[ ]일) = 빈 날 / 재고가 관측된 날. 화면에 뜻을 함께 적는다"], ["회수할 곳", "[hh]시 정각 재고와 2시간 뒤 예상 재고(정각 재고 − 다음 2시간 예상 순유출)가 모두 [N]대 이상인 곳 (= min(정각 재고, 2시간 뒤 예상 재고) ≥ N). N은 운영자가 3·5·10대 중 고름 (기본 5대. 팀 결정: 운영자가 고르게). 정각 재고도 보는 것은 반납이 몰리는 시간에 지금 0대인 곳이 아직 오지 않은 자전거 때문에 회수할 곳이 되지 않게 하려고다(19판). 거치대 수와는 비교하지 않음. 예상 순유출은 보충과 같은 계산"], ["보충 대상", "2시간 뒤 예상 재고(지금 재고 − 다음 2시간 예상 순유출)가 0보다 작은 곳만, 많이 모자라는 순 (2026-12-10 팀 결정). 부족 예상이 같으면 정각에 0대인 곳이 맨 앞에 온다. 지금 0대인 곳을 따로 앞에 두지 않는다(평일 낮 정시마다 0대가 약 660곳이라 수요가 거의 없는 0대가 목록을 채움). 예상 순유출 = 오늘 조건(기온 구간·비 여부·평일주말)의 비슷한 날 (대여 − 반납) ÷ 일수. 비슷한 날 없음인 대여소는 순위에서 빠지고 지도에는 '그 외'(회색)로 보임. 예상 값(부족 예상, 2시간 뒤 예상 재고, 부족 예상 합계)은 소수 첫째 자리로 반올림한 뒤 판정하고 그 값을 보인다(하루 평균이라 소수가 나옴)"], ["다음 2시간", "매시 정각의 재고와 그 시각부터 정시 2개의 시간대 칸 (2026-12-09·10 팀 결정). 17시 정각에 17·18시 칸으로 계산해 18시 정각까지 순위·짝·회수 후보를 유지한다(화면에 '[hh]시 기준'). 순위·짝·회수 후보의 재고와 지도 점 색(판정)은 정각 값이고, 5분마다 바뀌는 것은 지도의 지금 0대 테두리, '지금 0대' 숫자, 상세 머리의 지금 재고, 주변 0대뿐이다. 실시간 재고는 5분마다 오지만 순위는 정각 재고로만 계산한다(이미 지난 시간의 순유출을 두 번 빼지 않게). 정각 회차 수집이 실패하면 정각 뒤 첫 성공 회차의 재고를 쓴다. 23시의 다음 칸(0시)은 다음 날의 평일·주말로 읽는다. 과거 자료 시험도 정각 재고로 했다. 2026-12-10 과거 자료 시험(11월 평일): 0대 아닌 곳 중 곧 빌 곳을 정시마다 1시간 기준 13곳, 2시간 34곳, 3시간 51곳 맞힘(맞힌 비율 38·48·52%). 1시간은 너무 적게 잡고, 2·3시간은 데이터로 갈리지 않아 목록 길이를 보고 2시간으로 둠"], ["지도 점 색", "[hh]시 판정 색: 보충할 곳 빨강, 회수할 곳 초록, 그 외 회색. 지금(5분) 0대인 곳은 점 테두리로 표시. 선은 선택한 대여소의 짝만 그림 (19판)"], ["재배치 필터 범위", "0대 시간 비율·빈 날 비율·지하철 거리 필터는 회수할 곳이 아닌 대여소(보충할 곳, 그 외)에만 건다. 회수할 곳과 짝은 전체 운영 대여소에서 찾는다(짝이 끊기지 않게). 순위는 '보충할 곳과 짝' 한 가지다(20판에서 '현재 재고' 칩을 뺌)"], ["재배치 짝", "보충할 곳마다 고른 거리(500m·1km, 기본 1km) 안 회수할 곳 중 2시간 뒤 예상 재고가 많은 순 3곳(같으면 가까운 순). 없으면 '고른 거리 안 회수할 곳 없음'. 한 회수할 곳이 여러 보충할 곳의 짝으로 나올 수 있다(대수를 나눠 배정하지 않고 운영자가 판단). Lambda가 게시할 때 계산 (골드에 저장하지 않음). 지도 위 '회수할 곳' 숫자는 선택한 대여소의 고른 거리 안 회수할 곳 전체 수(3곳으로 자르지 않음)"], ["재배치 처음 선택", "처음 열면 순위 1위가 선택된 상태 (2026-12-10 결정). 상세와 지도 위 '회수할 곳' 숫자가 처음부터 비지 않게. 순위가 비면 선택 없음('–')"], ["폐쇄 처음 선택", "처음 열면 순위 1위가 선택된 상태 (2026-12-10 결정). 지도에 1위의 대안과 반경이 보이고 상세가 처음부터 열림. 순위가 비면 선택 없음"], ["비슷한 날", "고른 대여소의 대응 기상 지점에서 오늘과 같은 기온 구간·비 여부·평일주말인 과거 날 (문 연 날 이후). 오늘 조건으로 정해지고 화면에서 바꾸지 않음(표시만)"], ["지하철역 거리 필터", "300·500·1000m. 상세 그래프의 지하철 이용량도 같은 거리 안 역을 합침 (골드에 반경별로 미리 더해 둠). 필터가 '전체'면 상세 그래프는 500m"], ["주변 0대 비율", "지금(실시간) 반경 300·500m 안 운영 대여소 중 재고 0대인 곳의 비율. 반경 안에 다른 대여소가 없으면 '주변 없음'"], ["자주 비는 곳", "0대 시간 비율 또는 빈 날 비율, 최근 30일 또는 90일 (필터에서 고름). 기준값도 화면 필터에서 고름"], ["강수일·기온 구간", "비 온 날 = 대응 지점 rn_day 0 초과 (원본이 0.5mm 단위라 사실상 0.5mm 이상, 2026-12-10 팀 결정). 기온 구간 = ta_day 5℃ 미만, 5~15, 15~25, 25℃ 이상. 재배치와 이용패턴이 같은 기준"], ["오늘 날씨 판정", "강수 = 오늘 0시부터 누적 강수 0 초과 (과거 날의 '그날 일강수 0 초과'와 같은 기준). 기온 = 최근 24시간 평균 (일평균 기준과 맞추기 위해 지금 기온을 쓰지 않음)"], ["최소 표본", "station_weather_slot의 day_count 5일 미만이면 오늘 기온에 더 가까운 옆 기온 구간을 더하고 '[구간] 합침' 표시. 그래도 5일 미만이면 '비슷한 날 없음'으로 표시하고 그래프와 재배치 순위에서 뺌 (2026-12-10 팀 결정). 칸마다 그 칸의 조건으로 판정·합침하고(23시의 0시 칸은 다음 날 조건), 순위에 쓰는 두 칸 중 하나라도 '비슷한 날 없음'이면 순위에서 뺌"], ["빈 날", "하루(0~24시)에 0대가 1시간 이상"], ["운영한 날", "문 연 날(대여소×날짜×시간 집계에 대여 또는 반납이 처음 나온 날. 2023-07 안이면 화면에 '2023-07 이전')부터의 모든 날 (2026-12-10 팀 결정). 닫은 대여소는 쓰지 않으므로 폐쇄일은 없음. 잠시 닫은 날도 운영한 날로 셈. 하루 평균 이용의 분모"], ["하루 평균의 날 수", "시간대별 하루 평균(station_weather_slot, station_month_hour)의 분모는 조건에 맞는 날 수다(문 연 날 이후, 24시간 칸 모두 같은 값). 이용이 없던 시간은 0건으로 센다. 시간대 칸이나 행정동을 묶을 때 같은 날 수는 한 번만 쓰고, 날 수를 더하는 것은 달·기온 구간처럼 서로 다른 날을 합칠 때뿐이다"], ["주변 0대·폐쇄 대안 반경", "300m, 500m"], ["근처 재고 부족 기준 k", "폐쇄 상세에서 0대, 2대 이하, 5대 이하 중 고름 (반경 안 재고 합계 기준)"], ["지하철 이용량 기간", "최근 12개월 하루 평균 (원본이 월 합계라 날씨·평일주말 구분 없음)"], ["대상 대여소", "최신 실시간 재고(station_live) 목록의 대여소(ST 코드)만 (2026-12-10 팀 결정). 닫은 대여소의 과거 이용은 모든 집계에서 빠짐. 2026-12-10 0시 기준 2,746곳, 모두 ST 코드"], ["검토 기간", "고정하지 않음. 폐쇄 화면에서 시작·끝 월을 고름. 상세의 이용량 추이만 전체 기간"], ["이용량 하위 %", "고른 기간의 하루 평균 이용(대여+반납 ÷ 운영 일수)을 그 기간에 운영한(Σoperating_days > 0) 대여소 안에서 순위 매긴 하위 [ ]%. 이 모집단 수는 화면에 따로 보이지 않음(20판)"], ["0대 시간 비율 (폐쇄 필터)", "고른 기간의 0대 시간 비율(0대였던 정시 ÷ 재고가 관측된 정시) [ ]% 이하. 관측이 없으면 필터에 걸리지 않음. 같은 값을 세 화면 모두 '0대 시간 비율'로 부름"], ["대체 대여소 필터", "반경 300·500m 안 대안 1곳 이상 (고정. 지금 운영 대여소만. 같이 폐쇄 후보인 대안도 세고, 상세 대안 목록에 '폐쇄 후보' 표시만 붙임). 가장 가까운 대안까지 거리는 필터로 두지 않고 순위와 상세에만 표시"], ["대중교통 비교 단위", "행정동 × 월 × 시간대 (서울 전체는 행정동을 더함). 상관계수는 두지 않음"], ["역·정류소 거리 구간", "가장 가까운 지하철역·버스 정류소까지 직선거리, 둘 다 같은 구간: 100m 안, 100~200, 200~300, 300~500, 500m~1km, 1km 이상. 대여소당 월평균 = 대여+반납 ÷ 운영 일수 × 30. 정류소는 촘촘해 300m 이상 구간은 대여소가 적음"], ["이용시간·거리 분포 구간", "사용시간 10분 폭, 120분 이상 한 칸. 이동거리 500m 폭, 10km 이상 한 칸."], ["비 온 날 효과", "같은 달 안에서 비 온 날(행정동 기상 지점 일강수 0 초과)과 안 온 날(0)의 하루 평균 이용을 비교한다(계절 효과를 빼기 위해). 두 하루 평균과 차이(%) 모두 고른 기간의 달들을 비 온 날 수로 가중 평균한다. 서울 전체는 행정동마다 자기 기상 지점으로 나눈 비 온 날·안 온 날 하루 평균을 달마다 더한 값이다(비 온 날·안 온 날이 다 있는 동만, 가중치 r은 그 동들의 비 온 날 수 평균). 비교할 날이 없으면 '비교 불가', 차이는 부호대로 '적음'·'많음'"], ["이용패턴 단위", "이동거리는 m를 ÷ 1000해 km. 이용량은 값 크기에 따라 건·천 건·만 건(행정동 하나를 고르면 작아짐). 행정동 순위의 이용량은 기간 하루 평균(기간 이용량 ÷ 고른 기간 날 수), 1곳당은 하루 평균(Σ이용 ÷ Σ운영 일수)이고 단위는 건/일. 대여소가 없는 동은 '–'"], ["화면 머리 기준일", "재배치 = mart_build_log의 station_info 행 재고 원천 끝 날(YYYY-MM-DD). 폐쇄·이용패턴 = station_month 행 대여 원천(다 찬 달, YYYY-MM). 이용패턴의 기상·버스·지하철 = weather_month_usage·dong_transit_month 행"], ["실버와 골드의 경계", "대시보드를 바꿔도 필요한 값(정제, 원천끼리 키 맞춤, 위치로 정해지는 연결, 공통 집계)은 실버. 화면 규칙(반경, 기온 구간, 빈 날, 회수 기준)이 바뀌면 다시 만들어야 하는 값은 골드. 예외: 행정동 경계 파일은 골드가 바로 읽음 (팀 결정)"], ["걸어서 몇 분", "직선거리 × 1.3 ÷ 분당 67m (시속 4km). 도보 경로 자료가 없어 추정이며 화면에 '직선거리로 추정' 표시 (팀 결정)"], ["빌릴 때 근처 재고의 시각", "빌린 시각 직전 정시 (10:40 → 10시의 재고, 팀 결정)"]], "questions": [["재배치", "머리", "분석 자료 [YYYY-MM-DD]까지", "mart_build_log.data_to (station_info 행의 재고 원천, 최신 published)"], ["재배치", "머리", "실시간 재고 [hh:mm] 갱신", "실시간 재고 (Lambda) — 골드 아님"], ["재배치", "필터", "재배치 기준: 보충할 곳 (2시간 뒤 예상 재고 < 0) / 회수할 곳 ([hh]시 재고와 2시간 뒤 예상 재고가 모두 [N]대 이상, N = 3·5·10대 중 고름)", "매시 정각 재고, station_weather_slot 칸마다 (rent_count − return_count) ÷ day_count를 다음 2칸 더한 예상 순유출. 2시간 뒤 예상 재고 = 정각 재고 − 예상 순유출, 회수할 곳 = min(정각 재고, 2시간 뒤 예상 재고) ≥ N (오늘 조건. 비슷한 날 없음이면 판정 안 함. Lambda, 다음 정각까지 유지)"], ["재배치", "필터", "재배치 짝 거리 (500m · 1km)", "station_neighbor.distance_m ≤ 고른 거리 (Lambda)"], ["재배치", "필터", "아래 조건은 보충할 곳만 좁힘. 회수할 곳은 전체에서 찾음 (안내 문구)", "0대 시간 비율·빈 날 비율·지하철 거리 필터는 회수할 곳이 아닌 대여소에 건다: 보충할 곳(순위·지도 빨강·보충할 곳 숫자·부족 예상 합계)이 좁혀지고, 지도의 그 외(회색)와 '지금 0대' 숫자도 같은 조건으로 거른다. 회수할 곳과 짝은 필터와 상관없이 전체 운영 대여소에서 찾는다 (짝이 끊기지 않게)"], ["재배치", "필터", "0대 시간 비율 [ ]% 이상 (최근 30·90일)", "station_info.zero_hours_30d ÷ obs_hours_30d (90일은 zero_hours_90d ÷ obs_hours_90d). 관측 0이면 NULL (필터에 안 걸림)"], ["재배치", "필터", "빈 날 비율 [ ]% 이상 (최근 30·90일)", "station_info.empty_days_30d ÷ obs_days_30d (90일은 empty_days_90d ÷ obs_days_90d). 관측 0이면 NULL"], ["재배치", "필터", "지하철과 가까운 곳 (300m · 500m · 1km)", "station_info.nearest_metro_m ≤ 고른 거리"], ["재배치", "지도", "점 색 = [hh]시 판정 (보충할 곳 빨강 · 회수할 곳 초록 · 그 외 회색), 테두리 = 지금 0대, 선 = 선택한 대여소의 회수할 곳 → 보충할 곳", "station_info.lat·lon + Lambda 판정 (정각, 다음 정각까지 유지) + 실시간 재고 (5분, 0대 테두리만). 선은 선택한 대여소의 짝만 그림"], ["재배치", "지도 숫자", "보충할 곳 · 회수할 곳 · 지금 0대 [ ]곳, 부족 예상 합계 [ ]대 (회수할 곳만 선택한 대여소 기준)", "정각 재고 + station_weather_slot 예상 순유출 (Lambda). 지금 0대만 5분 재고. 보충할 곳·지금 0대·부족 예상 합계는 서울 전체이고 필터를 따른다. 회수할 곳 = 선택한 대여소에서 고른 짝 거리 안의 회수할 곳 수 (station_neighbor.distance_m ≤ 고른 거리, 필터와 상관없음, 후보 표처럼 3곳으로 자르지 않음). 회수할 곳(초록)을 고르면 '–'"], ["재배치", "순위", "보충할 곳: '0대' 표시 · 재고 [ ]대 · 부족 예상 [ ]대 ([hh]시 기준 · 2시간 뒤 많이 모자라는 순)", "예상 순유출 = station_weather_slot 칸마다 (rent_count − return_count) ÷ day_count를 정각부터 2칸 더함 (오늘 조건. 23시의 0시 칸은 다음 날의 평일·주말), 부족 예상 = 예상 순유출 − 정각 재고 (Lambda, 매시 정각 계산). 재고와 '0대' 표시는 정각 재고. 소수 첫째 자리로 반올림한 값이 0보다 큰 곳만, 큰 순 (부족 예상이 같으면 정각에 0대인 곳이 앞). 비슷한 날 없음인 대여소는 뺌"], ["재배치", "순위", "회수할 곳: 재고 [ ]대 · 2시간 뒤 예상 [ ]대, 거리 (없으면 '고른 거리 안 회수할 곳 없음')", "정각 재고, 2시간 뒤 예상 재고 = 정각 재고 − station_weather_slot 예상 순유출 (보충과 같은 계산, Lambda), station_neighbor.distance_m (고른 거리 안). 예상 재고가 많은 순 (같으면 가까운 순)"], ["재배치", "순위", "처음 열면 1위가 선택됨 (순위 행이나 지도 점을 누르면 그 대여소로 바뀜)", "화면 상태 — 골드 아님"], ["재배치", "상세 머리", "[자치구] [행정동] · 거치대 [ ]개", "station_info.rack_count, dong_info.gu_name·dong_name"], ["재배치", "상세 머리", "지금 재고 [ ]대", "실시간 재고 (5분, Lambda) — 골드 아님"], ["재배치", "상세 머리", "부족 예상 ([hh]시 기준) [ ]대 (지도에서 회수할 곳을 고르면 '2시간 뒤 예상 [ ]대')", "순위와 같은 값 (Lambda, 정각)"], ["재배치", "상세 머리", "가장 가까운 역 [역명] [ ]m", "station_info.nearest_metro_name·nearest_metro_m"], ["재배치", "상세 머리", "0대 시간 비율 [ ]%, 빈 날 [ ]% ([ ]/[ ]일) (필터에서 고른 30·90일)", "station_info.zero_hours_{30d·90d} ÷ obs_hours_{30d·90d}, empty_days_{30d·90d} ÷ obs_days_{30d·90d} (관측 0이면 '자료 없음')"], ["재배치", "회수할 곳 후보", "대여소 이름 · 행정동 (고른 거리 안 회수할 곳, 2시간 뒤 예상 재고가 많은 순 3곳. 없으면 '고른 거리 안 회수할 곳 없음'. 지도에서 회수할 곳을 고르면 표를 숨김)", "station_neighbor (고른 거리 안) → station_info.station_name, dong_info.dong_name"], ["재배치", "회수할 곳 후보", "2시간 뒤 예상 재고 [ ]대 · 재고 / 거치대 [ ]/[ ]대 ([hh]시 기준), 거리", "정각 재고 − station_weather_slot 예상 순유출 (Lambda), 정각 재고, station_info.rack_count, station_neighbor.distance_m"], ["재배치", "비슷한 날", "오늘 조건 표시: 기온 구간 · [ ]℃ (최근 24시간 평균) · 비 · [ ]mm (0시부터) · 평일·주말", "station_info.aws_stn_id + AWS 매분 기상 (Lambda)"], ["재배치", "비슷한 날", "과거 [ ]일 ([구간] 합침) · 부족하면 '비슷한 날 없음'", "station_weather_slot.day_count (5일 미만이면 옆 구간 행을 더함)"], ["재배치", "24시간 이용량", "따릉이 하루 평균 이용량 = 대여+반납 (시간대별)", "station_weather_slot.(rent_count + return_count) ÷ day_count (오늘 조건. 5일 미만이면 오늘 기온에 가까운 옆 구간을 더하고, 그래도 5일 미만이면 그리지 않음)"], ["재배치", "24시간 이용량", "지하철 하루 평균 이용량 = 승차+하차 (필터 거리 안 역 합계)", "station_metro_hour.metro_count ÷ day_count (radius_m = 고른 거리, '전체'면 500)"], ["재배치", "24시간 이용량", "캡션: [거리] 안 [역명], … · 최근 12개월 평균", "station_metro_hour.metro_station_names (radius_m = 고른 거리, '전체'면 500). 행이 없으면 '지하철: [거리] 안 역 없음'이고 지하철 선·범례 칸·오른쪽 축 이름을 감춤"], ["재배치", "24시간 0대 비율", "시간대별 0대 비율 ([hh]·[hh+1]시 칸 강조 = 순위에 쓴 2시간)", "station_weather_slot.stock_zero_count ÷ stock_obs_count (오늘 조건, 옆 구간 합침은 이용량 그래프와 같음)"], ["재배치", "지난 일주일", "날짜 7줄 × 시각 24칸: 0대 / 1대 이상 / 미관측(점선)", "station_week_hour.bikes (= 0 / ≥ 1 / NULL), obs_date (요일은 날짜에서)"], ["재배치", "주변도 함께 비는지", "300m·500m 안 [ ]곳 중 [ ]곳이 지금 0대", "station_neighbor.distance_m ≤ 반경 + 실시간 재고 (5분, Lambda)"], ["폐쇄", "머리", "분석 자료 [YYYY-MM]까지", "mart_build_log.data_to (station_month 행의 대여 원천. 다 찬 달)"], ["폐쇄", "필터", "기간 (시작·끝 월)", "station_month.month_start 범위, 다 찬 달까지 (폐쇄 화면의 값은 모두 고른 달을 더해 계산)"], ["폐쇄", "필터", "이용량 하위 [ ]% · [ ]건 이하", "station_month: Σ(rent_count + return_count) ÷ Σoperating_days를 고른 기간에 Σoperating_days > 0인 대여소 안에서 순위"], ["폐쇄", "필터", "0대 시간 비율 [ ]% 이하", "station_month: Σzero_hours ÷ Σstock_obs_hours (Σstock_obs_hours = 0이면 NULL, 필터에 안 걸림)"], ["폐쇄", "필터", "근처 대체 대여소: 300·500m 안 대안 1곳 이상", "station_neighbor: distance_m ≤ 반경인 행 수 (같이 폐쇄 후보인 대안도 셈)"], ["폐쇄", "지도", "폐쇄 후보(빨간 점). 선택한 후보의 대안 대여소(초록 점)와 대안 반경(점선 원)", "station_info.lat·lon, station_neighbor (선택한 후보의 반경 안 행만)"], ["폐쇄", "순위", "처음 열면 1위가 선택됨 (순위 행이나 지도 점을 누르면 그 대여소로 바뀜)", "화면 상태 — 골드 아님"], ["폐쇄", "지도 숫자", "폐쇄 후보 [ ]곳", "위 필터 조건을 모두 만족하는 대여소 수 = 지도 빨간 점·순위 줄 수 (station_month, station_neighbor, 화면 계산)"], ["폐쇄", "순위", "대여소 이름 · [구] [동]", "station_info.station_name, dong_info.gu_name·dong_name"], ["폐쇄", "순위", "하루 이용 [ ]건 · 하위 [ ]%, 0대 시간 비율 [ ]%", "station_month (필터와 같은 계산)"], ["폐쇄", "순위", "가까운 대안 [ ]m · 대안 [ ]곳", "station_neighbor: 가장 작은 distance_m, 반경 안 행 수"], ["폐쇄", "상세 머리", "폐쇄 후보 [ ]위", "순위와 같은 값 (화면 계산)"], ["폐쇄", "상세 머리", "[자치구] [행정동] · 거치대 [ ]개 · 문 연 날 [YYYY-MM-DD]", "station_info.rack_count·open_date (2023-07 안이면 '2023-07 이전'으로 보임), dong_info.gu_name·dong_name"], ["폐쇄", "상세 머리", "하루 평균 이용 [ ]건 (하위 [ ]%)", "station_month: Σ(rent_count + return_count) ÷ Σoperating_days"], ["폐쇄", "상세 머리", "대여 [ ]건 · 반납 [ ]건 (하루 평균)", "station_month: Σrent_count ÷ Σoperating_days, Σreturn_count ÷ Σoperating_days"], ["폐쇄", "상세 머리", "가장 가까운 대안 [이름] [ ]m · 걸어서 [ ]분", "station_neighbor 가장 작은 distance_m → station_info.station_name (걸어서 분 = 직선거리 × 1.3 ÷ 분당 67m, 화면 계산, '직선거리로 추정' 표시)"], ["폐쇄", "이용량 추이", "이 대여소 월별 하루 평균 이용 (전체 기간)", "station_month.(rent_count + return_count) ÷ operating_days"], ["폐쇄", "이용량 추이", "전체 운영 대여소 1곳당 평균 (전체 기간)", "station_month: 달마다 Σ(rent_count + return_count) ÷ Σoperating_days (운영 대여소 전체)"], ["폐쇄", "24시간 이용량", "시간대별 하루 평균 대여+반납 (고른 기간)", "station_month_hour.Σuse_count ÷ station_month.Σoperating_days (고른 달 전체, 24시간 같은 분모)"], ["폐쇄", "근처가 풍족한가", "반경 안 재고 합계 (평균) [ ]대 (숫자)", "station_month.Σalt{r}_bikes_total_sum ÷ Σalt{r}_obs_hours (r = 고른 반경 300·500)"], ["폐쇄", "근처가 풍족한가", "이 대여소 하루 평균 대여 [ ]건 (숫자)", "station_month.Σrent_count ÷ Σoperating_days"], ["폐쇄", "근처가 풍족한가", "빌릴 때 근처 재고 [k]대 이하 [ ]% (대여 [ ]건 중) — 막대는 이 값만 (k = 0·2·5)", "station_month.Σalt{r}_rent_le{k} ÷ Σalt{r}_rent_in_obs, 분모 Σalt{r}_rent_in_obs (0이면 '대여 없음'. 빌린 시각 직전 정시의 반경 안 재고)"], ["폐쇄", "0대였던 적", "0대 시간 비율 [ ]%, 전체 중앙값 [ ]%", "station_month.Σzero_hours ÷ Σstock_obs_hours (중앙값은 고른 기간에 운영한 대여소 전체에서)"], ["폐쇄", "0대였던 적", "평균 재고 [ ]대 · 거치대 [ ]개", "station_month.Σbikes_sum ÷ Σstock_obs_hours, station_info.rack_count"], ["폐쇄", "0대였던 적", "재고 관측 [ ]%", "station_month.Σstock_obs_hours ÷ (Σoperating_days × 24) (Σstock_obs_hours = 0이면 이 카드의 값 모두 '자료 없음')"], ["폐쇄", "대안 목록", "대안 이름 · 행정동 · 거리 · 걸어서 [ ]분 (가까운 순) · 같이 폐쇄 후보면 '폐쇄 후보' 표시", "station_neighbor (반경 안) → station_info.station_name, dong_info.dong_name (걸어서 분 = 직선거리 × 1.3 ÷ 67). 폐쇄 후보 표시 = 그 대안도 지금 필터 조건을 모두 만족 (화면 계산)"], ["폐쇄", "대안 목록", "대안의 하루 평균 이용 · 평균 재고 / 거치대 [ ]/[ ]대 (고른 기간 평균 재고 / 거치대 수) · 0대 시간 비율", "대안 대여소의 station_month (같은 기간, 위와 같은 계산. 그 기간 운영 일수가 0이면 '–'), station_info.rack_count"], ["이용패턴", "머리", "분석 자료 [YYYY-MM]까지 · 기상 [YYYY-MM] · 버스·지하철 [YYYY-MM]까지", "mart_build_log.data_to (station_month 행의 대여 원천, weather_month_usage 행의 기상 원천, dong_transit_month 행의 버스지하철 원천)"], ["이용패턴", "보기 조건", "기간 (시작·끝 월)", "각 표의 month_start (다 찬 달까지)"], ["이용패턴", "보기 조건", "지역: 서울 전체 또는 자치구 → 행정동", "dong_info.gu_name·dong_name (대여소는 station_info.dong_code로 묶음). 아래 '행정동별 이용량' 지도·순위는 거르지 않고 고른 동을 강조"], ["이용패턴", "머리 숫자", "기간 이용량 · 월평균 이용량 [ ]건", "station_month.Σ(rent_count + return_count) (행정동은 station_info.dong_code로 거름), 월평균은 ÷ 달 수. 단위는 값 크기에 따라 건·천 건·만 건 (화면 계산)"], ["이용패턴", "머리 숫자", "운영 대여소 [ ]곳", "station_month: 고른 기간·지역에서 operating_days > 0인 대여소 수"], ["이용패턴", "머리 숫자", "평균 사용시간 [ ]분 · 이동거리 [ ]km", "trip_length_hist.Σvalue_sum ÷ Σtrip_count (metric별. use_dst는 m라 ÷ 1000)"], ["이용패턴", "월별 이용량", "달마다 대여+반납 합계 (막대) · 캡션 '지금 운영 중인 대여소 기준'", "station_month.rent_count + return_count (지역은 station_info.dong_code)"], ["이용패턴", "분포", "구간별 건수 (사용시간 · 이동거리 탭. 이동거리 축은 km)", "trip_length_hist.trip_count, bin_start·bin_end (use_dst는 ÷ 1000)"], ["이용패턴", "분포", "평균 · 중앙값 약 [ ]", "trip_length_hist: Σvalue_sum ÷ Σtrip_count, 중앙값은 누적 건수가 절반이 되는 구간 안에서 비례로 나눔 (화면 계산)"], ["이용패턴", "버스·지하철", "시간대별: 따릉이 이용량(대여+반납) · 버스 이용량(승차+하차) · 지하철 이용량(승차+하차) (각자 최대 = 100, 요일 구분 없음)", "dong_transit_month.Σuse_count, Σbus_count, Σmetro_count (시간대별, 고른 달 합계. 각자 최대 = 100이라 날 수로 나누지 않음. 합계가 0인 선은 그리지 않음)"], ["이용패턴", "역·정류소 거리별 이용", "거리 구간별 대여소당 월평균 이용량 — 지하철역 막대와 버스 정류소 막대를 같은 구간에 나란히", "지하철: station_info.nearest_metro_m, 버스: station_info.nearest_bus_m으로 구간을 나눠 각각 station_month.Σ(rent_count + return_count) ÷ Σoperating_days × 30"], ["이용패턴", "역·정류소 거리별 이용", "구간별 대여소 수 (지하철·버스 따로, 5곳 미만이면 흐리게)", "station_month: 고른 기간·지역에서 operating_days > 0인 대여소 수, nearest_metro_m·nearest_bus_m 구간별"], ["이용패턴", "기온·강수", "따릉이 하루 평균 이용 (월별, 왼쪽 축. 단위는 값 크기에 따라)", "weather_month_usage.use_count ÷ day_count (서울 전체는 행정동의 use_count를 더하고 day_count는 한 번만)"], ["이용패턴", "기온·강수", "따릉이–기온 탭: 월평균 기온 (오른쪽 축)", "weather_month_usage.ta_avg (서울 전체는 seoul_ta_avg. 고른 달에 기상 자료가 없으면 '자료 없음')"], ["이용패턴", "기온·강수", "따릉이–강수량 탭: 월 강수량 (오른쪽 축)", "weather_month_usage.rain_mm (서울 전체는 seoul_rain_mm)"], ["이용패턴", "기온·강수", "비 온 날 vs 안 온 날 하루 평균 이용, 비 온 날 [ ]% 적음·많음 (같은 달끼리 비교)", "weather_month_usage: 비 온 날 = Σ(a × r) ÷ Σr, 안 온 날 = Σ(b × r) ÷ Σr, 차이 = 1 − 비 온 날 ÷ 안 온 날 (달마다 a = rain_day_use_count ÷ rain_day_count, b = dry_day_use_count ÷ dry_day_count, r = rain_day_count. 서울 전체는 달마다 행정동별 a·b를 더하고(비 온 날·안 온 날이 다 있는 동만), r은 그 동들의 rain_day_count 평균). Σr = 0이면 '비교 불가', 차이는 부호에 따라 적음·많음"], ["이용패턴", "행정동 지도·순위", "행정동 하루 평균 이용량 (색 · 순위. 칩 없음)", "station_month.rent_count + return_count를 station_info.dong_code로 합쳐 고른 기간 날 수로 나눔. 지역에서 행정동을 골라도 거르지 않고 그 동을 강조. 순위는 이용량이 많은 순"], ["이용패턴", "행정동 지도·순위", "순위표 열: 대여소 [ ]곳 · 1곳당 [ ]건/일", "대여소 = 고른 기간에 operating_days > 0인 대여소 수 (station_month), 1곳당 = Σ(rent_count + return_count) ÷ Σoperating_days. 대여소 0곳이면 '–'"]]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GC={'기준':'var(--g-base)','재배치':'var(--g-rebal)','폐쇄':'var(--g-close)','이용패턴':'var(--g-ref)','운영':'var(--g-ops)'};
+const T=Object.fromEntries(DATA.tables.map(t=>[t.name,t]));
+const N=Object.fromEntries(DATA.nodes.map(n=>[n.id,n]));
+const heads=[['원본 (브론즈)','raw/'],['전처리 (실버)','cleaned/'],['마트 (골드)','mart/'],['화면','Lambda · 지도 JSON · SPICE']];
+const colsEl=document.getElementById('cols');
+colsEl.innerHTML=heads.map((h,i)=>`<div class="col" data-c="${i}"><div class="colh">${h[0]}<small class="mono">${h[1]}</small></div>${DATA.nodes.filter(n=>n.col===i).map(nodeHtml).join('')}</div>`).join('');
+function nodeHtml(n){
+  let cls='node',extra='';
+  if(n.col===0)cls+=' raw'+(n.live?' live':'');
+  if(n.col===1){cls+=' sil'+(n.status==='없음'?' missing':'');extra=` <span class="badge ${n.status==='있음'?'ok':'no'}">${esc(n.status)}</span>`;}
+  if(n.col===2)cls+=' gold';
+  if(n.col===3)cls+=n.id==='v_lambda'?' scr lam':' scr';
+  const style=n.col===2?` style="--gc:${GC[n.group]}"`:'';
+  const items=n.items?`<ul>${n.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+  return `<button type="button" class="${cls}" data-id="${esc(n.id)}"${style}><span class="nl">${esc(n.label)}${extra}</span><span class="ns">${esc(n.sub)}</span>${items}</button>`;
+}
+const up={},down={};
+DATA.edges.forEach(e=>{(down[e.a]=down[e.a]||[]).push(e);(up[e.b]=up[e.b]||[]).push(e);});
+const box=document.getElementById('flowbox'),svg=document.getElementById('flowsvg');
+function drawFlow(){
+  if(getComputedStyle(svg).display==='none')return;
+  const r0=box.getBoundingClientRect();
+  const pos=id=>{const el=colsEl.querySelector(`[data-id="${id}"]`);const r=el.getBoundingClientRect();return{l:r.left-r0.left,r:r.right-r0.left,t:r.top-r0.top,h:r.height,c:+el.closest('.col').dataset.c};};
+  svg.setAttribute('viewBox',`0 0 ${r0.width} ${r0.height}`);
+  svg.innerHTML=DATA.edges.map((e,i)=>{
+    if(!N[e.a]||!N[e.b])return'';
+    const A=pos(e.a),B=pos(e.b);let d;
+    if(A.c===B.c){
+      if(A.c===3){const x=(A.l+A.r)/2;d=`M${x} ${A.t+A.h}V${B.t}`;}
+      else{const y1=A.t+12,y2=B.t+12,bx=A.l-8-Math.min(18,Math.abs(y2-y1)/20);d=`M${A.l} ${y1}C${bx} ${y1},${bx} ${y2},${B.l} ${y2}`;}
+    }else if(B.c-A.c>1){const y1=A.t+A.h/2,y2=B.t+B.h/2,yt=6;d=`M${A.r} ${y1}C${A.r+24} ${y1},${A.r+10} ${yt},${A.r+40} ${yt}H${B.l-40}C${B.l-10} ${yt},${B.l-24} ${y2},${B.l} ${y2}`;}
+    else{const x1=A.r,y1=A.t+A.h/2,x2=B.l,y2=B.t+Math.min(B.h/2,22),m=(x1+x2)/2;d=`M${x1} ${y1}C${m} ${y1},${m} ${y2},${x2} ${y2}`;}
+    return `<path class="edge ${e.k}" data-i="${i}" d="${d}"/>`;
+  }).join('');
+  applyFocus();
+}
+let focusSet=null;
+function walk(id,map,key,sE,sN){(map[id]||[]).forEach(e=>{if(sE.has(e))return;sE.add(e);sN.add(e[key]);walk(e[key],map,key,sE,sN);});}
+function focusIds(ids){const sE=new Set(),sN=new Set(ids);ids.forEach(id=>{walk(id,up,'a',sE,sN);walk(id,down,'b',sE,sN);});focusSet={sE,sN};applyFocus();}
+function applyFocus(){
+  box.classList.toggle('focus',!!focusSet);
+  colsEl.querySelectorAll('.node').forEach(n=>n.classList.toggle('on',!!focusSet&&focusSet.sN.has(n.dataset.id)));
+  svg.querySelectorAll('.edge').forEach(p=>p.classList.toggle('on',!!focusSet&&focusSet.sE.has(DATA.edges[+p.dataset.i])));
+}
+const rail=document.getElementById('rail');
+const nameOf=id=>N[id]?N[id].label:id;
+function showRail(id){
+  const n=N[id];if(!n){rail.innerHTML=`<h3>노드를 눌러 보세요</h3><p class="mute">원본·실버·골드·화면 상자를 누르면 그 상자의 역할과 바로 앞뒤로 이어진 표가 여기에 나옵니다. 아래 네 줄기 카드를 누르면 큰 흐름이 강조됩니다.</p>`;return;}
+  const ins=(up[id]||[]).map(e=>e.a),outs=(down[id]||[]).map(e=>e.b);
+  const stage=heads[n.col][0];let body='';
+  if(n.col===2){const t=T[id];body=`<dt>한 행</dt><dd>${esc(t.grain)}</dd><dt>쓰는 화면 항목</dt><dd>${esc(t.q)}</dd>`;}
+  else if(n.col===1){body=`<dt>상태</dt><dd>${n.status==='있음'?'분석용 버킷에 있음':'아직 없음 · 만들어야 함'}</dd>`;}
+  else if(n.items){body=`<dt>하는 일</dt><dd>${n.items.map(esc).join(' · ')}</dd>`;}
+  const list=a=>a.length?`<div class="chips">${a.map(x=>`<button type="button" class="chip" data-go="${esc(x)}">${esc(nameOf(x))}</button>`).join('')}</div>`:'<span class="mute">없음</span>';
+  rail.innerHTML=`<div class="mute" style="font-size:12px">${esc(stage)}</div><h3>${esc(n.label)}</h3><p class="mute" style="font-size:14px">${esc(n.sub)}</p><dl>${body}<dt>받는 곳 (앞)</dt><dd>${list(ins)}</dd><dt>주는 곳 (뒤)</dt><dd>${list(outs)}</dd></dl>${n.col===2?`<p style="margin-top:12px"><a href="#star" data-star="${esc(id)}" style="color:var(--ink)">스타 스키마에서 열 보기</a></p>`:''}`;
+}
+let pinned=null;
+colsEl.addEventListener('click',ev=>{const b=ev.target.closest('.node');if(!b)return;ev.stopPropagation();const id=b.dataset.id;if(pinned===id){pinned=null;focusSet=null;applyFocus();showRail(null);return;}pinned=id;clearPaths();focusIds([id]);showRail(id);});
+box.addEventListener('click',()=>{pinned=null;focusSet=null;clearPaths();applyFocus();showRail(null);});
+rail.addEventListener('click',ev=>{const c=ev.target.closest('[data-go]');if(c){pinned=c.dataset.go;focusIds([pinned]);showRail(pinned);return;}const s=ev.target.closest('[data-star]');if(s)selectTable(s.dataset.star);});
+const PATHS=[
+ {t:'재배치',d:'대여·재고·대여소 정제본 → 시간 집계 → 비슷한 날 프로필 → Lambda가 실시간 재고·오늘 날씨를 붙여 지도로',ids:['v_rebal']},
+ {t:'폐쇄 검토',d:'시간 집계 → 대여소 월별·월별 24시간·대안 여유, 가까운 대여소 쌍 → 폐쇄 화면',ids:['v_close']},
+ {t:'이용패턴',d:'시간 집계·대여 정제본·날씨·대중교통 → 월별 이용·분포·날씨·대중교통을 행정동 단위로 → 이용패턴 화면',ids:['v_usage']},
+ {t:'기준표',d:'대여소 정제본 + 행정동 경계 → station_info·dong_info → 나머지 표가 모두 여기에 붙음',ids:['station_info','dong_info']}];
+const pathsEl=document.getElementById('paths');
+pathsEl.innerHTML=PATHS.map((p,i)=>`<button type="button" class="path" data-p="${i}"><b>${esc(p.t)}</b><span>${esc(p.d)}</span></button>`).join('');
+function clearPaths(){pathsEl.querySelectorAll('.path').forEach(b=>b.classList.remove('on'));}
+pathsEl.addEventListener('click',ev=>{const b=ev.target.closest('.path');if(!b)return;const p=PATHS[+b.dataset.p];const was=b.classList.contains('on');clearPaths();if(was){focusSet=null;pinned=null;applyFocus();showRail(null);return;}b.classList.add('on');pinned=null;focusIds(p.ids);showRail(p.ids[0]);});
+showRail(null);
+const roFlow=new ResizeObserver(()=>drawFlow());roFlow.observe(box);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawFlow);
+
+/* star */
+const groups=['기준','재배치','폐쇄','이용패턴','운영'];
+let gsel=null,tsel='station_info';
+const gch=document.getElementById('gchips');
+gch.innerHTML=`<button type="button" class="chip on" data-g="">전체</button>`+groups.map(g=>`<button type="button" class="chip" data-g="${g}" style="border-color:${GC[g]}">${g} ${DATA.tables.filter(t=>t.group===g).length}</button>`).join('');
+gch.addEventListener('click',ev=>{const b=ev.target.closest('[data-g]');if(!b)return;gsel=b.dataset.g||null;gch.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));drawStar();renderList();});
+const fig=document.getElementById('starfig'),ssvg=document.getElementById('starsvg');
+function drawStar(){
+  const W=fig.clientWidth,H=fig.clientHeight;if(!W)return;
+  const cx=W/2,cy=H/2,R=Math.max(90,Math.min(W/2-175,H/2-50));
+  const ring=DATA.tables.filter(t=>t.name!=='station_info');
+  const P={station_info:{x:cx,y:cy}};
+  ring.forEach((t,i)=>{const a=-Math.PI/2+i*2*Math.PI/ring.length;P[t.name]={x:cx+R*Math.cos(a),y:cy+R*Math.sin(a),a};});
+  const vis=t=>!gsel||t.group===gsel||t.name==='station_info';
+  let lines='',nodes='';
+  DATA.tables.forEach(t=>t.refs.forEach(r=>{if(!P[r])return;const on=vis(t)&&(!gsel||true);const col=r==='dong_info'?'var(--g-close)':'var(--g-rebal)';lines+=`<line class="sl" x1="${P[t.name].x}" y1="${P[t.name].y}" x2="${P[r].x}" y2="${P[r].y}" style="stroke:${col};opacity:${on?.55:.08}" stroke-dasharray="${r==='dong_info'?'4 3':'none'}"/>`;}));
+  DATA.tables.forEach(t=>{const p=P[t.name],hub=t.name==='station_info',sel=t.name===tsel,o=vis(t)?1:.2;
+    const rr=hub?16:(sel?9:7);
+    let anchor='middle',tx=p.x,ty=p.y-22;
+    if(!hub){const c=Math.cos(p.a),s=Math.sin(p.a);anchor=c>.12?'start':(c<-.12?'end':'middle');tx=p.x+c*14+(anchor==='start'?2:anchor==='end'?-2:0);ty=p.y+s*14+(Math.abs(c)<=.12?(s>0?12:-4):4);}
+    nodes+=`<g data-t="${t.name}" opacity="${o}" style="cursor:pointer"><circle cx="${p.x}" cy="${p.y}" r="${rr}" style="fill:${GC[t.group]};stroke:${sel?'var(--ink)':'var(--panel)'};stroke-width:${sel?3:2}px"/><text x="${tx}" y="${ty}" text-anchor="${anchor}" class="${hub?'hub':''}">${t.name}</text></g>`;});
+  ssvg.innerHTML=lines+nodes;
+}
+ssvg.addEventListener('click',ev=>{const g=ev.target.closest('[data-t]');if(g)selectTable(g.dataset.t);});
+const roStar=new ResizeObserver(()=>drawStar());roStar.observe(fig);
+const slist=document.getElementById('starlist');
+function renderList(){slist.innerHTML=groups.filter(g=>!gsel||g===gsel).map(g=>`<div style="margin:0 0 10px"><div class="mute" style="font-size:13px;margin-bottom:4px">${g}</div><div class="chips">${DATA.tables.filter(t=>t.group===g).map(t=>`<button type="button" class="chip${t.name===tsel?' on':''}" data-t="${t.name}">${t.name}</button>`).join('')}</div></div>`).join('');}
+slist.addEventListener('click',ev=>{const b=ev.target.closest('[data-t]');if(b)selectTable(b.dataset.t);});
+const tcard=document.getElementById('tcard');
+function selectTable(name){
+  tsel=name;const t=T[name];if(!t)return;
+  const refs=t.refs.length?t.refs.map(r=>`<span class="mono">${r}</span>`).join(', '):'없음';
+  tcard.innerHTML=`<div class="mute" style="font-size:12px"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${GC[t.group]};margin-right:6px"></span>${esc(t.group)}</div><h3 class="mono" style="font-size:20px;overflow-wrap:anywhere">${esc(t.name)}</h3><p class="mute">${esc(t.kor)}</p>
+  <div class="meta"><div><span>한 행</span>${esc(t.grain)}</div><div><span>예상 행 수</span>${esc(t.rows)}</div><div><span>쓰는 화면 항목</span>${esc(t.q)}</div><div><span>붙는 기준표</span>${refs}</div></div>
+  <p style="font-size:14px">${esc(t.note)}</p>
+  <div class="scroll"><table><thead><tr><th>열</th><th>키</th><th>형식</th><th>뜻</th></tr></thead><tbody>${t.cols.map(c=>`<tr><td class="c">${esc(c.c)}</td><td class="k">${esc(c.k.trim())}</td><td class="mute">${esc(c.t)}</td><td>${esc(c.d)}</td></tr>`).join('')}</tbody></table></div>`;
+  drawStar();renderList();
+}
+selectTable('station_info');
+
+/* questions */
+const SCRS=['재배치','폐쇄','이용패턴'];
+const qtabs=document.getElementById('qtabs'),qrows=document.getElementById('qrows');
+qtabs.innerHTML=SCRS.map((x,i)=>`<button type="button" role="tab" data-s="${x}" class="${i?'':'on'}" aria-selected="${i?'false':'true'}">${x} ${DATA.questions.filter(q=>q[0]===x).length}</button>`).join('');
+const tnames=DATA.tables.map(t=>t.name).sort((a,b)=>b.length-a.length);
+function qTables(txt){const out=[];let rest=txt;tnames.forEach(n=>{if(rest.includes(n)){out.push(n);rest=rest.split(n).join(' ');}});return out.sort((a,b)=>txt.indexOf(a)-txt.indexOf(b));}
+function renderQ(sc){qrows.innerHTML=DATA.questions.filter(q=>q[0]===sc).map(q=>{const ts=qTables(q[3]);return `<tr><td>${esc(q[2])}</td><td>${esc(q[1])}</td><td>${ts.length?`<div class="chips">${ts.map(n=>`<button type="button" class="chip" data-t="${n}" style="border-color:${GC[T[n].group]}">${n}</button>`).join('')}</div>`:''}<div class="calc">${esc(q[3])}</div></td></tr>`;}).join('');}
+renderQ('재배치');
+qtabs.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;qtabs.querySelectorAll('button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-selected',x===b);});renderQ(b.dataset.s);});
+qrows.addEventListener('click',ev=>{const b=ev.target.closest('[data-t]');if(!b)return;selectTable(b.dataset.t);document.getElementById('star').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
+
+/* compare + settings */
+const CMP={s:[['매일 하는 일','새로 들어온 날짜와 재처리 구간(최근 3일)만 계산해 덧붙임'],['규칙','한국 시각, 반납 날짜, 미관측 구분을 한 곳에서 한 번'],['기획안 4장','실버 = 상세 + 날짜별 집계, 집계 단계 = 날짜별 집계에서 재계산과 맞음']],
+ g:[['매일 하는 일','대여 1억 1천만 건 + 재고 9천 2백만 건을 매번 처음부터 합침'],['규칙','이 집계를 쓰는 골드 8개가 같은 규칙을 반복하거나 한 작업에 몰아넣어야 함'],['기획안 4장','단계 정의를 바꿔야 함']]};
+const cmp=document.getElementById('cmp');
+const renderCmp=v=>{cmp.innerHTML=CMP[v].map(r=>`<tr><th scope="row">${r[0]}</th><td>${r[1]}</td></tr>`).join('');};
+renderCmp('s');
+document.getElementById('cmpseg').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;document.querySelectorAll('#cmpseg button').forEach(x=>x.classList.toggle('on',x===b));renderCmp(b.dataset.v);});
+document.getElementById('settings').innerHTML=DATA.settings.map(s=>`<tr><th scope="row" style="white-space:normal">${esc(s[0])}</th><td>${esc(s[1])}</td></tr>`).join('');
+}
+</script>

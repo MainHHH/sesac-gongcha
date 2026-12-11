@@ -1,0 +1,264 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 725" width="1200" height="725" role="img" aria-label="공차 골드 마트 전체 흐름: 원본 2개와 기존 실버 5개에서 실버 보충 2표, 후보 영역과 검증, 골드 마트 12표를 거쳐 화면 3개와 실시간 Lambda까지">
+  <defs>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#5B6660"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2F7A2B"/>
+    </marker>
+    <marker id="arr-orange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#E79A4B"/>
+    </marker>
+    <style>
+      .title { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 20px; font-weight: 700; fill: #1D2420; }
+      .subtitle { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 15px; fill: #5B6660; }
+      .col-title { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 16px; font-weight: 700; fill: #1D2420; }
+      .body { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 15px; fill: #1D2420; }
+      .body-b { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 15px; font-weight: 700; fill: #1D2420; }
+      .small { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 13px; fill: #5B6660; }
+      .small-b { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 13px; font-weight: 700; fill: #1D2420; }
+      .tiny { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 12px; fill: #5B6660; }
+      .mono { font-family: 'SF Mono', Menlo, monospace; font-size: 11.5px; fill: #5B6660; }
+      .mono-sm { font-family: 'SF Mono', Menlo, monospace; font-size: 11px; fill: #5B6660; }
+      .mono-b { font-family: 'SF Mono', Menlo, monospace; font-size: 12.5px; font-weight: 700; fill: #1D2420; }
+      .pill { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 12px; font-weight: 700; }
+      .c-green { fill: #2F7A2B; }
+      .c-red { fill: #D94343; }
+      .c-orange { fill: #9A5B13; }
+      .c-purple { fill: #794698; }
+      .c-muted { fill: #5B6660; }
+    </style>
+  </defs>
+
+  <!-- White Background -->
+  <rect width="1200" height="725" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="28" y="36" class="title">공차 골드 마트 전체 흐름 (원본 · 실버 → 후보 · 검증 → 골드 마트 → 화면)</text>
+  <text x="28" y="60" class="subtitle">2026-12-11 첫 반영 (run_id 20261210T162108) · 매일 03:00 다시 만듦 · 기존은 회색, 이번 구축은 초록, 미구축은 점선</text>
+
+  <!-- Column Headers -->
+  <text x="28" y="96" class="col-title">1. 원본 · 기존 실버</text>
+  <text x="28" y="114" class="small">기존 (읽기 전용 · 팀원 구축)</text>
+
+  <text x="280" y="96" class="col-title c-green">2. 실버 보충 (신규)</text>
+  <text x="280" y="114" class="mono">cleaned/ · 매 실행 재구축</text>
+
+  <text x="504" y="96" class="col-title c-green">3. 후보 · 검증 (신규)</text>
+  <text x="504" y="114" class="mono">gongcha_dev_candidate</text>
+
+  <text x="754" y="96" class="col-title c-green">4. 골드 마트 (신규)</text>
+  <text x="754" y="114" class="mono">gongcha_dev_mart</text>
+
+  <text x="978" y="96" class="col-title c-muted">5. 화면 · 실시간</text>
+  <text x="978" y="114" class="small">연결·구축 예정 (점선)</text>
+
+  <!-- ==================== COL 1: RAW + EXISTING SILVER ==================== -->
+  <!-- Raw 1 (top): dong_boundaries -> goes straight above Col 2 into Col 3 helper -->
+  <rect x="28" y="126" width="222" height="72" rx="8" fill="#F4F6F3" stroke="#B4B8C0" stroke-width="1.5"/>
+  <text x="42" y="148" class="small-b">S3 원본 직독 ① (기존)</text>
+  <text x="42" y="168" class="mono-b">dong_boundaries</text>
+  <text x="42" y="187" class="tiny">행정동 경계 2025년판 (426개 동)</text>
+
+  <!-- Raw 2 (middle): station_live -> goes straight into Col 2 station_base -->
+  <rect x="28" y="208" width="222" height="72" rx="8" fill="#F4F6F3" stroke="#B4B8C0" stroke-width="1.5"/>
+  <text x="42" y="230" class="small-b">S3 원본 직독 ② (기존)</text>
+  <text x="42" y="250" class="mono-b">station_live</text>
+  <text x="42" y="269" class="tiny">실시간 대여소 목록 최신 1회 스냅숏</text>
+
+  <!-- Existing Silver 5 (bottom) -->
+  <rect x="28" y="290" width="222" height="260" rx="8" fill="#F4F6F3" stroke="#B4B8C0" stroke-width="1.5"/>
+  <text x="42" y="312" class="small-b">실버 정제본 5개 (기존)</text>
+  <text x="42" y="328" class="mono-sm">gongcha_dev_analytics_cleaned</text>
+
+  <rect x="40" y="340" width="198" height="34" rx="5" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="50" y="361" class="mono-b">rent</text>
+  <text x="228" y="361" text-anchor="end" class="tiny">대여 · 반납</text>
+
+  <rect x="40" y="380" width="198" height="34" rx="5" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="50" y="401" class="mono-b">stock_hourly</text>
+  <text x="228" y="401" text-anchor="end" class="tiny">정시 재고</text>
+
+  <rect x="40" y="420" width="198" height="34" rx="5" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="50" y="441" class="mono-b">aws</text>
+  <text x="228" y="441" text-anchor="end" class="tiny">기상 일자료 (27지점)</text>
+
+  <rect x="40" y="460" width="198" height="34" rx="5" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="50" y="481" class="mono-b">bus_monthly</text>
+  <text x="228" y="481" text-anchor="end" class="tiny">버스 월별</text>
+
+  <rect x="40" y="500" width="198" height="34" rx="5" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="50" y="521" class="mono-b">metro_monthly</text>
+  <text x="228" y="521" text-anchor="end" class="tiny">지하철 월별</text>
+
+  <!-- ==================== COL 2: NEW SILVER SUPPLEMENT (2) ==================== -->
+  <rect x="280" y="208" width="190" height="270" rx="8" fill="#EEF7EC" stroke="#2F7A2B" stroke-width="1.8"/>
+  <text x="294" y="232" class="body-b c-green">실버 보충 2표</text>
+  <text x="294" y="250" class="tiny c-green">이번 골드 작업에서 추가</text>
+
+  <rect x="292" y="262" width="166" height="86" rx="6" fill="#FFFFFF" stroke="#55B649" stroke-width="1.3"/>
+  <text x="302" y="282" class="mono-b">station_base</text>
+  <text x="302" y="300" class="tiny">운영 대여소·좌표·거치대</text>
+  <text x="302" y="317" class="tiny">최근접 역·정류소·기상 지점</text>
+  <text x="302" y="335" class="tiny c-green">station_live + 실버 3종</text>
+
+  <rect x="292" y="358" width="166" height="72" rx="6" fill="#FFFFFF" stroke="#55B649" stroke-width="1.3"/>
+  <text x="302" y="378" class="mono-b">station_hour</text>
+  <text x="302" y="396" class="tiny">대여소 × 날짜 × 시간</text>
+  <text x="302" y="413" class="tiny">대여 · 반납 · 재고 집계</text>
+
+  <rect x="292" y="440" width="166" height="26" rx="5" fill="#FFFFFF" stroke="#2F7A2B" stroke-width="1.2"/>
+  <text x="375" y="457" text-anchor="middle" class="pill c-green">보충 검증 2회 (7항목)</text>
+
+  <!-- ==================== COL 3: CANDIDATE + VALIDATION ==================== -->
+  <rect x="504" y="126" width="220" height="424" rx="8" fill="#EEF7EC" stroke="#2F7A2B" stroke-width="1.8"/>
+  <text x="518" y="150" class="body-b c-green">후보 영역 · 검증</text>
+  <text x="518" y="167" class="mono">candidate/{run_id}/</text>
+
+  <!-- Helper 2 tables (TOP, aligns with dong_boundaries) -->
+  <rect x="516" y="178" width="196" height="82" rx="6" fill="#FFFFFF" stroke="#55B649" stroke-width="1.3"/>
+  <text x="528" y="198" class="small-b">후보 보조 2표</text>
+  <text x="528" y="217" class="mono-b">dong_geom</text>
+  <text x="614" y="217" class="tiny">행정동 경계 도형</text>
+  <text x="528" y="236" class="mono-b">point_dong</text>
+  <text x="614" y="236" class="tiny">좌표 → 행정동</text>
+  <text x="528" y="252" class="tiny c-muted">(마트에는 복사하지 않음)</text>
+
+  <!-- Gold 11 candidates (MIDDLE, aligns with Col 2 and Silver 5) -->
+  <rect x="516" y="270" width="196" height="126" rx="6" fill="#FFFFFF" stroke="#55B649" stroke-width="1.3"/>
+  <text x="528" y="291" class="small-b">골드 후보 11표 계산</text>
+  <text x="528" y="311" class="tiny">• 기준 3표 (대여소·동·이웃)</text>
+  <text x="528" y="329" class="tiny">• 재배치 3표 (날씨·역·7일)</text>
+  <text x="528" y="347" class="tiny">• 폐쇄 검토 2표 (월별·시간)</text>
+  <text x="528" y="365" class="tiny">• 이용패턴 3표 (교통·분포·날씨)</text>
+  <text x="528" y="385" class="tiny c-green">매 실행 전체 재계산 (Parquet)</text>
+
+  <!-- Validation Gate (BOTTOM) -->
+  <rect x="516" y="408" width="196" height="130" rx="6" fill="#FFFFFF" stroke="#2F7A2B" stroke-width="1.8"/>
+  <text x="614" y="431" text-anchor="middle" class="body-b c-green">표별 검증 SQL</text>
+  <line x1="528" y1="441" x2="700" y2="441" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="614" y="460" text-anchor="middle" class="small-b">총 15회 · 66개 확인 항목</text>
+  <text x="614" y="478" text-anchor="middle" class="tiny">실버 2 + 보조 2 + 골드 11</text>
+  <text x="614" y="496" text-anchor="middle" class="tiny">행 수 · PK 중복 · 빈 값 · 합계 · 끝 날</text>
+  <rect x="526" y="506" width="176" height="24" rx="4" fill="#FDF3F3" stroke="#D94343" stroke-width="1"/>
+  <text x="614" y="522" text-anchor="middle" class="pill c-red">1건 실패 → 즉시 중단 (마트 유지)</text>
+
+  <!-- ==================== COL 4: GOLD MART (12 TABLES) ==================== -->
+  <rect x="754" y="126" width="194" height="424" rx="8" fill="#FFFFFF" stroke="#2F7A2B" stroke-width="2"/>
+  <rect x="754" y="126" width="194" height="44" rx="8" fill="#EEF7EC"/>
+  <rect x="754" y="158" width="194" height="12" fill="#EEF7EC"/>
+  <line x1="754" y1="170" x2="948" y2="170" stroke="#55B649" stroke-width="1"/>
+  <text x="768" y="148" class="body-b c-green">골드 마트 12표</text>
+  <text x="768" y="164" class="mono">mart/{table}/{run_id}/</text>
+
+  <!-- 11 replaced tables -->
+  <rect x="766" y="182" width="170" height="148" rx="6" fill="#F4F6F3" stroke="#55B649" stroke-width="1.3"/>
+  <text x="778" y="202" class="small-b c-green">골드 11표 (경로 교체)</text>
+  <text x="778" y="223" class="tiny">• 기준 3표 (25열)</text>
+  <text x="778" y="242" class="tiny">• 재배치 3표 (20열)</text>
+  <text x="778" y="261" class="tiny">• 폐쇄 검토 2표 (24열)</text>
+  <text x="778" y="280" class="tiny">• 이용패턴 3표 (26열)</text>
+  <text x="778" y="302" class="tiny c-green">통과 시 복사 후 경로 교체</text>
+  <text x="778" y="319" class="tiny">합계 12표 · 103열</text>
+
+  <!-- 1 operational log table -->
+  <rect x="766" y="342" width="170" height="92" rx="6" fill="#F4F6F3" stroke="#5B6660" stroke-width="1.3"/>
+  <text x="778" y="362" class="small-b">운영 1표 (누적 기록)</text>
+  <text x="778" y="381" class="mono-b">mart_build_log</text>
+  <text x="778" y="399" class="tiny">표·원천별 published 누적</text>
+  <text x="778" y="417" class="tiny">화면 머리 data_to 기준일</text>
+
+  <!-- Missing: small JSON for Lambda -->
+  <rect x="766" y="446" width="170" height="90" rx="6" fill="#FFF8F0" stroke="#E79A4B" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="778" y="467" class="small-b c-orange">골드 작은 JSON</text>
+  <text x="778" y="485" class="tiny c-orange">(미구축 · 점선)</text>
+  <text x="778" y="505" class="tiny">Lambda용 골드 값을</text>
+  <text x="778" y="522" class="tiny">교체 시 작은 JSON 추출</text>
+
+  <!-- ==================== COL 5: SCREENS & LAMBDA (NOT BUILT) ==================== -->
+  <!-- QuickSight 3 screens -->
+  <rect x="978" y="126" width="194" height="232" rx="8" fill="#FFFFFF" stroke="#5B6660" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="992" y="150" class="body-b c-muted">QuickSight 3화면</text>
+  <text x="992" y="168" class="tiny c-muted">(미연결 · 점선)</text>
+
+  <rect x="990" y="180" width="170" height="48" rx="6" fill="#FDF3F3" stroke="#D94343" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="1002" y="201" class="small-b c-red">재배치 화면</text>
+  <text x="1002" y="219" class="tiny">순위 · 짝 · 비슷한 날</text>
+
+  <rect x="990" y="238" width="170" height="48" rx="6" fill="#FFF8F0" stroke="#E79A4B" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="1002" y="259" class="small-b c-orange">폐쇄 검토 화면</text>
+  <text x="1002" y="277" class="tiny">후보 순위 · 대안 여력</text>
+
+  <rect x="990" y="296" width="170" height="48" rx="6" fill="#F8F5FA" stroke="#794698" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="1002" y="317" class="small-b c-purple">이용패턴 화면</text>
+  <text x="1002" y="335" class="tiny">월별 · 분포 · 교통 · 날씨</text>
+
+  <!-- Lambda -->
+  <rect x="978" y="394" width="194" height="156" rx="8" fill="#FFF8F0" stroke="#E79A4B" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="992" y="418" class="body-b c-orange">지도 갱신 Lambda</text>
+  <text x="992" y="436" class="tiny c-orange">(미구축 · 점선)</text>
+  <line x1="990" y1="446" x2="1160" y2="446" stroke="#E79A4B" stroke-width="1" opacity="0.45"/>
+  <text x="992" y="466" class="tiny">• 실시간 재고(5분) · 기상 입력</text>
+  <text x="992" y="486" class="tiny">• 골드 작은 JSON 결합</text>
+  <text x="992" y="506" class="tiny">• 지금 시각 재배치 순위 계산</text>
+  <text x="992" y="526" class="tiny">• 재배치 화면에 전달</text>
+
+  <!-- ==================== BOTTOM BAR: MWAA daily (built 2026-12-11) ==================== -->
+  <rect x="280" y="576" width="668" height="58" rx="8" fill="#EEF7EC" stroke="#2F7A2B" stroke-width="1.8"/>
+  <text x="298" y="600" class="body-b c-green">MWAA 매일 03:00 실행</text>
+  <text x="470" y="600" class="small"><tspan class="mono-b">gongcha-dev-batch-daily</tspan>의 <tspan class="mono-b">build_mart</tspan> 태스크 (실버 정제 다음)</text>
+  <text x="298" y="622" class="tiny">실버 보충 2표 → 후보 영역 13표 → 검증 15회 → 마트 11표 경로 교체 + mart_build_log 기록을 한 번에 구동</text>
+
+  <!-- Vertical connectors from MWAA bar to Col 2, 3, 4 -->
+  <line x1="375" y1="576" x2="375" y2="554" stroke="#2F7A2B" stroke-width="1.2"/>
+  <line x1="614" y1="576" x2="614" y2="552" stroke="#2F7A2B" stroke-width="1.2"/>
+  <line x1="851" y1="576" x2="851" y2="552" stroke="#2F7A2B" stroke-width="1.2"/>
+
+  <!-- ==================== ARROWS (ZERO CROSSINGS) ==================== -->
+  <!-- 1. dong_boundaries -> candidate dong_geom (straight across ABOVE Col 2) -->
+  <line x1="250" y1="162" x2="502" y2="162" stroke="#5B6660" stroke-width="1.8" marker-end="url(#arr-gray)"/>
+  <rect x="286" y="138" width="178" height="20" rx="4" fill="#FFFFFF"/>
+  <text x="375" y="152" text-anchor="middle" class="tiny">실버 생략 · 후보로 직독</text>
+
+  <!-- 2. station_live -> station_base -->
+  <line x1="250" y1="244" x2="278" y2="244" stroke="#5B6660" stroke-width="1.8" marker-end="url(#arr-gray)"/>
+
+  <!-- 3. existing silver 5 -> new silver 2 -->
+  <line x1="250" y1="382" x2="278" y2="382" stroke="#5B6660" stroke-width="1.8" marker-end="url(#arr-gray)"/>
+
+  <!-- 4. new silver 2 -> candidate gold 11 -->
+  <line x1="470" y1="316" x2="502" y2="316" stroke="#2F7A2B" stroke-width="2" marker-end="url(#arr-green)"/>
+
+  <!-- 5. existing silver 5 -> candidate gold 11 directly (corridor BELOW Col 2, turns up below green arrow) -->
+  <polyline points="250,518 486,518 486,360 502,360" fill="none" stroke="#5B6660" stroke-width="1.8" marker-end="url(#arr-gray)"/>
+  <rect x="288" y="494" width="174" height="20" rx="4" fill="#FFFFFF"/>
+  <text x="375" y="508" text-anchor="middle" class="tiny">기존 실버 5표 직접 참조</text>
+
+  <!-- 6. candidate (passed) -> gold mart -->
+  <line x1="724" y1="256" x2="752" y2="256" stroke="#2F7A2B" stroke-width="2.2" marker-end="url(#arr-green)"/>
+  <rect x="724" y="232" width="28" height="18" rx="3" fill="#EEF7EC"/>
+  <text x="738" y="245" text-anchor="middle" class="pill c-green">통과</text>
+
+  <!-- 7. gold mart -> QuickSight (dashed, not yet connected) -->
+  <line x1="948" y1="242" x2="976" y2="242" stroke="#5B6660" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-gray)"/>
+
+  <!-- 8. gold small JSON -> Lambda (dashed) -->
+  <line x1="936" y1="491" x2="976" y2="491" stroke="#E79A4B" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-orange)"/>
+
+  <!-- 9. Lambda -> QuickSight 재배치 화면 (dashed up) -->
+  <line x1="1075" y1="394" x2="1075" y2="361" stroke="#E79A4B" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-orange)"/>
+  <rect x="1084" y="366" width="84" height="20" rx="4" fill="#FFF8F0"/>
+  <text x="1126" y="380" text-anchor="middle" class="pill c-orange">순위 · 지도</text>
+
+  <!-- ==================== FOOTER LEGEND ==================== -->
+  <rect x="28" y="652" width="1144" height="54" rx="6" fill="#F4F6F3" stroke="#D3D9D0" stroke-width="1"/>
+
+  <rect x="46" y="670" width="22" height="16" rx="3" fill="#F4F6F3" stroke="#B4B8C0" stroke-width="1.6"/>
+  <text x="76" y="683" class="small"><tspan class="small-b">기존 (회색 실선)</tspan> S3 원본 직독 2개 · 팀원 실버 5표</text>
+
+  <rect x="396" y="670" width="22" height="16" rx="3" fill="#EEF7EC" stroke="#2F7A2B" stroke-width="1.8"/>
+  <text x="426" y="683" class="small"><tspan class="small-b c-green">이번 구축 완료 (초록 실선)</tspan> 실버 보충 2표 · 후보 · 검증 · 골드 12표</text>
+
+  <rect x="826" y="670" width="22" height="16" rx="3" fill="#FFFFFF" stroke="#5B6660" stroke-width="1.6" stroke-dasharray="4 2"/>
+  <text x="856" y="683" class="small"><tspan class="small-b">미구축 · 미연결 (점선)</tspan> QuickSight · 지도 Lambda</text>
+</svg>
