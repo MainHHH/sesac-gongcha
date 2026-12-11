@@ -14,6 +14,18 @@
       "Resource": "arn:aws:glue:__REGION__:__ACCOUNT_ID__:job/gongcha-dev-silver-rent-test"
     },
     {
+      "Sid": "RunSilverBatchJob",
+      "Effect": "Allow",
+      "Action": ["glue:GetJob", "glue:StartJobRun", "glue:GetJobRun", "glue:GetJobRuns", "glue:BatchStopJobRun"],
+      "Resource": "arn:aws:glue:__REGION__:__ACCOUNT_ID__:job/gongcha-dev-silver-batch"
+    },
+    {
+      "Sid": "RunMartJob",
+      "Effect": "Allow",
+      "Action": ["glue:GetJob", "glue:StartJobRun", "glue:GetJobRun", "glue:GetJobRuns", "glue:BatchStopJobRun"],
+      "Resource": "arn:aws:glue:__REGION__:__ACCOUNT_ID__:job/gongcha-dev-etl-mart"
+    },
+    {
       "Sid": "ReadWorkflowDefinitions",
       "Effect": "Allow",
       "Action": ["s3:GetObject", "s3:GetObjectVersion"],

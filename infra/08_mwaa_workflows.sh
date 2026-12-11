@@ -8,6 +8,8 @@
 # 주의(2026-12-09): 배포된 daily·monthly는 이 저장소의 수집 태스크에 silver 작업자가 실버 태스크를 더한 정의다
 #   (ops workflows/silver-auto/*.yaml). 이 스크립트로 daily·monthly를 배포하면 실버 태스크가 빠진다. 수집 태스크를 바꿀 때는
 #   배포된 정의(aws mwaa-serverless get-workflow)에 같은 변경을 더해 silver-auto에 새 파일로 올리고 update-workflow 한다.
+#   2026-12-11부터 배포된 daily 끝에 골드 태스크 build_mart가 있다(11_mart_job.sh가 붙임). daily를 다시 배포해 빠지면
+#   11_mart_job.sh를 다시 실행한다.
 # 정의는 src/workflows/*.yaml (Python DAG를 AWS dag-converter로 변환·검증한 YAML). 일정은 YAML의 schedule(UTC cron)이다.
 # timedelta의 seconds는 정수로 둔다. dag-converter는 300.0처럼 소수로 내보내는데, 그러면 "For input string: 3600.0"으로 등록이 거부된다.
 # 이미 있는 워크플로를 고치면 MWAA Serverless가 새 버전을 만들고 이전 버전의 일정을 끈다.

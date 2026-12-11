@@ -1,0 +1,140 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "RunAthenaInWorkgroup",
+      "Effect": "Allow",
+      "Action": [
+        "athena:StartQueryExecution",
+        "athena:GetQueryExecution",
+        "athena:GetQueryResults",
+        "athena:StopQueryExecution",
+        "athena:GetWorkGroup"
+      ],
+      "Resource": "arn:aws:athena:__REGION__:__ACCOUNT_ID__:workgroup/gongcha-dev"
+    },
+    {
+      "Sid": "CatalogReadSources",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetDatabase",
+        "glue:GetDatabases",
+        "glue:GetTable",
+        "glue:GetTables",
+        "glue:GetPartition",
+        "glue:GetPartitions",
+        "glue:BatchGetPartition"
+      ],
+      "Resource": [
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:catalog",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:database/gongcha_dev_raw",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_raw/*",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:database/gongcha_dev_analytics_cleaned",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_analytics_cleaned/*"
+      ]
+    },
+    {
+      "Sid": "CatalogWriteMartTables",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetDatabase",
+        "glue:CreateDatabase",
+        "glue:GetTable",
+        "glue:GetTables",
+        "glue:CreateTable",
+        "glue:UpdateTable",
+        "glue:DeleteTable",
+        "glue:GetPartition",
+        "glue:GetPartitions",
+        "glue:BatchGetPartition",
+        "glue:CreatePartition",
+        "glue:BatchCreatePartition",
+        "glue:UpdatePartition",
+        "glue:DeletePartition",
+        "glue:BatchDeletePartition"
+      ],
+      "Resource": [
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:catalog",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:database/gongcha_dev_candidate",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_candidate/*",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:database/gongcha_dev_mart",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_mart/*",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:database/gongcha_dev_analytics_cleaned",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_analytics_cleaned/station_base",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_analytics_cleaned/station_hour"
+      ]
+    },
+    {
+      "Sid": "ReadRawSources",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::__BUCKET_RAW__/raw/live/station_live/*",
+        "arn:aws:s3:::__BUCKET_RAW__/raw/batch/dong_boundaries/*"
+      ]
+    },
+    {
+      "Sid": "ReadAnalytics",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::__BUCKET_ANALYTICS__/*"
+    },
+    {
+      "Sid": "WriteMartAndSilverSupplements",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": [
+        "arn:aws:s3:::__BUCKET_ANALYTICS__/cleaned/station_base/*",
+        "arn:aws:s3:::__BUCKET_ANALYTICS__/cleaned/station_hour/*",
+        "arn:aws:s3:::__BUCKET_ANALYTICS__/candidate/*",
+        "arn:aws:s3:::__BUCKET_ANALYTICS__/mart/*"
+      ]
+    },
+    {
+      "Sid": "AthenaResults",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": "arn:aws:s3:::__BUCKET_OPS__/athena-results/*"
+    },
+    {
+      "Sid": "ReadScriptsAndSql",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::__BUCKET_OPS__/glue-scripts/*"
+    },
+    {
+      "Sid": "ListBuckets",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation",
+        "s3:ListBucketMultipartUploads"
+      ],
+      "Resource": [
+        "arn:aws:s3:::__BUCKET_RAW__",
+        "arn:aws:s3:::__BUCKET_ANALYTICS__",
+        "arn:aws:s3:::__BUCKET_OPS__"
+      ]
+    },
+    {
+      "Sid": "GlueJobLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:__REGION__:__ACCOUNT_ID__:log-group:/aws-glue/*"
+    }
+  ]
+}
