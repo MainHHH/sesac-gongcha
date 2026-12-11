@@ -2,7 +2,8 @@
 """마트(골드) 구축 실행기.
 
 순서: 전처리 보조 재료(대여소 정제본·대여소×날짜×시간 집계) → 후보 영역(candidate/{run_id}/)에 골드 전체 계산
-→ 검증 SQL(fail()로 실패) → 모두 통과하면 마트 교체(mart/{table}/{run_id}/로 복사 후 테이블 위치 변경)
+→ 검증 SQL(fail()로 실패) → 모두 통과하면 마트 교체(mart/{table}/{run_id}/로 복사 후 Glue UpdateTable로 테이블 위치·열 변경,
+  표를 지우지 않으므로 교체 중에도 Quick·Athena가 읽을 수 있음)
 → mart_build_log에 원천별 기간·행 수·결과 기록. 하나라도 떨어지면 교체하지 않고 rejected로 기록한다.
 
 SQL은 dev/sql/cleaned/*.sql, dev/sql/mart/*.sql에 있다. 파일마다 '-- @ddl', '-- @build', '-- @validate' 구역을 두고
@@ -245,6 +246,24 @@ def validate(name, p, folder="mart", db=DB_CAND):
                 raise RuntimeError(f"{name} 검증 결과 {r}")
 
 
+def publish_table(t, location, p, n):
+    """마트 테이블을 지우지 않고 Glue UpdateTable 한 번으로 위치와 열을 바꾼다.
+    지웠다 다시 만들면 그 사이 Quick 새로고침이나 조회가 '표 없음'으로 실패할 수 있어서다.
+    열은 같은 DDL로 만든 후보 테이블의 열을 쓰므로 열이 바뀐 판도 그대로 반영된다. 마트에 표가 없으면 DDL로 만든다."""
+    try:
+        cur = glue.get_table(DatabaseName=DB_MART, Name=t)["Table"]
+    except glue.exceptions.EntityNotFoundException:
+        ddl = [s for s in sections(t, "mart") if s[0] == "ddl"][0][1]
+        run_sql(render(ddl, {**p, "db": DB_MART, "location": location}), f"{t} 마트 정의 ({n}개 파일)")
+        return
+    cand = glue.get_table(DatabaseName=DB_CAND, Name=t)["Table"]["StorageDescriptor"]
+    ti = {k: cur[k] for k in ("Name", "Description", "Owner", "Retention", "PartitionKeys", "TableType", "Parameters")
+          if k in cur}
+    ti["StorageDescriptor"] = dict(cur["StorageDescriptor"], Location=location, Columns=cand["Columns"])
+    glue.update_table(DatabaseName=DB_MART, TableInput=ti)
+    log(f"  {t} 마트 위치 변경 ({n}개 파일)")
+
+
 def copy_prefix(src, dst):
     pag = s3.get_paginator("list_objects_v2")
     n = 0
@@ -380,10 +399,7 @@ def main():
         log("마트 교체")
         for t in GOLD:
             n = copy_prefix(f"candidate/{run_id}/{t}/", f"mart/{t}/{run_id}/")
-            ddl = [s for s in sections(t, "mart") if s[0] == "ddl"][0][1]
-            run_sql(f"DROP TABLE IF EXISTS `{DB_MART}`.`{t}`", f"{t} 마트 지움")
-            run_sql(render(ddl, {**p, "db": DB_MART, "location": f"s3://{BUCKET}/mart/{t}/{run_id}/"}),
-                    f"{t} 마트 정의 ({n}개 파일)")
+            publish_table(t, f"s3://{BUCKET}/mart/{t}/{run_id}/", p, n)
     if not a.no_publish or failed:
         write_log(p, counts, status, built_at)
     if status == "published" and a.keep > 0:

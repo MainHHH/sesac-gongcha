@@ -24,7 +24,7 @@
 
   <!-- Header -->
   <text x="32" y="36" class="title">원천별 자료 기간과 골드 마트 분석 창 (2023-07 ~ 2026-12)</text>
-  <text x="32" y="60" class="subtitle">2026-12-11 실행 보고서 기준 (run_id 20261210T162108) · 위 칸은 원천 기간, 아래 칸은 골드 표가 실제로 자르는 창</text>
+  <text x="32" y="60" class="subtitle">2026-12-11 21판 실행 기준 (run_id 20261211T015632) · 위 칸은 원천 기간, 아래 칸은 골드 표가 실제로 자르는 창</text>
 
   <!-- ==================== TIME AXIS HEADER ==================== -->
   <!-- x=290 (2023-07-01) to x=962 (2027-01-01): 16px per month -->
@@ -62,16 +62,16 @@
   <text x="44" y="157" class="label-b">대여 · 반납</text>
   <text x="44" y="174" class="mono">rent</text>
   <rect x="290" y="145" width="661" height="30" rx="5" fill="#55B649"/>
-  <text x="304" y="165" class="bar-txt">2023-07-01 ~ 2026-12-09</text>
-  <text x="974" y="165" class="small-b c-green">2026-12-09까지</text>
+  <text x="304" y="165" class="bar-txt">2023-07-01 ~ 2026-12-10</text>
+  <text x="974" y="165" class="small-b c-green">2026-12-10까지</text>
 
   <!-- Source 2: 정시 재고 -->
   <rect x="32" y="188" width="242" height="44" rx="5" fill="#F4F6F3"/>
   <text x="44" y="207" class="label-b">정시 재고</text>
   <text x="44" y="224" class="mono">stock_hourly</text>
   <rect x="301" y="195" width="650" height="30" rx="5" fill="#2F7A2B"/>
-  <text x="315" y="215" class="bar-txt">2023-07-23 ~ 2026-12-09</text>
-  <text x="974" y="215" class="small-b c-green">2026-12-09까지</text>
+  <text x="315" y="215" class="bar-txt">2023-07-23 ~ 2026-12-10</text>
+  <text x="974" y="215" class="small-b c-green">2026-12-10까지</text>
 
   <!-- Source 3: 기상 일자료 -->
   <rect x="32" y="238" width="242" height="44" rx="5" fill="#F4F6F3"/>
@@ -104,7 +104,7 @@
   <!-- station_live dot at 2026-12-11 (x=952) -->
   <circle cx="952" cy="362" r="6" fill="#2F7A2B"/>
   <text x="974" y="357" class="small-b c-green">station_live (점)</text>
-  <text x="974" y="375" class="small">2026-12-11 01시 스냅숏 1회</text>
+  <text x="974" y="375" class="small">2026-12-11 09시 스냅숏 1회</text>
 
   <!-- ==================== SECTION DIVIDER ==================== -->
   <line x1="32" y1="400" x2="1168" y2="400" stroke="#B4B8C0" stroke-width="1.5"/>
@@ -148,9 +148,9 @@
   <!-- 30d bar: 2026-11-10 (x=935) to 2026-12-09 (x=951) = 16px -->
   <rect x="935" y="597" width="16" height="30" rx="3" fill="#2F7A2B"/>
   <rect x="668" y="601" width="230" height="22" rx="4" fill="#FFFFFF"/>
-  <text x="893" y="617" text-anchor="end" class="small-b c-green">재고 끝(12-09)에서 거꾸로 90일 · 30일</text>
-  <text x="974" y="609" class="small-b c-green">90일 (09-11~12-09)</text>
-  <text x="974" y="626" class="small">30일 (11-10~12-09)</text>
+  <text x="893" y="617" text-anchor="end" class="small-b c-green">재고 끝(12-10)에서 거꾸로 90일 · 30일</text>
+  <text x="974" y="609" class="small-b c-green">90일 (09-12~12-10)</text>
+  <text x="974" y="626" class="small">30일 (11-11~12-10)</text>
 
   <!-- Gold Window 5: 지난 7일 재고 -->
   <rect x="32" y="640" width="242" height="44" rx="5" fill="#F4F6F3"/>
@@ -159,12 +159,12 @@
   <!-- 7d bar: 2026-12-03 (x=947) to 2026-12-09 (x=951) -->
   <rect x="945" y="647" width="7" height="30" rx="2" fill="#2F7A2B"/>
   <rect x="744" y="651" width="196" height="22" rx="4" fill="#FFFFFF"/>
-  <text x="935" y="667" text-anchor="end" class="small-b c-green">최근 7일 (2026-12-03 ~ 12-09)</text>
-  <text x="974" y="667" class="small-b c-green">2026-12-03 ~ 12-09</text>
+  <text x="935" y="667" text-anchor="end" class="small-b c-green">최근 7일 (2026-12-04 ~ 12-10)</text>
+  <text x="974" y="667" class="small-b c-green">2026-12-04 ~ 12-10</text>
 
   <!-- Axis cutoff labels below grid -->
   <text x="906" y="700" text-anchor="end" class="small-b c-orange">기상 끝 09-30</text>
-  <text x="951" y="700" text-anchor="start" class="small-b c-green">대여·재고 끝 12-09</text>
+  <text x="951" y="700" text-anchor="start" class="small-b c-green">대여·재고 끝 12-10</text>
 
   <!-- ==================== BOTTOM NOTE ==================== -->
   <rect x="32" y="714" width="1136" height="44" rx="6" fill="#F4F6F3" stroke="#D3D9D0" stroke-width="1"/>

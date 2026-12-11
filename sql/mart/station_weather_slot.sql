@@ -1,6 +1,6 @@
 -- station_weather_slot 비슷한 날의 시간대 프로필: 대여소 × 평일·주말 × 시간대 × 강수일 × 기온 구간.
 -- 날 = 문 연 날 이후이고 대응 기상 지점의 일평균 기온·일강수가 모두 있는 날(~{{slot_end}}).
--- 평일·주말은 토·일 = 주말(공휴일은 평일). 비 온 날 = rn_day > 0. 기온 구간 = ta_day 5·15·25℃ 경계.
+-- 평일·주말은 토·일 = 주말(공휴일은 평일). 비 온 날 = rn_day 1mm 이상(1mm 미만은 안 온 날, 2026-12-11 기준 변경). 기온 구간 = ta_day 5·15·25℃ 경계.
 -- day_count는 24시간 칸 모두 같고, 이용이 없던 시간은 0건이다.
 
 -- @ddl
@@ -34,7 +34,7 @@ wx AS (
 d AS (
   SELECT si.station_id, wx.obs_date,
     IF(day_of_week(wx.obs_date) IN (6, 7), '주말', '평일') AS day_type,
-    wx.rn_day > 0 AS is_rain_day,
+    wx.rn_day >= 1 AS is_rain_day,
     CASE WHEN wx.ta_day < 5 THEN '5℃ 미만' WHEN wx.ta_day < 15 THEN '5~15℃'
          WHEN wx.ta_day < 25 THEN '15~25℃' ELSE '25℃ 이상' END AS temp_band
   FROM si JOIN wx ON wx.stn = si.aws_stn_id AND wx.obs_date >= si.open_date

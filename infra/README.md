@@ -46,7 +46,8 @@ Quick 과금을 확인하려고 `jmlee-user`에 인라인 정책 `gongcha-readon
 ### Quick 서비스 역할의 분석 버킷 읽기
 Quick이 S3·Athena 자료를 읽을 때 쓰는 역할 `service-role/aws-quicksight-service-role-v0`에 고객 관리형 정책 `gongcha-quick-analytics-read-policy`를 연결했다(2026-12-08, bskim 요청). 내용은 `policies/gongcha-quick-analytics-read-policy.json`에 있다.
 - `s3:ListBucket`, `GetBucketLocation`: 분석 버킷 `gongcha-dev-analytics-<계정>` 전체.
-- `s3:GetObject`, `GetObjectVersion`: `cleaned/*` 전체(2026-12-09 bskim 요청으로 처음의 두 경로에서 넓힘, SPICE 갱신용). `mart/` 등 다른 경로가 필요하면 이 파일에 더하고 `aws iam create-policy-version --set-as-default`로 반영한다(버전은 5개까지).
+- `s3:GetObject`, `GetObjectVersion`: `cleaned/*` 전체(2026-12-09 bskim 요청으로 처음의 두 경로에서 넓힘, SPICE 갱신용)와 `mart/*` 전체(2026-12-11, 골드를 Quick에서 읽으려고 더함. 정책 버전 v3). 다른 경로가 필요하면 이 파일에 더하고 `aws iam create-policy-version --set-as-default`로 반영한다(버전은 5개까지, 지금 v1·v2·v3).
+- Glue 카탈로그 읽기(`gongcha_dev_mart` 포함)는 같은 역할의 AWS 관리형 정책 `AWSQuicksightAthenaAccess`가 이미 모든 데이터베이스에 준다.
 - 같은 역할의 `AWSQuickSightS3Policy`는 Quick 콘솔(보안 및 권한 → S3 버킷)이 버킷을 고를 때마다 다시 쓰므로 직접 고치지 않는다. 그 정책은 이미 버전이 5개라 더 만들 수도 없다.
 
 ### 실버 Glue 역할의 관리형 정책
