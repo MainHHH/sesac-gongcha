@@ -32,7 +32,8 @@ AWS 관리형 사용자 정책이 없어서(`AmazonMWAAServerlessServiceRolePoli
 - `iam:PassRole`: 모든 역할, `airflow-serverless.amazonaws.com`에 넘길 때만
 - `iam:CreateServiceLinkedRole`: `airflow-serverless.amazonaws.com`(첫 워크플로 생성 때 서비스 연결 역할 `AWSServiceRoleForAmazonMWAAServerless` 생성)
 - `logs:` 로그 그룹 생성·보존 기간, 조회(`Describe*`, `Get*`, `FilterLogEvents`), Logs Insights 쿼리, 실시간 보기(Live Tail)
-- 기존 MWAA(환경형, `airflow:*`)는 넣지 않았다. 환경을 만들면 켜 두는 동안 시간당 요금이 나온다.
+- 기존 MWAA(환경형)는 읽기만(`airflow:ListEnvironments`, `GetEnvironment`, `ListTagsForResource`, 2026-12-14 추가). 환경 생성 권한은 넣지 않았다(켜 두는 동안 시간당 요금). 이 계정에 환경형 환경은 없다.
+- 워크플로 로그 그룹: `/aws/mwaa-serverless/<워크플로 이름-ID>/` (워크플로별), `/aws/mwaa-serverless/gongcha-dev`
 
 ### 전처리 Glue 작업에 필요한 사용자 권한
 전처리 작업자가 `gongcha-dev-glue-silver-role`을 Glue 작업에 지정할 수 있도록 고객 관리형 정책 `gongcha-passrole-glue-silver-policy`를 만들어 `jymoon-user`에 연결했다(2026-12-06). 내용은 `policies/gongcha-passrole-glue-silver-policy.json`에 있다.
@@ -44,6 +45,9 @@ Quick 과금을 확인하려고 `jmlee-user`에 인라인 정책 `gongcha-readon
 - `quicksight:List*`, `Describe*`, `Search*` (조회만)
 - `ce:GetCostAndUsage`, `GetCostForecast`, `GetDimensionValues` (비용 조회만)
 
+2026-12-11 Quick 대시보드 화면 확인용으로 `jmlee-user`에 인라인 정책 `gongcha-quick-embed-policy`를 더했다(사용자 지시). 내용은 `policies/gongcha-quick-embed-policy.json`에 있다.
+- `quicksight:GenerateEmbedUrlForRegisteredUser`: Quick 사용자 `jmlee-user` 자신에 대해서만(다른 Quick 사용자 이름으로 주소를 만들 수 없음). 주소는 그 사용자가 볼 수 있는 대시보드만 연다.
+
 ### Quick 서비스 역할의 분석 버킷 읽기
 Quick이 S3·Athena 자료를 읽을 때 쓰는 역할 `service-role/aws-quicksight-service-role-v0`에 고객 관리형 정책 `gongcha-quick-analytics-read-policy`를 연결했다(2026-12-08, bskim 요청). 내용은 `policies/gongcha-quick-analytics-read-policy.json`에 있다.
 - `s3:ListBucket`, `GetBucketLocation`: 분석 버킷 `gongcha-dev-analytics-<계정>` 전체.
@@ -53,6 +57,12 @@ Quick이 S3·Athena 자료를 읽을 때 쓰는 역할 `service-role/aws-quicksi
 
 ### 실버 Glue 역할의 관리형 정책
 실버 작업이 카탈로그 반영 단계에서 `glue:GetTable` 권한이 없어 실패한 뒤, 요청마다 권한을 더하는 대신 `gongcha-dev-glue-silver-role`에 AWS 관리형 정책 `AWSGlueServiceRole`, `AmazonS3FullAccess`, `AmazonAthenaFullAccess`를 연결했다(2026-12-09, 사용자 결정: 보안보다 작업 편의 우선). 이 역할은 이제 Glue 카탈로그·S3·Athena를 모두 쓸 수 있다. `02_iam_roles.sh`는 인라인 정책만 덮어쓰므로 이 연결은 스크립트를 다시 돌려도 남는다.
+
+### Quick 작업 권한 (whcho-user)
+`whcho-user`에 고객 관리형 정책 `gongcha-quick-full-policy`를 연결했다(2026-12-11, 사용자 결정: 넉넉하게). 내용은 `policies/gongcha-quick-full-policy.json`.
+- `quicksight:*` 전체와 비용 조회(`ce:GetCostAndUsage`, `GetCostForecast`, `GetDimensionValues`).
+- 막은 것: Quick 계정 구독 해지·삭제(`DeleteAccountSubscription`, `Unsubscribe`), 계정 설정 변경(`UpdateAccountSettings`).
+- **비용 주의:** 사용자 역할 변경(`UpdateUser`, `RegisterUser`)도 허용되므로 Pro 역할로 올리면 사용자 요금과 계정 요금(월 $250)이 붙는다.
 
 ### 실버 역할의 정책을 직접 고치는 권한
 전처리 자동화 작업자가 두 역할의 인라인 정책을 직접 고칠 수 있도록 고객 관리형 정책 `gongcha-edit-silver-roles-policy`를 만들어 `jymoon-user`에 연결했다(2026-12-08, 사용자 결정). 내용은 `policies/gongcha-edit-silver-roles-policy.json`에 있다.
