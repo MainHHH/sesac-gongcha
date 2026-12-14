@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | 1 | Silver `rent`·`stock_hourly`에서 추출 | Athena 쿼리 성공, S3 Parquet 파일, 대여소·날짜 범위 | AWS 실행 대기 |
 | 2 | 날짜 경계로 분할 | `split_manifest.json`의 기간·날짜 수·행 수, `train < validation < test` | 코드 구현·합성 데이터 확인 |
-| 3 | 예측 시간별 모델 학습 | 로그의 `HORIZON_START`와 모델별 `MODEL_DONE`, 각 모델 검증 MAE | 코드 구현·합성 데이터 확인 |
+| 3 | 서로 다른 계열의 모델 비교와 설정값 탐색 | 로그의 `MODEL_DONE`·`SEARCH_DONE`, `evaluation.json`의 검증 MAE·탐색 기록 | 코드 구현·합성 데이터 확인 |
 | 4 | 시간별 최종 평가 | `evaluation.json`의 1·2·3·4시간 검증 결과와 각 시간의 선택 모델 테스트 결과 | 코드 구현·합성 데이터 확인 |
 | 5 | 재배치 규칙 결정 | 차량 도착 시간, 품절 포착, 잘못된 회수 위험을 함께 검토 | 평가 후 진행 |
 
@@ -42,13 +42,14 @@ Silver 정시 재고는 2023-07-23부터 파티션이 있으며 2023-09-08~09-13
      --train-end 2025-07-22 --validation-end 2026-07-22 --dry-run
    ```
 
-   `--dry-run`을 제거하면 Scikit-learn 1.4-2 컨테이너에서 학습한다. `source_dir`의 `requirements.txt`로 XGBoost·LightGBM·CatBoost를 설치한다. 학습 역할에는 입력 S3 읽기, 출력 S3 쓰기, CloudWatch 로그 권한이 필요하다.
+   `--dry-run`을 제거하면 Scikit-learn 1.4-2 컨테이너에서 학습한다. `source_dir`의 `requirements.txt`로 XGBoost를 설치한다. 학습 역할에는 입력 S3 읽기, 출력 S3 쓰기, CloudWatch 로그 권한이 필요하다. `--search-iterations`로 후보 모델별 무작위 설정값 탐색 횟수를 조정한다(기본 6회).
 
 4. 모델 아티팩트의 `split_manifest.json`에서 실제 분할 기간·행 수를 먼저 확인한다. `evaluation.json`에서 시간별 검증 결과와 마지막 기간 테스트 결과를 비교한다. 시간 범위는 이 코드가 자동 확정하지 않는다. 차량 도착 시간과 잘못된 회수 위험을 함께 보고 결정한다.
 
 ## 결과와 한계
 
-- 후보 모델: 전체 평균, Ridge, Random Forest, HistGradientBoosting, XGBoost, LightGBM, CatBoost.
+- 1차 후보는 대여소·월·요일별 과거 순유출 평균, Ridge, Random Forest, XGBoost다. 서로 다른 모델 계열의 효과를 먼저 비교한다. 계절 평균에 기록이 없는 조합은 학습 기간 전체 평균으로 대체한다.
+- Ridge·Random Forest·XGBoost 중 검증 MAE가 좋은 두 모델만 설정값을 무작위 탐색한다. 탐색은 학습 기간 내부의 날짜별 확장 분할 3개에서만 수행하고, 각 시도의 설정값과 내부 검증 MAE를 `evaluation.json`에 기록한다. 이후 전체 학습 기간에 다시 맞추고 별도 검증 기간에서 평가한다. 같은 날짜의 모든 대여소는 같은 분할에 둔다.
 - 같은 날짜 분할과 입력 피처로 각 시간을 비교한다. 테스트 기간은 시간별 검증 최저 MAE 모델에만 사용한다.
 - 학습 행이 기본 상한 200,000개를 넘으면 고정 시드로 학습 기간 전체에서 표본을 뽑는다. 원본·사용 행 수를 로그와 결과에 남긴다. 검증·시험 기간은 표본을 뽑지 않는다.
 - `observed_zero_recall_proxy`는 실제 0대 관측을 얼마나 포착하는지, `unsafe_recovery_proxy`는 회수 판정 이후 5대 미만 관측 비율을 본다. 과거 재배치 기록과 관측되지 않은 수요가 없으므로 실제 개입 효과로 해석하지 않는다.

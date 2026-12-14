@@ -21,13 +21,12 @@
 
 | 구분 | 후보 | 비교 이유 |
 | --- | --- | --- |
-| 단순 기준 | 같은 대여소·요일·시간대의 과거 평균, 최근 흐름 유지 | ML의 추가 효과를 확인 |
-| 선형 | Ridge 또는 SageMaker Linear Learner | 단순하고 해석 가능한 기준 |
-| 트리 | Random Forest | 비선형 관계의 기본 비교 |
-| 부스팅 | XGBoost, LightGBM, CatBoost | 시간·날씨·대여소 특성의 비선형 관계 비교 |
-| 선택 실험 | AutoGluon-Tabular 또는 시계열 전용 모델 | 데이터량과 실행 예산이 충분할 때 추가 비교 |
+| 계절 기준 | 대여소·월·요일별 과거 평균 | ML의 추가 효과를 확인 |
+| 선형 | Ridge | 단순하고 해석 가능한 기준 |
+| 트리 앙상블 | Random Forest | 비선형 관계의 기본 비교 |
+| 부스팅 트리 | XGBoost | 부스팅의 추가 효과 확인 |
 
-같은 입력 피처, 시간 분할, 평가 시점으로 각 모델을 비교한다. 대여량과 반납량을 각각 예측하는 방식을 우선 시도하고, 직접 재고 변화량을 예측하는 방식도 대조한다. 모델별 학습 시간·추론 시간·비용을 함께 기록한다. SageMaker AI는 XGBoost, LightGBM, CatBoost, Linear Learner, AutoGluon-Tabular 등 표 데이터 회귀용 알고리즘을 제공한다. [AWS 문서](https://docs.aws.amazon.com/sagemaker/latest/dg/algorithms-tabular.html)
+현재 첫 구현은 순유출(대여−반납)을 직접 예측한다. 네 계열을 같은 날짜 분할과 평가 시점으로 먼저 비교한다. XGBoost·LightGBM·CatBoost는 모두 부스팅 트리이므로 첫 비교에서 XGBoost만 대표로 둔다. Ridge·Random Forest·XGBoost 중 검증 성능 상위 두 모델에 한해 설정값을 무작위로 6회씩 뽑아 학습 기간 내부의 날짜별 확장 분할 3개에서 평가한다. 이 탐색은 데이터 행을 섞지 않는다. 최적 설정값으로 전체 학습 기간에 다시 학습하고 별도 검증 기간에서 비교한다. 최종 시험 기간은 선택 모델에만 한 번 사용한다. 실행 시간·비용도 기록한다. [scikit-learn RandomizedSearchCV 설명](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.RandomizedSearchCV.html), [시계열 분할 설명](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html)
 
 ## 4. 예측 시간과 모델 선택 실험
 

@@ -34,15 +34,20 @@ class RebalancingTest(unittest.TestCase):
             source = Path(temp) / "source"
             output = Path(temp) / "output"
             source.mkdir()
-            pd.DataFrame(rows).to_parquet(source / "sample.parquet", index=False)
-            report = train.run(source, output, "2026-01-28", "2026-02-03", max_train_rows=1000)
+            # Athena UNLOAD gives Parquet objects extensionless keys.
+            pd.DataFrame(rows).to_parquet(source / "sample-object", index=False)
+            report = train.run(source, output, "2026-01-28", "2026-02-03",
+                               max_train_rows=1000, search_iterations=1)
             self.assertEqual(set(report["horizons"]), {"1", "2", "3", "4"})
             self.assertEqual(report["split"]["train"]["last_date"], "2026-01-28")
             self.assertEqual(report["split"]["validation"]["first_date"], "2026-01-29")
             self.assertEqual(report["split"]["test"]["first_date"], "2026-02-04")
             self.assertTrue((output / "model_h4.joblib").exists())
             self.assertTrue((output / "split_manifest.json").exists())
-            self.assertIn("lightgbm", report["horizons"]["1"]["validation"])
+            self.assertIn("seasonal_mean", report["horizons"]["1"]["validation"])
+            self.assertEqual(len(report["horizons"]["1"]["search"]), 2)
+            folds = list(train.expanding_date_folds(train.read_channel(source).iloc[:84]))
+            self.assertTrue(all(max(a) < min(b) for a, b in folds))
 
 
 if __name__ == "__main__":
