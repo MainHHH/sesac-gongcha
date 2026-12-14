@@ -11,6 +11,7 @@
 __pycache__/
 *.pyc
 .venv/
+catboost_info/
 
 # AI 에이전트 참고 문서와 지시 파일 (저장소에 올리지 않음)
 docs/AI_참고/

@@ -68,7 +68,8 @@ def candidates(seed):
         "lightgbm": LGBMRegressor(n_estimators=200, max_depth=8, learning_rate=0.05,
                                    verbosity=-1, n_jobs=4, random_state=seed),
         "catboost": CatBoostRegressor(iterations=200, depth=6, learning_rate=0.05,
-                                       verbose=False, thread_count=4, random_seed=seed),
+                                       verbose=False, thread_count=4, random_seed=seed,
+                                       allow_writing_files=False),
     }
     return result
 
