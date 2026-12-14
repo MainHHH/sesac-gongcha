@@ -13,13 +13,17 @@ def date_arg(value):
     return parsed
 
 
-def build_query(start, end, output_uri):
+def build_query(start, end, output_uri, dataset_end=None):
     if start > end:
         raise ValueError("from-date must be <= to-date")
     if not re.fullmatch(r"s3://[A-Za-z0-9.\-_]+/[A-Za-z0-9/_=\-.]+/", output_uri):
         raise ValueError("output-uri must be an S3 directory ending in /")
     template = Path(__file__).with_name("export.sql").read_text(encoding="utf-8")
+    dataset_end = dataset_end or end
     for key, value in {"from_date": start.isoformat(), "to_date": end.isoformat(),
+                       "dataset_end": dataset_end.isoformat(),
+                       "next_date": (end + timedelta(days=1)).isoformat(),
+                       "rent_lookback": (start - timedelta(days=1)).isoformat(),
                        "return_lookback": (start - timedelta(days=7)).isoformat(),
                        "output_uri": output_uri}.items():
         template = template.replace("{{" + key + "}}", value)
@@ -53,7 +57,7 @@ def main():
     import boto3
     athena = boto3.client("athena", region_name=args.region)
     for index, (start, end, uri) in enumerate(chunks, 1):
-        query = build_query(start, end, uri)
+        query = build_query(start, end, uri, args.to_date)
         qid = athena.start_query_execution(QueryString=query, WorkGroup=args.workgroup)["QueryExecutionId"]
         print(f"EXPORT_START {index}/{len(chunks)} {start}..{end} qid={qid}", flush=True)
         while True:

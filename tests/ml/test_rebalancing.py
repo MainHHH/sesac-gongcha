@@ -14,12 +14,25 @@ spec.loader.exec_module(train)
 
 
 class RebalancingTest(unittest.TestCase):
+    def test_all_hours_and_midnight_boundary(self):
+        rows = [{"obs_date": pd.Timestamp(day),
+                 "obs_ts": pd.Timestamp(day) + pd.Timedelta(hours=hour),
+                 "obs_hour": hour}
+                for day in ("2026-01-01", "2026-01-02", "2026-01-03")
+                for hour in range(24)]
+        train_rows, validation_rows, test_rows = train.split_dates(
+            pd.DataFrame(rows), "2026-01-01", "2026-01-02")
+        self.assertEqual(set(train_rows.obs_hour), set(range(20)))
+        self.assertEqual(set(validation_rows.obs_hour), set(range(20)))
+        self.assertEqual(set(test_rows.obs_hour), set(range(24)))
+
     def test_all_horizons_use_chronological_holdout(self):
         rows = []
         for day in pd.date_range("2026-01-01", periods=40):
             for station in ("A", "B", "C"):
                 base = 2 if station == "A" else 4
-                row = {"station_id": station, "obs_date": day, "day_of_week": day.day_of_week + 1,
+                row = {"station_id": station, "obs_ts": day + pd.Timedelta(hours=15),
+                       "obs_date": day, "obs_hour": 15, "day_of_week": day.day_of_week + 1,
                        "month": day.month, "bikes": 8, "rack_count": 20,
                        "latitude": 37.5, "longitude": 127.0,
                        "recent_rent_1": base, "recent_rent_2": base * 2,

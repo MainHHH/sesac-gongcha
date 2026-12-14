@@ -11,6 +11,7 @@ def main():
     parser.add_argument("--output-uri", required=True, help="SageMaker model S3 prefix")
     parser.add_argument("--instance-type", default="ml.m5.xlarge")
     parser.add_argument("--max-train-rows", type=int, default=200_000)
+    parser.add_argument("--max-eval-rows", type=int, default=200_000)
     parser.add_argument("--search-iterations", type=int, default=6)
     parser.add_argument("--train-end", required=True, help="Last training date, inclusive")
     parser.add_argument("--validation-end", required=True, help="Last validation date, inclusive")
@@ -23,6 +24,7 @@ def main():
     config = {"framework_version": "1.4-2", "instance_type": args.instance_type,
               "input_uri": args.input_uri, "output_uri": args.output_uri,
               "max_train_rows": args.max_train_rows, "region": args.region,
+              "max_eval_rows": args.max_eval_rows,
               "search_iterations": args.search_iterations,
               "train_end": args.train_end, "validation_end": args.validation_end}
     if args.dry_run:
@@ -40,6 +42,7 @@ def main():
         framework_version="1.4-2", py_version="py3", instance_count=1,
         instance_type=args.instance_type, output_path=args.output_uri,
         hyperparameters={"max-train-rows": args.max_train_rows,
+                         "max-eval-rows": args.max_eval_rows,
                          "search-iterations": args.search_iterations,
                          "train-end": args.train_end,
                          "validation-end": args.validation_end},
