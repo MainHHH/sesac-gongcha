@@ -11,6 +11,8 @@ def main():
     parser.add_argument("--output-uri", required=True, help="SageMaker model S3 prefix")
     parser.add_argument("--instance-type", default="ml.m5.xlarge")
     parser.add_argument("--max-train-rows", type=int, default=200_000)
+    parser.add_argument("--train-end", required=True, help="Last training date, inclusive")
+    parser.add_argument("--validation-end", required=True, help="Last validation date, inclusive")
     parser.add_argument("--region", default="ap-northeast-2")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -19,7 +21,8 @@ def main():
             parser.error("input-uri and output-uri must be S3 URIs")
     config = {"framework_version": "1.4-2", "instance_type": args.instance_type,
               "input_uri": args.input_uri, "output_uri": args.output_uri,
-              "max_train_rows": args.max_train_rows, "region": args.region}
+              "max_train_rows": args.max_train_rows, "region": args.region,
+              "train_end": args.train_end, "validation_end": args.validation_end}
     if args.dry_run:
         print(json.dumps(config, indent=2))
         return
@@ -34,7 +37,9 @@ def main():
         entry_point="train.py", source_dir=str(source_dir), role=args.role_arn,
         framework_version="1.4-2", py_version="py3", instance_count=1,
         instance_type=args.instance_type, output_path=args.output_uri,
-        hyperparameters={"max-train-rows": args.max_train_rows},
+        hyperparameters={"max-train-rows": args.max_train_rows,
+                         "train-end": args.train_end,
+                         "validation-end": args.validation_end},
         sagemaker_session=session, max_run=4 * 60 * 60,
         disable_profiler=True, use_spot_instances=False,
     )

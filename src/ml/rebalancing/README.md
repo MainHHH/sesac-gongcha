@@ -2,6 +2,26 @@
 
 기존 Gold 평균 프로필과 2시간 재배치 판정은 학습 입력으로 사용하지 않는다. Silver의 `rent`와 `stock_hourly`에서 15시 대여소별 학습 행을 직접 추출하고, 1·2·3·4시간의 순유출(`대여−반납`)을 예측한다. 재배치 규칙 변경은 평가 결과와 차량 운영 조건을 확인한 뒤 진행한다.
 
+## 진행 순서와 확인할 결과
+
+| 단계 | 실행 내용 | 직접 확인할 것 | 현재 상태 |
+| --- | --- | --- | --- |
+| 1 | Silver `rent`·`stock_hourly`에서 추출 | Athena 쿼리 성공, S3 Parquet 파일, 대여소·날짜 범위 | AWS 실행 대기 |
+| 2 | 날짜 경계로 분할 | `split_manifest.json`의 기간·날짜 수·행 수, `train < validation < test` | 코드 구현·합성 데이터 확인 |
+| 3 | 예측 시간별 모델 학습 | 로그의 `HORIZON_START`와 모델별 `MODEL_DONE`, 각 모델 검증 MAE | 코드 구현·합성 데이터 확인 |
+| 4 | 시간별 최종 평가 | `evaluation.json`의 1·2·3·4시간 검증 결과와 각 시간의 선택 모델 테스트 결과 | 코드 구현·합성 데이터 확인 |
+| 5 | 재배치 규칙 결정 | 차량 도착 시간, 품절 포착, 잘못된 회수 위험을 함께 검토 | 평가 후 진행 |
+
+**데이터 분할 예시** (실제 추출 범위를 확인한 뒤 날짜를 확정):
+
+| 용도 | 날짜 | 사용 방식 |
+| --- | --- | --- |
+| 학습 | 2026-01-01~2026-04-30 | 모델 파라미터 학습 |
+| 검증 | 2026-05-01~2026-05-31 | 1·2·3·4시간 각각 모델 비교·선택 |
+| 최종 시험 | 2026-06-01~2026-06-30 | 선택한 모델의 미사용 미래 기간 성능 확인 |
+
+모든 행은 15시를 기준으로 과거 11~15시 정보만 입력에 쓴다. 가장 긴 목표값도 당일 19시까지이므로 날짜 분할 경계를 넘지 않는다. 같은 날짜의 대여소 행은 모두 같은 분할에 둔다. 최종 시험 데이터로 모델을 고르지 않는다.
+
 ## 실행
 
 1. Athena UNLOAD SQL 확인:
@@ -18,12 +38,13 @@
    ```sh
    python3 src/ml/rebalancing/launch.py --role-arn arn:aws:iam::ACCOUNT:role/YOUR-SAGEMAKER-ROLE \
      --input-uri s3://YOUR-BUCKET/ml/rebalancing/train-2026h1/ \
-     --output-uri s3://YOUR-BUCKET/ml/rebalancing/models/ --dry-run
+     --output-uri s3://YOUR-BUCKET/ml/rebalancing/models/ \
+     --train-end 2026-04-30 --validation-end 2026-05-31 --dry-run
    ```
 
    `--dry-run`을 제거하면 Scikit-learn 1.4-2 컨테이너에서 학습한다. `source_dir`의 `requirements.txt`로 XGBoost·LightGBM·CatBoost를 설치한다. 학습 역할에는 입력 S3 읽기, 출력 S3 쓰기, CloudWatch 로그 권한이 필요하다.
 
-4. 모델 아티팩트의 `evaluation.json`에서 시간별 검증 결과와 마지막 기간 테스트 결과를 비교한다. 시간 범위는 이 코드가 자동 확정하지 않는다. 차량 도착 시간과 잘못된 회수 위험을 함께 보고 결정한다.
+4. 모델 아티팩트의 `split_manifest.json`에서 실제 분할 기간·행 수를 먼저 확인한다. `evaluation.json`에서 시간별 검증 결과와 마지막 기간 테스트 결과를 비교한다. 시간 범위는 이 코드가 자동 확정하지 않는다. 차량 도착 시간과 잘못된 회수 위험을 함께 보고 결정한다.
 
 ## 결과와 한계
 
