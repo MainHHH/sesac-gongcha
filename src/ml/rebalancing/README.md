@@ -6,9 +6,9 @@
 
 | 단계 | 실행 내용 | 직접 확인할 것 | 현재 상태 |
 | --- | --- | --- | --- |
-| 1 | Silver `rent`·`stock_hourly`에서 추출 | Athena 쿼리 성공, S3 Parquet 파일, 대여소·날짜 범위 | AWS 실행 대기 |
+| 1 | Silver `rent`·`stock_hourly`에서 추출 | Athena 쿼리 성공, S3 Parquet 파일, 대여소·날짜 범위 | 41개월 추출 완료. [실행 기록](athena-export-run.md) |
 | 2 | 날짜 경계로 분할 | `split_manifest.json`의 기간·날짜 수·행 수, `train < validation < test` | 코드 구현·합성 데이터 확인 |
-| 3 | 서로 다른 계열의 모델 비교와 설정값 탐색 | 로그의 `MODEL_DONE`·`SEARCH_DONE`, `evaluation.json`의 검증 MAE·탐색 기록 | 코드 구현·합성 데이터 확인 |
+| 3 | 서로 다른 계열의 모델 비교와 설정값 탐색 | 로그의 `MODEL_DONE`·`SEARCH_DONE`, `evaluation.json`의 검증 MAE·탐색 기록 | 코드 구현·합성 데이터 확인. SageMaker 작업 미실행 |
 | 4 | 시간별 최종 평가 | `evaluation.json`의 1·2·3·4시간 검증 결과와 각 시간의 선택 모델 테스트 결과 | 코드 구현·합성 데이터 확인 |
 | 5 | 재배치 규칙 결정 | 차량 도착 시간, 품절 포착, 잘못된 회수 위험을 함께 검토 | 평가 후 진행 |
 
