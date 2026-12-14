@@ -20,7 +20,8 @@ class RebalancingTest(unittest.TestCase):
             for station in ("A", "B", "C"):
                 base = 2 if station == "A" else 4
                 row = {"station_id": station, "obs_date": day, "day_of_week": day.day_of_week + 1,
-                       "bikes": 8, "rack_count": 20,
+                       "month": day.month, "bikes": 8, "rack_count": 20,
+                       "latitude": 37.5, "longitude": 127.0,
                        "recent_rent_1": base, "recent_rent_2": base * 2,
                        "recent_rent_4": base * 4, "recent_return_1": 1,
                        "recent_return_2": 2, "recent_return_4": 4}

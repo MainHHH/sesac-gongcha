@@ -3,7 +3,8 @@
 UNLOAD (
 WITH anchors AS (
   SELECT station_id, date(obs_ts) AS obs_date, max(bike_count) AS bikes,
-         max(rack_count) AS rack_count
+         max(rack_count) AS rack_count, max(latitude) AS latitude,
+         max(longitude) AS longitude
   FROM gongcha_dev_analytics_cleaned.stock_hourly
   WHERE dt BETWEEN '{{from_date}}' AND '{{to_date}}'
     AND date(obs_ts) BETWEEN date '{{from_date}}' AND date '{{to_date}}'
@@ -61,7 +62,7 @@ future_stock AS (
   GROUP BY 1, 2
 )
 SELECT a.station_id, a.obs_date, day_of_week(a.obs_date) AS day_of_week,
-       a.bikes, a.rack_count,
+       month(a.obs_date) AS month, a.bikes, a.rack_count, a.latitude, a.longitude,
        coalesce(t.recent_rent_1, 0) AS recent_rent_1,
        coalesce(t.recent_rent_2, 0) AS recent_rent_2,
        coalesce(t.recent_rent_4, 0) AS recent_rent_4,

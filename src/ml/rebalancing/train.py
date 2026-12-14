@@ -13,7 +13,8 @@ from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error
 
 
-FEATURES = ["day_of_week", "bikes", "rack_count", "recent_rent_1", "recent_rent_2",
+FEATURES = ["day_of_week", "month", "year_sin", "year_cos", "bikes", "rack_count",
+            "latitude", "longitude", "recent_rent_1", "recent_rent_2",
             "recent_rent_4", "recent_return_1", "recent_return_2", "recent_return_4"]
 HORIZONS = (1, 2, 3, 4)
 
@@ -23,7 +24,7 @@ def read_channel(directory):
     if not files:
         raise ValueError(f"No Parquet files in {directory}")
     frame = pd.concat((pd.read_parquet(path) for path in files), ignore_index=True)
-    required = {"station_id", "obs_date", *FEATURES}
+    required = {"station_id", "obs_date", *(set(FEATURES) - {"year_sin", "year_cos"})}
     required.update({f"rent_h{h}" for h in HORIZONS})
     required.update({f"return_h{h}" for h in HORIZONS})
     required.update({f"stock_h{h}" for h in HORIZONS})
@@ -31,6 +32,9 @@ def read_channel(directory):
     if missing:
         raise ValueError(f"Missing columns: {sorted(missing)}")
     frame["obs_date"] = pd.to_datetime(frame["obs_date"])
+    angle = 2 * np.pi * (frame["obs_date"].dt.day_of_year - 1) / 365.25
+    frame["year_sin"] = np.sin(angle)
+    frame["year_cos"] = np.cos(angle)
     frame = frame.dropna(subset=["station_id", "obs_date", "bikes"])
     frame = frame[frame["bikes"] >= 0].copy()
     for col in FEATURES:
@@ -121,6 +125,7 @@ def run(input_dir, output_dir, train_end, validation_end, max_train_rows=200_000
     if len(train) > max_train_rows:
         train = train.sample(max_train_rows, random_state=seed).sort_values("obs_date")
     report["sampled_train_rows"] = len(train)
+    print(f"TRAIN_SAMPLE original={split_manifest['train']['rows']} used={len(train)} seed={seed}", flush=True)
     for h in HORIZONS:
         print(f"HORIZON_START h={h} train={len(train)} validation={len(valid)} test={len(test)}", flush=True)
         target = f"rent_h{h}"
