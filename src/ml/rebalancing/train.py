@@ -164,8 +164,8 @@ SEARCH_SPACES = {
 }
 
 
-def model_input(frame, name):
-    return frame[["station_id", "month", "day_of_week", "obs_hour"]] if name == "seasonal_mean" else frame[FEATURES]
+def model_input(frame, name, features=FEATURES):
+    return frame[["station_id", "month", "day_of_week", "obs_hour"]] if name == "seasonal_mean" else frame[features]
 
 
 def expanding_date_folds(frame, n_folds=3):
@@ -184,9 +184,9 @@ def expanding_date_folds(frame, n_folds=3):
             yield train_idx, valid_idx
 
 
-def randomized_search(name, base, train, target, seed, n_iter=6):
+def randomized_search(name, base, train, target, seed, n_iter=6, features=FEATURES):
     """Sample hyperparameters and score each on expanding, date grouped folds."""
-    X = model_input(train, name)
+    X = model_input(train, name, features)
     y = target
     results = []
     for params in ParameterSampler(SEARCH_SPACES[name], n_iter=n_iter, random_state=seed):
