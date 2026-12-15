@@ -4,8 +4,9 @@
 #   EventBridge 규칙
 #     gongcha-dev-batch-failure        MWAA Serverless 워크플로 실행 실패·시간 초과·중지 (이벤트 이름은 2026-11-29 실제 메일로 확인)
 #     gongcha-dev-collect-job-failure  Glue 작업 gongcha-dev-collect 실패·시간 초과·오류 (수동 실행 포함)
-#   CloudWatch 경보 gongcha-dev-live-<원천>-failed  실시간 수집 연속 실패 (맨 아래)
+#   CloudWatch 경보 gongcha-dev-live-<원천>-failed  실시간 수집 연속 실패 (대여소 3회, 기상청 12회. 맨 아래)
 #   CloudWatch 경보 gongcha-dev-batch-daily-no-success  매일 배치 수집이 26시간 동안 한 번도 성공하지 않음
+#   CloudWatch 경보 gongcha-dev-batch-mart-no-success   골드 마트가 26시간 동안 한 번도 성공하지 않음 (규칙 gongcha-dev-mart-succeeded가 셈)
 #   SNS 토픽 gongcha-dev-silver-alerts  실버 전용 알림(규칙·구독은 전처리 작업자가 만든다)
 # 토픽 정책은 위 두 규칙과 gongcha-dev-live-*, gongcha-dev-batch-*, gongcha-dev-silver-* 경보만 이 토픽에 게시하도록 허용한다.
 #   silver-*: 실버 계층 검증 경보. 전처리 작업자가 직접 만든다(policies/gongcha-silver-alarms-policy.json, 2026-12-08).
@@ -73,11 +74,15 @@ ensure_rule collect-job-failure \
   '{"job":"$.detail.jobName","state":"$.detail.state","run":"$.detail.jobRunId","msg":"$.detail.message","time":"$.time"}'
 
 # 실시간 수집 연속 실패 알림 (CloudWatch 경보). Lambda가 회차마다 Gongcha/Live Failed{Source}=0|1을 남긴다.
-#   station_live, kma_aws_minute: LIVE_FAIL_ROUNDS(기본 3)회 연속 실패하면 경보.
+#   station_live: LIVE_FAIL_ROUNDS(기본 3)회(15분) 연속 실패하면 경보.
+#   kma_aws_minute: KMA_FAIL_ROUNDS(기본 12)회(60분) 연속 실패하면 경보. 지도는 최근 60분 안의 매분 파일로 '오늘 비'를
+#     정하므로(map_publisher KMA_LOOKBACK_ROUNDS) 그보다 오래 끊기면 모든 대여소가 '날씨 없음'이 되어 판정이 멈춘다.
+#     기상청은 짧은 실패가 잦아 3회 기준이면 12-05~12-15 동안 124번 울렸을 것이고, 최장 연속 실패는 10회라 12회 기준은 0번이었다.
 #   city_data, weather_grid는 2026-12-02 수집에서 빠져 경보도 지운다(자료는 S3에 남긴다).
 #   회차 기록이 아예 없으면(예약 중지, 시간 초과로 기록 전에 종료) 실패로 친다. 예약을 일부러 끄면 경보가 온다.
 #   회복하면 OK 메일이 한 번 더 온다.
 LIVE_FAIL_ROUNDS=${LIVE_FAIL_ROUNDS:-3}
+KMA_FAIL_ROUNDS=${KMA_FAIL_ROUNDS:-12}
 ensure_live_alarm() {   # 원천, 주기(초), 연속 실패 회차, 설명
   aws cloudwatch put-metric-alarm --alarm-name "${PREFIX}-live-$1-failed" \
     --alarm-description "$4" \
@@ -88,10 +93,10 @@ ensure_live_alarm() {   # 원천, 주기(초), 연속 실패 회차, 설명
     --tags "$(iam_tags ops 김범식)"
   log "경보: ${PREFIX}-live-$1-failed (${3}회 연속 실패)"
 }
-for s in station_live kma_aws_minute; do
-  ensure_live_alarm "$s" 300 "$LIVE_FAIL_ROUNDS" \
-    "[공차] 실시간 수집 $s ${LIVE_FAIL_ROUNDS}회 연속 실패(5분 간격). 원인: s3://${BUCKET_RAW}/raw/live_status/$s/failed/ 또는 로그 그룹 /aws/lambda/${PREFIX}-live-collector"
-done
+ensure_live_alarm station_live 300 "$LIVE_FAIL_ROUNDS" \
+  "[공차] 실시간 수집 station_live ${LIVE_FAIL_ROUNDS}회 연속 실패(5분 간격). 원인: s3://${BUCKET_RAW}/raw/live_status/station_live/failed/ 또는 로그 그룹 /aws/lambda/${PREFIX}-live-collector"
+ensure_live_alarm kma_aws_minute 300 "$KMA_FAIL_ROUNDS" \
+  "[공차] 실시간 수집 kma_aws_minute ${KMA_FAIL_ROUNDS}회(60분) 연속 실패(5분 간격). 지도는 '오늘 비'를 정하지 못해 보충할 곳·회수할 곳 판정을 멈춘다(날씨 없음). 원인: s3://${BUCKET_RAW}/raw/live_status/kma_aws_minute/failed/ 또는 로그 그룹 /aws/lambda/${PREFIX}-live-collector"
 # 수집에서 뺀 원천의 경보: 예약이 없어지면 "기록 없음"으로 계속 울리므로 지운다(없으면 아무 일도 없음).
 aws cloudwatch delete-alarms --alarm-names "${PREFIX}-live-city_data-failed" "${PREFIX}-live-weather_grid-failed"
 log "경보 정리: ${PREFIX}-live-city_data-failed, ${PREFIX}-live-weather_grid-failed (수집 제외)"
@@ -111,4 +116,31 @@ if [ "$(aws cloudwatch list-metrics --namespace Gongcha/Batch --metric-name Coll
   log "경보: ${PREFIX}-batch-daily-no-success (26시간 성공 없음)"
 else
   log "건너뜀: 매일 배치 성공 지표가 아직 없습니다. 매일 워크플로가 한 번 성공한 뒤 다시 실행하세요."
+fi
+
+# 골드 "성공 없음" 경보 (2026-12-15). 골드 작업 gongcha-dev-etl-mart가 성공으로 끝난 사건을 규칙 gongcha-dev-mart-succeeded가 센다.
+#   규칙에는 대상이 없다. EventBridge가 규칙마다 남기는 지표 AWS/Events TriggeredRules{RuleName}만 쓴다. 대상 없는 규칙에는 MatchedEvents가 생기지 않는다(12-15 확인). 규칙·지표는 무료, 경보는 월 $0.10.
+#   26시간(1시간 x 26) 동안 한 번도 없으면 경보. 워크플로가 성공으로 끝나도 잡는다:
+#     매일 워크플로 정의를 다시 배포하면서 build_mart 태스크가 빠짐(11_mart_job.sh로 다시 붙인다), 실버 실패로 골드를 연달아 건너뜀,
+#     골드가 연달아 실패. 직접 실행(start-job-run)의 성공도 성공으로 센다.
+#   지표가 처음 생기기 전에 만들면 "자료 없음"을 실패로 보고 바로 경보가 오므로, 첫 성공 사건 뒤에 만든다.
+#   1시간 구간 경보는 끝나지 않은 지금 시간을 보지 않는다. 성공 사건이 있는 시간이 끝난(정시가 지난) 뒤에 만들어야 한다.
+#   (12-15 16:33 시험 사건 뒤 16:34에 만들었더니 16:42에 ALARM, 1시간 뒤 다음 평가 17:42에 OK가 됐다. 평가는 1시간에 한 번이다.)
+MART_RULE="${PREFIX}-mart-succeeded"
+aws events put-rule --name "$MART_RULE" --state ENABLED \
+  --event-pattern "$(printf '{"source":["aws.glue"],"detail-type":["Glue Job State Change"],"detail":{"jobName":["%s-etl-mart"],"state":["SUCCEEDED"]}}' "$PREFIX")" \
+  --description "Gongcha gold mart job succeeded (no target; counted by alarm ${PREFIX}-batch-mart-no-success)" \
+  --tags "$(iam_tags ops jmlee-user)" >/dev/null
+log "규칙: $MART_RULE (대상 없음, 골드 성공 수를 셈)"
+if [ "$(aws cloudwatch list-metrics --namespace AWS/Events --metric-name TriggeredRules \
+      --dimensions "Name=RuleName,Value=$MART_RULE" --query 'length(Metrics)' --output text)" != "0" ]; then
+  aws cloudwatch put-metric-alarm --alarm-name "${PREFIX}-batch-mart-no-success" \
+    --alarm-description "[공차] 골드 마트(${PREFIX}-etl-mart)가 26시간 동안 한 번도 성공하지 않았습니다. 대시보드·지도 기준값이 낡아 갑니다. 매일 워크플로 ${PREFIX}-batch-daily 정의에 build_mart 태스크가 있는지(없으면 infra/11_mart_job.sh), 최근 실행에서 실버 실패로 건너뛰었는지, 골드가 실패했는지 확인하세요." \
+    --namespace AWS/Events --metric-name TriggeredRules --dimensions "Name=RuleName,Value=$MART_RULE" \
+    --statistic Sum --period 3600 --evaluation-periods 26 --datapoints-to-alarm 26 \
+    --threshold 1 --comparison-operator LessThanThreshold --treat-missing-data breaching \
+    --alarm-actions "$TOPIC_ARN" --ok-actions "$TOPIC_ARN" --tags "$(iam_tags ops jmlee-user)"
+  log "경보: ${PREFIX}-batch-mart-no-success (26시간 골드 성공 없음)"
+else
+  log "건너뜀: 골드 성공 지표가 아직 없습니다. 골드가 한 번 성공한 뒤 다시 실행하세요."
 fi
