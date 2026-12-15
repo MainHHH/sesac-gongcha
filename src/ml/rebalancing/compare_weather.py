@@ -1,4 +1,4 @@
-"""Compare an all-hours baseline with a daily-rain indicator on identical rows."""
+"""Compare an all-hours baseline with daily rain and temperature on identical rows."""
 import argparse
 import json
 import os
@@ -11,7 +11,7 @@ from sklearn.metrics import mean_absolute_error
 
 import train as base
 
-WEATHER_FEATURES = ["rain_ge_1mm"]
+WEATHER_FEATURES = ["rain_ge_1mm", "temp_band"]
 
 
 def load_station_map(directory):
@@ -26,15 +26,18 @@ def load_station_map(directory):
 
 def load_daily_rain(directory):
     rain = pd.concat((pd.read_parquet(path) for path in base.channel_files(directory)), ignore_index=True)
-    required = {"aws_stn_id", "obs_date", "rn_day"}
+    required = {"aws_stn_id", "obs_date", "rn_day", "ta_day"}
     if missing := required - set(rain.columns):
         raise ValueError(f"Daily rain columns missing: {sorted(missing)}")
     rain["obs_date"] = pd.to_datetime(rain["obs_date"]).dt.date
     if rain.duplicated(["aws_stn_id", "obs_date"]).any():
         raise ValueError("Duplicate weather station/day")
     rain["rn_day"] = pd.to_numeric(rain["rn_day"], errors="coerce")
+    rain["ta_day"] = pd.to_numeric(rain["ta_day"], errors="coerce")
     rain["rain_ge_1mm"] = (rain["rn_day"] >= 1.0).astype("int8")
-    return rain[["aws_stn_id", "obs_date", "rn_day", "rain_ge_1mm"]]
+    rain["temp_band"] = pd.cut(rain["ta_day"], bins=[-float("inf"), 5, 15, 25, float("inf")],
+                               labels=[0, 1, 2, 3], right=False).astype("Int8")
+    return rain[["aws_stn_id", "obs_date", "rn_day", "ta_day", "rain_ge_1mm", "temp_band"]]
 
 
 def join_daily_rain(frame, mapping, rain):
@@ -42,8 +45,9 @@ def join_daily_rain(frame, mapping, rain):
     merged["obs_date"] = pd.to_datetime(merged["obs_date"]).dt.date
     merged = merged.merge(mapping, on="station_id", how="left", validate="many_to_one")
     merged = merged.merge(rain, on=["aws_stn_id", "obs_date"], how="left", validate="many_to_one")
-    # Unknown rainfall stays missing; never silently label it a dry day.
-    merged = merged.dropna(subset=["rn_day"]).copy()
+    # Missing daily weather stays unknown; never silently label it dry or temperate.
+    merged = merged.dropna(subset=["rn_day", "ta_day", "temp_band"]).copy()
+    merged["temp_band"] = merged["temp_band"].astype("int8")
     merged["is_weekend"] = (merged.day_of_week >= 6).astype("int8")
     return merged
 
@@ -86,10 +90,10 @@ def run(base_dir, rain_dir, map_dir, output_dir, train_end, validation_end,
     if train_w.empty or valid_w.empty:
         raise ValueError("No weather-matched training or validation rows")
     print(f"RAIN_MATCH train={len(train_w)}/{len(train)} valid={len(valid_w)}/{len(valid)} test={len(test_w)}/{len(test)}", flush=True)
-    report = {"source": "Silver rent + stock_hourly + Raw KMA AWS daily rainfall",
+    report = {"source": "Silver rent + stock_hourly + Raw KMA AWS daily rainfall and daily mean temperature",
               "split": manifest, "matched_rows": {"train": len(train_w), "validation": len(valid_w), "test": len(test_w)},
               "weather_features": WEATHER_FEATURES + ["is_weekend"], "horizons": {},
-              "weather_rule": "station-day rn_day >= 1mm; missing rn_day excluded; daily final rainfall is retrospective and not real-time available during that day",
+              "weather_rule": "station-day rn_day >= 1mm; temperature ta_day bands <5, 5-<15, 15-<25, >=25C; missing weather excluded; final daily values are retrospective and not real-time available during that day",
               "test_scored": False}
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
@@ -99,9 +103,9 @@ def run(base_dir, rain_dir, map_dir, output_dir, train_end, validation_end,
         without = compare_variant(train_w, valid_w, h, base.FEATURES, seed, search_iterations)
         with_weather = compare_variant(
             train_w, valid_w, h, base.FEATURES + WEATHER_FEATURES + ["is_weekend"], seed, search_iterations)
-        report["horizons"][str(h)] = {"without_weather": without, "with_daily_rain": with_weather,
+        report["horizons"][str(h)] = {"without_weather": without, "with_daily_weather": with_weather,
                                       "mae_delta": with_weather["best_validation_mae"] - without["best_validation_mae"]}
-        print(f"HORIZON_DONE h={h} baseline_mae={without['best_validation_mae']:.4f} rain_mae={with_weather['best_validation_mae']:.4f}", flush=True)
+        print(f"HORIZON_DONE h={h} baseline_mae={without['best_validation_mae']:.4f} weather_mae={with_weather['best_validation_mae']:.4f}", flush=True)
     (output / "weather_comparison.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return report
 
