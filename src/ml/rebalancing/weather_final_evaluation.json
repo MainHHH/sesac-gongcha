@@ -1,0 +1,121 @@
+{
+  "source": "Silver stock/rent/aws",
+  "selection": "experiment-003 job 04 validation; fixed before test",
+  "test_period": "2026-04-01 to 2026-09-30",
+  "sample_seed": 42,
+  "sampled_matched_rows": {
+    "train": 48541,
+    "validation": 48562,
+    "test": 36145
+  },
+  "limitations": [
+    "July–September 2026 overlaps experiment 1 scored period",
+    "Final daily weather values include information unavailable at prediction time"
+  ],
+  "horizons": {
+    "1": {
+      "without_weather": {
+        "model": "random_forest",
+        "validation_mae_reproduced": 1.0950600194018705,
+        "test": {
+          "rows": 36145,
+          "net_flow_mae": 1.319559899469983,
+          "observed_stock_rows": 36144,
+          "observed_zero_recall_proxy": 0.0017113519680547634,
+          "predicted_shortage_count": 20,
+          "unsafe_recovery_proxy": 0.03606988540296825
+        }
+      },
+      "with_daily_weather": {
+        "model": "random_forest",
+        "validation_mae_reproduced": 1.0949922495199973,
+        "test": {
+          "rows": 36145,
+          "net_flow_mae": 1.3197891455121642,
+          "observed_stock_rows": 36144,
+          "observed_zero_recall_proxy": 0.0019015021867275148,
+          "predicted_shortage_count": 21,
+          "unsafe_recovery_proxy": 0.03588202141649446
+        }
+      }
+    },
+    "2": {
+      "without_weather": {
+        "model": "random_forest",
+        "validation_mae_reproduced": 1.726627970715094,
+        "test": {
+          "rows": 36145,
+          "net_flow_mae": 2.0725768433065705,
+          "observed_stock_rows": 36144,
+          "observed_zero_recall_proxy": 0.0033949453036589967,
+          "predicted_shortage_count": 32,
+          "unsafe_recovery_proxy": 0.06704350646342029
+        }
+      },
+      "with_daily_weather": {
+        "model": "random_forest",
+        "validation_mae_reproduced": 1.7262617813114534,
+        "test": {
+          "rows": 36145,
+          "net_flow_mae": 2.073210743745608,
+          "observed_stock_rows": 36144,
+          "observed_zero_recall_proxy": 0.0035835533760844966,
+          "predicted_shortage_count": 33,
+          "unsafe_recovery_proxy": 0.06714828193016578
+        }
+      }
+    },
+    "3": {
+      "without_weather": {
+        "model": "random_forest",
+        "validation_mae_reproduced": 2.284337603416704,
+        "test": {
+          "rows": 36145,
+          "net_flow_mae": 2.7158620688136415,
+          "observed_stock_rows": 36143,
+          "observed_zero_recall_proxy": 0.004344540989799773,
+          "predicted_shortage_count": 30,
+          "unsafe_recovery_proxy": 0.08964429810323239
+        }
+      },
+      "with_daily_weather": {
+        "model": "random_forest",
+        "validation_mae_reproduced": 2.2837506776142322,
+        "test": {
+          "rows": 36145,
+          "net_flow_mae": 2.7169794471212585,
+          "observed_stock_rows": 36143,
+          "observed_zero_recall_proxy": 0.005100113335851908,
+          "predicted_shortage_count": 33,
+          "unsafe_recovery_proxy": 0.08932714617169374
+        }
+      }
+    },
+    "4": {
+      "without_weather": {
+        "model": "xgboost_tuned",
+        "validation_mae_reproduced": 2.773537648305711,
+        "test": {
+          "rows": 36145,
+          "net_flow_mae": 3.2657019175672293,
+          "observed_stock_rows": 36143,
+          "observed_zero_recall_proxy": 0.07065320891258808,
+          "predicted_shortage_count": 450,
+          "unsafe_recovery_proxy": 0.10508792497069168
+        }
+      },
+      "with_daily_weather": {
+        "model": "xgboost_tuned",
+        "validation_mae_reproduced": 2.7733305638279133,
+        "test": {
+          "rows": 36145,
+          "net_flow_mae": 3.278590224838209,
+          "observed_stock_rows": 36143,
+          "observed_zero_recall_proxy": 0.06855836983431728,
+          "predicted_shortage_count": 441,
+          "unsafe_recovery_proxy": 0.10529031047744114
+        }
+      }
+    }
+  }
+}
