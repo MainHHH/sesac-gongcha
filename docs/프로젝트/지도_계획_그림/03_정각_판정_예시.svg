@@ -1,0 +1,372 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 980" width="1200" height="980" role="img" aria-label="정각 판정 예시: 2026-12-11 12:00 서울과학기술대학교(어학교육원) 대여소의 조건 판정, 2시간 예상 순유출, 보충할 곳 1위 판정, 500m·1km 회수할 곳 짝 계산을 네 단계로 보여 주는 그림">
+  <defs>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#5B6660"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2F7A2B"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#D94343"/>
+    </marker>
+    <style>
+      .title { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 20px; font-weight: 700; fill: #1D2420; }
+      .subtitle { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 15px; fill: #5B6660; }
+      .sec-title { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 15px; font-weight: 700; fill: #1D2420; }
+      .body { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 13px; fill: #1D2420; }
+      .body-b { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 13px; font-weight: 700; fill: #1D2420; }
+      .small { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 12px; fill: #5B6660; }
+      .small-d { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 12px; fill: #1D2420; }
+      .small-b { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 12px; font-weight: 700; fill: #1D2420; }
+      .tiny { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 11px; fill: #5B6660; }
+      .tiny-d { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 11px; fill: #1D2420; }
+      .tiny-b { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 11px; font-weight: 700; fill: #1D2420; }
+      .pill { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 11px; font-weight: 700; }
+      .num-lg { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 18px; font-weight: 700; fill: #1D2420; }
+      .num-md { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 15px; font-weight: 700; fill: #1D2420; }
+      .mono { font-family: 'SF Mono', Menlo, monospace; font-size: 11px; fill: #5B6660; }
+      .mono-d { font-family: 'SF Mono', Menlo, monospace; font-size: 11px; fill: #1D2420; }
+      .mono-b { font-family: 'SF Mono', Menlo, monospace; font-size: 11.5px; font-weight: 700; fill: #1D2420; }
+      .c-green { fill: #2F7A2B; }
+      .c-red { fill: #D94343; }
+      .c-orange { fill: #9A5B13; }
+      .c-blue { fill: #2C6B88; }
+      .c-muted { fill: #5B6660; }
+      .c-white { fill: #FFFFFF; }
+    </style>
+  </defs>
+
+  <!-- White Background -->
+  <rect width="1200" height="980" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="24" y="36" class="title">정각 판정 예시 — 12:00, 서울과학기술대학교(어학교육원) 대여소</text>
+  <text x="24" y="60" class="subtitle">비슷한 날의 평균 대여·반납으로 2시간 뒤 재고를 예상하고, 모자라는 곳 근처의 회수할 곳을 짝으로 붙인다</text>
+
+  <!-- ==================== STATION INFO STRIP ==================== -->
+  <rect x="24" y="78" width="1152" height="44" rx="8" fill="#F9FAF8" stroke="#D3D9D0" stroke-width="1.3"/>
+  <rect x="38" y="89" width="76" height="22" rx="4" fill="#FDF3F3" stroke="#D94343" stroke-width="1.1"/>
+  <text x="76" y="104" text-anchor="middle" class="pill c-red">예시 대여소</text>
+
+  <text x="130" y="105" class="body-b">서울과학기술대학교(어학교육원)</text>
+  <text x="342" y="105" class="small">노원구 하계1동</text>
+
+  <line x1="454" y1="88" x2="454" y2="112" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="476" y="105" class="small">거치대 <tspan class="small-b">35개</tspan></text>
+
+  <line x1="576" y1="88" x2="576" y2="112" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="598" y="105" class="small">12:00 재고 <tspan class="small-b c-red">1대</tspan></text>
+
+  <line x1="720" y1="88" x2="720" y2="112" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="742" y="105" class="small">대응 기상 지점 <tspan class="small-b">407번</tspan></text>
+
+  <line x1="902" y1="88" x2="902" y2="112" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="924" y="105" class="small">실제 판정 시각 <tspan class="small-b">2026-12-11 (목) 12:00</tspan></text>
+
+  <!-- ==================== TOP ROW: STEP ① -> ② -> ③ ==================== -->
+
+  <!-- STEP ①: TODAY'S CONDITION -->
+  <rect x="24" y="138" width="366" height="352" rx="9" fill="#FFFFFF" stroke="#B4B8C0" stroke-width="1.6"/>
+  <rect x="24" y="138" width="366" height="36" rx="9" fill="#F4F6F3"/>
+  <rect x="24" y="164" width="366" height="10" fill="#F4F6F3"/>
+  <line x1="24" y1="174" x2="390" y2="174" stroke="#D3D9D0" stroke-width="1.2"/>
+  <text x="38" y="161" class="sec-title">① 오늘 조건 정하기</text>
+
+  <!-- ① Row 1: Weekday -->
+  <rect x="36" y="184" width="342" height="46" rx="6" fill="#F4F6F3"/>
+  <rect x="46" y="196" width="40" height="20" rx="4" fill="#FFFFFF" stroke="#B4B8C0" stroke-width="1"/>
+  <text x="66" y="210" text-anchor="middle" class="pill c-muted">요일</text>
+  <text x="96" y="203" class="small-b">평일 <tspan class="small" font-weight="400">(2026-12-11 목요일)</tspan></text>
+  <text x="96" y="221" class="tiny">12시 · 13시 칸 모두 평일</text>
+
+  <!-- ① Row 2: Rain -->
+  <rect x="36" y="236" width="342" height="46" rx="6" fill="#EEF7FB" stroke="#75B9D6" stroke-width="1"/>
+  <rect x="46" y="248" width="40" height="20" rx="4" fill="#2C6B88"/>
+  <text x="66" y="262" text-anchor="middle" class="pill c-white">비</text>
+  <text x="96" y="255" class="small-d">오늘 0시부터 누적 강수 <tspan class="small-b c-blue">0.0mm</tspan></text>
+  <text x="96" y="273" class="tiny c-blue">1mm 미만이라 '비 안 온 날'</text>
+
+  <!-- ① Row 3: Temp -->
+  <rect x="36" y="288" width="342" height="48" rx="6" fill="#FDF8F2" stroke="#E79A4B" stroke-width="1"/>
+  <rect x="46" y="301" width="40" height="20" rx="4" fill="#9A5B13"/>
+  <text x="66" y="315" text-anchor="middle" class="pill c-white">기온</text>
+  <text x="96" y="308" class="small-d">최근 24시간 평균 <tspan class="small-b c-orange">5.02℃</tspan></text>
+  <text x="96" y="326" class="tiny c-orange">'5~15℃' 구간 (구간 경계 5 · 15 · 25℃)</text>
+
+  <!-- Down arrow inside ① -->
+  <line x1="207" y1="336" x2="207" y2="354" stroke="#5B6660" stroke-width="1.6" marker-end="url(#arr-gray)"/>
+
+  <!-- ① Result Box -->
+  <rect x="36" y="357" width="342" height="121" rx="7" fill="#F9FAF8" stroke="#5B6660" stroke-width="1.4"/>
+  <text x="48" y="376" class="tiny-b c-muted">비슷한 날 칸 결정</text>
+  <text x="48" y="399" class="num-md">평일 · 비 안 옴 · 5~15℃</text>
+  <text x="48" y="420" class="tiny">기준값 파일: <tspan class="mono-b">slot/weekday_dry_1.json.gz</tspan></text>
+  <line x1="48" y1="431" x2="366" y2="431" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="48" y="450" class="small-d">과거에 같은 조건이었던 날: <tspan class="small-b">144일</tspan></text>
+  <text x="48" y="468" class="tiny">5일 이상이라 옆 기온 구간을 더하지 않음</text>
+
+  <!-- Arrow ① -> ② -->
+  <line x1="390" y1="314" x2="412" y2="314" stroke="#5B6660" stroke-width="2" marker-end="url(#arr-gray)"/>
+
+  <!-- STEP ②: NEXT 2-HOUR EXPECTED NET OUTFLOW -->
+  <rect x="414" y="138" width="384" height="352" rx="9" fill="#FFFFFF" stroke="#B4B8C0" stroke-width="1.6"/>
+  <rect x="414" y="138" width="384" height="36" rx="9" fill="#F4F6F3"/>
+  <rect x="414" y="164" width="384" height="10" fill="#F4F6F3"/>
+  <line x1="414" y1="174" x2="798" y2="174" stroke="#D3D9D0" stroke-width="1.2"/>
+  <text x="428" y="161" class="sec-title">② 다음 2시간 예상 순유출</text>
+
+  <!-- Formula Strip -->
+  <rect x="426" y="184" width="360" height="26" rx="5" fill="#F4F6F3"/>
+  <text x="606" y="201" text-anchor="middle" class="tiny-d"><tspan class="tiny-b">순유출 = 대여 − 반납</tspan>  (나간 자전거가 많으면 +)</text>
+
+  <!-- 12시 칸 -->
+  <rect x="426" y="218" width="360" height="84" rx="7" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1.3"/>
+  <rect x="438" y="228" width="54" height="20" rx="4" fill="#F4F6F3" stroke="#B4B8C0" stroke-width="1"/>
+  <text x="465" y="242" text-anchor="middle" class="pill c-muted">12시 칸</text>
+  <text x="502" y="242" class="small-d">144일 동안 <tspan class="small-b">대여 1,520</tspan> · <tspan class="small-b">반납 903</tspan></text>
+  <text x="438" y="267" class="small">하루 평균: <tspan class="mono-d">(1,520 − 903) ÷ 144</tspan></text>
+  <text x="438" y="291" class="body-b c-red">= 4.28대 나감</text>
+  <text x="774" y="290" text-anchor="end" class="tiny c-red">대여가 많아 재고 감소</text>
+
+  <!-- 13시 칸 -->
+  <rect x="426" y="310" width="360" height="84" rx="7" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1.3"/>
+  <rect x="438" y="320" width="54" height="20" rx="4" fill="#F4F6F3" stroke="#B4B8C0" stroke-width="1"/>
+  <text x="465" y="334" text-anchor="middle" class="pill c-muted">13시 칸</text>
+  <text x="502" y="334" class="small-d">144일 동안 <tspan class="small-b">대여 1,347</tspan> · <tspan class="small-b">반납 1,450</tspan></text>
+  <text x="438" y="359" class="small">하루 평균: <tspan class="mono-d">(1,347 − 1,450) ÷ 144</tspan></text>
+  <text x="438" y="383" class="body-b c-green">= −0.72대 (들어옴)</text>
+  <text x="774" y="382" text-anchor="end" class="tiny c-green">반납이 많아 재고 증가</text>
+
+  <!-- Plus / Down arrow inside ② -->
+  <line x1="606" y1="394" x2="606" y2="411" stroke="#5B6660" stroke-width="1.6" marker-end="url(#arr-gray)"/>
+
+  <!-- Sum Box -->
+  <rect x="426" y="414" width="360" height="64" rx="7" fill="#F9FAF8" stroke="#5B6660" stroke-width="1.4"/>
+  <text x="438" y="434" class="tiny-b c-muted">합 <tspan class="tiny" font-weight="400">(12시 순유출 617대, 13시 순유입 103대를 합친 뒤 나눔)</tspan></text>
+  <text x="438" y="461" class="body-b"><tspan class="mono-b" font-size="13px">(617 − 103) ÷ 144</tspan> = <tspan class="num-md c-red">3.57대</tspan> <tspan class="small-d" font-weight="400">나갈 것으로 예상</tspan></text>
+
+  <!-- Arrow ② -> ③ -->
+  <line x1="798" y1="314" x2="820" y2="314" stroke="#D94343" stroke-width="2" marker-end="url(#arr-red)"/>
+
+  <!-- STEP ③: EXPECTED INVENTORY IN 2 HOURS -> JUDGMENT -->
+  <rect x="822" y="138" width="354" height="352" rx="9" fill="#FFFFFF" stroke="#D94343" stroke-width="1.8"/>
+  <rect x="822" y="138" width="354" height="36" rx="9" fill="#FDF3F3"/>
+  <rect x="822" y="164" width="354" height="10" fill="#FDF3F3"/>
+  <line x1="822" y1="174" x2="1176" y2="174" stroke="#E59A9A" stroke-width="1.2"/>
+  <text x="836" y="161" class="sec-title c-red">③ 2시간 뒤 예상 재고 → 판정</text>
+
+  <!-- Inventory Calculation Box -->
+  <rect x="834" y="184" width="330" height="90" rx="7" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1.3"/>
+  <text x="846" y="205" class="small">정각 재고 (12:00)</text>
+  <text x="1152" y="205" text-anchor="end" class="small-b">1대</text>
+  <text x="846" y="225" class="small">− 예상 순유출 (다음 2시간)</text>
+  <text x="1152" y="225" text-anchor="end" class="small-b c-red">− 3.57대</text>
+  <line x1="846" y1="236" x2="1152" y2="236" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="846" y="259" class="small-d">1 − 3.57 = −2.57</text>
+  <text x="1152" y="261" text-anchor="end" class="num-md c-red">→ −2.6대</text>
+  <text x="1074" y="259" text-anchor="end" class="tiny">(소수 첫째 자리 반올림)</text>
+
+  <!-- Judgment Result Box (RED) -->
+  <rect x="834" y="284" width="330" height="122" rx="7" fill="#FDF3F3" stroke="#D94343" stroke-width="1.6"/>
+  <text x="848" y="309" class="small-b c-red">예상 재고 −2.6대 &lt; 0</text>
+  <text x="976" y="309" class="small-b c-red">→</text>
+  <rect x="996" y="293" width="76" height="22" rx="4" fill="#D94343"/>
+  <text x="1034" y="308" text-anchor="middle" class="pill c-white">보충할 곳</text>
+  <text x="1080" y="309" class="tiny c-red">(빨강)</text>
+
+  <text x="848" y="335" class="body-b c-red">약 2.6대가 모자랄 것으로 예상</text>
+
+  <rect x="846" y="349" width="306" height="45" rx="6" fill="#FFFFFF" stroke="#E59A9A" stroke-width="1.2"/>
+  <text x="999" y="368" text-anchor="middle" class="body-b">이 시각 보충할 곳 <tspan class="c-red">218곳 중 1위</tspan></text>
+  <text x="999" y="385" text-anchor="middle" class="tiny">(가장 많이 모자라는 순)</text>
+
+  <!-- Rule Summary Box -->
+  <rect x="834" y="416" width="330" height="62" rx="6" fill="#F4F6F3" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="846" y="433" class="tiny-b">판정 기준 요약</text>
+  <text x="1152" y="433" text-anchor="end" class="tiny-b c-muted">N = 3 · 5 · 10</text>
+  <text x="846" y="451" class="tiny">• <tspan class="tiny-b c-red">보충할 곳</tspan> = 예상 재고 &lt; 0</text>
+  <text x="846" y="468" class="tiny">• <tspan class="tiny-b c-green">회수할 곳(N대)</tspan> = min(정각 재고, 예상 재고) ≥ N</text>
+
+  <!-- ==================== CONNECTOR ③ -> ④ ==================== -->
+  <line x1="999" y1="490" x2="999" y2="521" stroke="#D94343" stroke-width="2" marker-end="url(#arr-red)"/>
+  <rect x="742" y="495" width="244" height="22" rx="4" fill="#FDF3F3" stroke="#E59A9A" stroke-width="1"/>
+  <text x="864" y="510" text-anchor="middle" class="tiny-b c-red">보충할 곳 판정 → 주변 회수할 곳과 짝 붙이기</text>
+
+  <!-- ==================== BOTTOM PANEL: STEP ④ PAIRING & DISTANCE MAP ==================== -->
+  <rect x="24" y="524" width="1152" height="432" rx="9" fill="#FFFFFF" stroke="#2F7A2B" stroke-width="1.8"/>
+  <rect x="24" y="524" width="1152" height="36" rx="9" fill="#EEF7EC"/>
+  <rect x="24" y="550" width="1152" height="10" fill="#EEF7EC"/>
+  <line x1="24" y1="560" x2="1176" y2="560" stroke="#55B649" stroke-width="1.2"/>
+  <text x="40" y="547" class="sec-title c-green">④ 회수할 곳과 짝 (작은 거리 지도 · 조합별 결과)</text>
+  <text x="1160" y="547" text-anchor="end" class="small">중심: 보충할 곳(빨강) · 반경 안 회수할 곳(초록) 중 예상 재고 많은 순 상위 3곳</text>
+
+  <!-- LEFT: DISTANCE MAP BOX (x=40..572, y=574..940) -->
+  <!-- Map coordinate mapping: center=(394, 778), scale=0.144 px/m (500m=72px, 1km=144px) -->
+  <!-- 연해피빌 앞 (-432, +172) -> (331.8, 753.2) -->
+  <!-- 노원 을지대학교 병원 (-704, +196) -> (292.6, 749.8) -->
+  <!-- 하계역 6번출구 (-927, +336) -> (260.5, 729.6) -->
+  <rect x="40" y="574" width="532" height="366" rx="8" fill="#F9FAF8" stroke="#D3D9D0" stroke-width="1.3"/>
+
+  <!-- Map Title & Compass -->
+  <text x="54" y="596" class="small-b">상대 거리 지도 <tspan class="tiny" font-weight="400">(실제 상대 위치, 동 +x · 북 +y)</tspan></text>
+  <text x="558" y="596" text-anchor="end" class="tiny-b c-muted">북(N) ↑ · 동(E) →</text>
+
+  <!-- Concentric Circles: 1km and 500m -->
+  <circle cx="394" cy="778" r="144" fill="#FFFFFF" fill-opacity="0.7" stroke="#85968B" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <circle cx="394" cy="778" r="72" fill="#EEF7EC" fill-opacity="0.55" stroke="#55B649" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+  <!-- Subtle N/S/E/W Crosshairs -->
+  <line x1="250" y1="778" x2="538" y2="778" stroke="#D3D9D0" stroke-width="1" stroke-dasharray="2 3"/>
+  <line x1="394" y1="634" x2="394" y2="922" stroke="#D3D9D0" stroke-width="1" stroke-dasharray="2 3"/>
+
+  <!-- Radius Labels (East side, completely open) -->
+  <rect x="444" y="766" width="44" height="19" rx="4" fill="#EEF7EC" stroke="#55B649" stroke-width="1"/>
+  <text x="466" y="779" text-anchor="middle" class="tiny-b c-green">500m</text>
+
+  <rect x="518" y="766" width="38" height="19" rx="4" fill="#FFFFFF" stroke="#85968B" stroke-width="1"/>
+  <text x="537" y="779" text-anchor="middle" class="tiny-b c-muted">1km</text>
+
+  <!-- Leader Lines (drawn beneath dots and cards) -->
+  <!-- 연해피빌 앞: card bottom (346, 660) -> dot (331.8, 753.2) -->
+  <line x1="346" y1="660" x2="331.8" y2="753.2" stroke="#2F7A2B" stroke-width="1.3"/>
+  <!-- 하계역 6번출구: card right (228, 690) -> dot (260.5, 729.6) -->
+  <line x1="228" y1="690" x2="260.5" y2="729.6" stroke="#2F7A2B" stroke-width="1.3"/>
+  <!-- 노원 을지대학교 병원: card right (228, 782) -> dot (292.6, 749.8) -->
+  <line x1="228" y1="782" x2="292.6" y2="749.8" stroke="#2F7A2B" stroke-width="1.3"/>
+  <!-- Center station: dot (394, 778) -> card top-left (414, 814) -->
+  <line x1="394" y1="778" x2="414" y2="814" stroke="#D94343" stroke-width="1.3"/>
+
+  <!-- Station Dots (Exact Proportional Coordinates) -->
+  <!-- Center: 서울과학기술대학교(어학교육원) -->
+  <circle cx="394" cy="778" r="8" fill="#D94343" stroke="#FFFFFF" stroke-width="2.2"/>
+  <!-- 연해피빌 앞 -->
+  <circle cx="331.8" cy="753.2" r="6.5" fill="#2F7A2B" stroke="#FFFFFF" stroke-width="2"/>
+  <!-- 노원 을지대학교 병원 -->
+  <circle cx="292.6" cy="749.8" r="6.5" fill="#2F7A2B" stroke="#FFFFFF" stroke-width="2"/>
+  <!-- 하계역 6번출구 -->
+  <circle cx="260.5" cy="729.6" r="6.5" fill="#2F7A2B" stroke="#FFFFFF" stroke-width="2"/>
+
+  <!-- Callout Card 1: 연해피빌 앞 (Top Center-Right, clear of circle overlap issues with crisp white card) -->
+  <rect x="290" y="606" width="194" height="54" rx="6" fill="#FFFFFF" stroke="#55B649" stroke-width="1.3"/>
+  <text x="299" y="623" class="small-b c-green">연해피빌 앞</text>
+  <text x="475" y="623" text-anchor="end" class="tiny-b c-green">465.5m</text>
+  <text x="299" y="639" class="tiny-d">재고 24 · 예상 <tspan class="tiny-b">22.9</tspan></text>
+  <text x="299" y="653" class="mono" font-size="10px">x −432m, y +172m</text>
+
+  <!-- Callout Card 2: 하계역 6번출구 (Top Left) -->
+  <rect x="52" y="646" width="176" height="54" rx="6" fill="#FFFFFF" stroke="#55B649" stroke-width="1.3"/>
+  <text x="61" y="663" class="small-b c-green">하계역 6번출구</text>
+  <text x="219" y="663" text-anchor="end" class="tiny-b c-green">986.2m</text>
+  <text x="61" y="679" class="tiny-d">재고 24 · 예상 <tspan class="tiny-b">23.7</tspan></text>
+  <text x="61" y="693" class="mono" font-size="10px">x −927m, y +336m</text>
+
+  <!-- Callout Card 3: 노원 을지대학교 병원 (Mid-Lower Left) -->
+  <rect x="52" y="762" width="176" height="60" rx="6" fill="#FFFFFF" stroke="#2F7A2B" stroke-width="1.5"/>
+  <text x="61" y="779" class="small-b c-green">노원 을지대학교 병원</text>
+  <text x="61" y="796" class="tiny-b c-green">729.8m</text>
+  <text x="108" y="796" class="tiny-d">재고 27 · 예상 <tspan class="tiny-b">29.6</tspan></text>
+  <text x="61" y="812" class="mono" font-size="10px">x −704m, y +196m</text>
+
+  <!-- Callout Card 4: Center Red Station (SE Quadrant) -->
+  <rect x="404" y="814" width="156" height="54" rx="6" fill="#FDF3F3" stroke="#D94343" stroke-width="1.4"/>
+  <text x="413" y="831" class="tiny-b c-red">서울과학기술대학교</text>
+  <text x="413" y="845" class="tiny-b c-red">(어학교육원)</text>
+  <text x="413" y="860" class="tiny-d">재고 1대 · 예상 <tspan class="tiny-b c-red">−2.6대</tspan></text>
+
+  <!-- Map Legend Footer (stays completely left of 1km circle arc) -->
+  <rect x="52" y="886" width="244" height="42" rx="5" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1"/>
+  <circle cx="65" cy="901" r="4.5" fill="#D94343"/>
+  <text x="74" y="905" class="tiny-d">보충할 곳(중심)</text>
+  <circle cx="164" cy="901" r="4.5" fill="#2F7A2B"/>
+  <text x="173" y="905" class="tiny-d">회수할 곳(상위 3곳)</text>
+  <text x="61" y="921" class="tiny">※ 1km 안 다른 대여소 11곳은 생략</text>
+
+  <!-- RIGHT: PAIRING RESULT TABLE & 6-COMBINATION EXPLANATION (x=590..1160, y=574..940) -->
+  <text x="590" y="594" class="sec-title">짝 결과 표 <tspan class="small" font-weight="400">(예: N = 3대 기준)</tspan></text>
+  <text x="1160" y="594" text-anchor="end" class="tiny">정렬: 예상 재고 많은 순 · 같으면 가까운 순</text>
+
+  <!-- Table Container -->
+  <rect x="590" y="606" width="570" height="198" rx="8" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1.3"/>
+
+  <!-- Table Header -->
+  <rect x="590" y="606" width="570" height="32" rx="8" fill="#F4F6F3"/>
+  <rect x="590" y="628" width="570" height="10" fill="#F4F6F3"/>
+  <line x1="590" y1="638" x2="1160" y2="638" stroke="#D3D9D0" stroke-width="1.2"/>
+  <text x="606" y="627" class="small-b">조합</text>
+  <text x="722" y="627" class="small-b">회수할 곳</text>
+  <text x="822" y="627" class="small-b">짝 후보 (최대 상위 3곳)</text>
+
+  <!-- Vertical Table Column Dividers -->
+  <line x1="708" y1="606" x2="708" y2="804" stroke="#E2E6E0" stroke-width="1"/>
+  <line x1="808" y1="606" x2="808" y2="804" stroke="#E2E6E0" stroke-width="1"/>
+
+  <!-- Table Row 1: 500m · N=3대 -->
+  <rect x="602" y="652" width="94" height="24" rx="5" fill="#EEF7EC" stroke="#55B649" stroke-width="1.1"/>
+  <text x="649" y="668" text-anchor="middle" class="small-b c-green">500m · N=3대</text>
+  <text x="758" y="669" text-anchor="middle" class="body-b c-green">1곳</text>
+
+  <rect x="820" y="648" width="328" height="32" rx="5" fill="#F9FAF8" stroke="#D3D9D0" stroke-width="1"/>
+  <rect x="828" y="655" width="20" height="18" rx="4" fill="#2F7A2B"/>
+  <text x="838" y="668" text-anchor="middle" class="pill c-white">1</text>
+  <text x="856" y="668" class="small-b">연해피빌 앞</text>
+  <text x="1138" y="668" text-anchor="end" class="small">465m · <tspan class="small-b c-green">예상 22.9</tspan></text>
+
+  <!-- Row Divider -->
+  <line x1="590" y1="690" x2="1160" y2="690" stroke="#D3D9D0" stroke-width="1.2"/>
+
+  <!-- Table Row 2: 1km · N=3대 -->
+  <rect x="602" y="726" width="94" height="24" rx="5" fill="#EEF7EC" stroke="#2F7A2B" stroke-width="1.3"/>
+  <text x="649" y="742" text-anchor="middle" class="small-b c-green">1km · N=3대</text>
+  <text x="758" y="739" text-anchor="middle" class="body-b c-green">8곳 중</text>
+  <text x="758" y="757" text-anchor="middle" class="tiny-b c-muted">상위 3곳</text>
+
+  <!-- 1km Rank 1 -->
+  <rect x="820" y="700" width="328" height="28" rx="5" fill="#EEF7EC" stroke="#55B649" stroke-width="1.1"/>
+  <rect x="828" y="705" width="20" height="18" rx="4" fill="#2F7A2B"/>
+  <text x="838" y="718" text-anchor="middle" class="pill c-white">1</text>
+  <text x="856" y="718" class="small-b c-green">을지대학교 병원</text>
+  <text x="1138" y="718" text-anchor="end" class="small">730m · <tspan class="small-b c-green">예상 29.6</tspan></text>
+
+  <!-- 1km Rank 2 -->
+  <rect x="820" y="733" width="328" height="28" rx="5" fill="#F9FAF8" stroke="#D3D9D0" stroke-width="1"/>
+  <rect x="828" y="738" width="20" height="18" rx="4" fill="#55B649"/>
+  <text x="838" y="751" text-anchor="middle" class="pill c-white">2</text>
+  <text x="856" y="751" class="small-b">하계역 6번출구</text>
+  <text x="1138" y="751" text-anchor="end" class="small">986m · <tspan class="small-b c-green">예상 23.7</tspan></text>
+
+  <!-- 1km Rank 3 -->
+  <rect x="820" y="766" width="328" height="28" rx="5" fill="#F9FAF8" stroke="#D3D9D0" stroke-width="1"/>
+  <rect x="828" y="771" width="20" height="18" rx="4" fill="#55B649"/>
+  <text x="838" y="784" text-anchor="middle" class="pill c-white">3</text>
+  <text x="856" y="784" class="small-b">연해피빌 앞</text>
+  <text x="1138" y="784" text-anchor="end" class="small">465m · <tspan class="small-b c-green">예상 22.9</tspan></text>
+
+  <!-- 6-Combination Precomputation Box -->
+  <rect x="590" y="814" width="570" height="126" rx="8" fill="#EEF7EC" stroke="#55B649" stroke-width="1.3"/>
+  <text x="606" y="834" class="small-b c-green">미리 계산해 두는 6가지 조합 (거리 2가지 × N 3가지)</text>
+
+  <!-- 6 Combo Pills (2 rows of 3) -->
+  <rect x="606" y="843" width="100" height="22" rx="4" fill="#2F7A2B"/>
+  <text x="656" y="858" text-anchor="middle" class="pill c-white">500m · N=3대</text>
+
+  <rect x="714" y="843" width="100" height="22" rx="4" fill="#FFFFFF" stroke="#55B649" stroke-width="1"/>
+  <text x="764" y="858" text-anchor="middle" class="pill c-green">500m · N=5대</text>
+
+  <rect x="822" y="843" width="104" height="22" rx="4" fill="#FFFFFF" stroke="#55B649" stroke-width="1"/>
+  <text x="874" y="858" text-anchor="middle" class="pill c-green">500m · N=10대</text>
+
+  <rect x="938" y="856" width="206" height="23" rx="4" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1"/>
+  <text x="1041" y="871" text-anchor="middle" class="tiny c-muted">짙은 초록 = 위 표에 표시한 조합</text>
+
+  <rect x="606" y="870" width="100" height="22" rx="4" fill="#2F7A2B"/>
+  <text x="656" y="885" text-anchor="middle" class="pill c-white">1km · N=3대</text>
+
+  <rect x="714" y="870" width="100" height="22" rx="4" fill="#FFFFFF" stroke="#55B649" stroke-width="1"/>
+  <text x="764" y="885" text-anchor="middle" class="pill c-green">1km · N=5대</text>
+
+  <rect x="822" y="870" width="104" height="22" rx="4" fill="#FFFFFF" stroke="#55B649" stroke-width="1"/>
+  <text x="874" y="885" text-anchor="middle" class="pill c-green">1km · N=10대</text>
+
+  <text x="606" y="911" class="small-d">거리 2가지(500m·1km) × N 3가지(3·5·10대) = 6가지 조합을 Lambda가 미리 계산해 두고,</text>
+  <text x="606" y="927" class="small-d">화면은 운영자가 고른 조합만 보여 준다.</text>
+</svg>

@@ -1,0 +1,7 @@
+/private/tmp/claude-501/-Users-mainh-Desktop-Main-sesac-2026-sesac-final-project/0f27ed82-4a10-4f54-baef-17e3fe34c3dc/scratchpad/gold_build/venv/lib/python3.9/site-packages/boto3/compat.py:89: PythonDeprecationWarning: Boto3 will no longer support Python 3.9 starting April 29, 2026. To continue receiving service updates, bug fixes, and security updates please upgrade to Python 3.10 or later. More information can be found here: https://aws.amazon.com/blogs/developer/python-support-policy-updates-for-aws-sdks-and-tools/
+  warnings.warn(warning, PythonDeprecationWarning)
+판정 120 시간, 324890 대여소-시간, 날씨 행 3189
+SQL 길이 143417
+Athena 스캔 GB 0.147568586
+비교 대여소-시간 324890 다름 0
+평일 시간 수 94 보충할 곳 평균 177.3 0대 아닌 보충할 곳 평균 40.0 맞힘 평균 15.0 맞힌 비율 37.5
