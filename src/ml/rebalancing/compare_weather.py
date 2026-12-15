@@ -1,49 +1,50 @@
-"""Compare the same sampled rows with and without time-valid local weather."""
+"""Compare an all-hours baseline with a daily-rain indicator on identical rows."""
 import argparse
 import json
 import os
 from pathlib import Path
 
 import joblib
-import numpy as np
 import pandas as pd
+from sklearn.base import clone
+from sklearn.metrics import mean_absolute_error
 
 import train as base
 
-WEATHER_FEATURES = ["ta", "temp_band", "rn_today_so_far", "rain_ge_1mm", "rain_detected", "is_weekend"]
-
-
-def load_weather(directory):
-    files = base.channel_files(directory)
-    weather = pd.concat((pd.read_parquet(path) for path in files), ignore_index=True)
-    required = {"stn_id", "obs_ts", "ta", "rn_today_so_far", "re"}
-    if missing := required - set(weather.columns):
-        raise ValueError(f"Weather columns missing: {sorted(missing)}")
-    weather["obs_ts"] = pd.to_datetime(weather["obs_ts"])
-    if weather.duplicated(["stn_id", "obs_ts"]).any():
-        raise ValueError("Duplicate weather station/hour")
-    return weather[list(required)]
+WEATHER_FEATURES = ["rain_ge_1mm"]
 
 
 def load_station_map(directory):
     mapping = pd.concat((pd.read_parquet(path) for path in base.channel_files(directory)), ignore_index=True)
-    if {"station_id", "aws_stn_id"} - set(mapping.columns):
-        raise ValueError("Station-to-weather mapping columns missing")
+    required = {"station_id", "aws_stn_id"}
+    if missing := required - set(mapping.columns):
+        raise ValueError(f"Station-to-weather mapping columns missing: {sorted(missing)}")
     if mapping.station_id.duplicated().any():
         raise ValueError("Duplicate station mapping")
     return mapping[["station_id", "aws_stn_id"]]
 
 
-def join_weather(frame, mapping, weather):
-    merged = frame.merge(mapping, on="station_id", how="left", validate="many_to_one")
-    merged = merged.merge(weather, left_on=["aws_stn_id", "obs_ts"],
-                          right_on=["stn_id", "obs_ts"], how="left", validate="many_to_one")
-    merged = merged.dropna(subset=["ta", "rn_today_so_far"]).copy()
-    merged["temp_band"] = np.select([merged.ta < 5, merged.ta < 15, merged.ta < 25],
-                                     [0, 1, 2], default=3)
-    merged["rain_ge_1mm"] = (merged.rn_today_so_far >= 1.0).astype(int)
-    merged["rain_detected"] = pd.to_numeric(merged.re, errors="coerce").fillna(-1)
-    merged["is_weekend"] = (merged.day_of_week >= 6).astype(int)
+def load_daily_rain(directory):
+    rain = pd.concat((pd.read_parquet(path) for path in base.channel_files(directory)), ignore_index=True)
+    required = {"aws_stn_id", "obs_date", "rn_day"}
+    if missing := required - set(rain.columns):
+        raise ValueError(f"Daily rain columns missing: {sorted(missing)}")
+    rain["obs_date"] = pd.to_datetime(rain["obs_date"]).dt.date
+    if rain.duplicated(["aws_stn_id", "obs_date"]).any():
+        raise ValueError("Duplicate weather station/day")
+    rain["rn_day"] = pd.to_numeric(rain["rn_day"], errors="coerce")
+    rain["rain_ge_1mm"] = (rain["rn_day"] >= 1.0).astype("int8")
+    return rain[["aws_stn_id", "obs_date", "rn_day", "rain_ge_1mm"]]
+
+
+def join_daily_rain(frame, mapping, rain):
+    merged = frame.copy()
+    merged["obs_date"] = pd.to_datetime(merged["obs_date"]).dt.date
+    merged = merged.merge(mapping, on="station_id", how="left", validate="many_to_one")
+    merged = merged.merge(rain, on=["aws_stn_id", "obs_date"], how="left", validate="many_to_one")
+    # Unknown rainfall stays missing; never silently label it a dry day.
+    merged = merged.dropna(subset=["rn_day"]).copy()
+    merged["is_weekend"] = (merged.day_of_week >= 6).astype("int8")
     return merged
 
 
@@ -52,72 +53,72 @@ def compare_variant(train, valid, horizon, features, seed, search_iterations):
     returns = f"return_h{horizon}"
     y_train = (train[target] - train[returns]).to_numpy(dtype=float)
     y_valid = (valid[target] - valid[returns]).to_numpy(dtype=float)
-    results, fitted = {}, {}
-    for name, model in base.candidates(seed).items():
+    results = {}
+    models = base.candidates(seed)
+    for name, model in models.items():
         model.fit(base.model_input(train, name, features), y_train)
         pred = model.predict(base.model_input(valid, name, features))
-        results[name] = base.metrics(valid, y_valid, pred, horizon)
-        fitted[name] = model
-        print(f"MODEL_DONE h={horizon} variant={len(features)} model={name} mae={results[name]['net_flow_mae']:.4f}", flush=True)
+        results[name] = {"net_flow_mae": float(mean_absolute_error(y_valid, pred))}
     searches = {}
     ranked = sorted(base.SEARCH_SPACES, key=lambda name: results[name]["net_flow_mae"])
     for name in ranked[:2]:
-        model, detail = base.randomized_search(name, base.candidates(seed)[name],
-                                                train, y_train, seed, search_iterations, features)
-        tuned_name = name + "_tuned"
+        model, detail = base.randomized_search(name, models[name], train, y_train, seed,
+                                                search_iterations, features)
+        tuned = name + "_tuned"
         pred = model.predict(base.model_input(valid, name, features))
-        results[tuned_name] = base.metrics(valid, y_valid, pred, horizon)
-        fitted[tuned_name] = model
-        searches[tuned_name] = detail
+        results[tuned] = {"net_flow_mae": float(mean_absolute_error(y_valid, pred))}
+        searches[tuned] = detail
     winner = min(results, key=lambda name: results[name]["net_flow_mae"])
-    return {"best_model": winner, "validation": results, "search": searches}, fitted[winner]
+    return {"best_model": winner, "best_validation_mae": results[winner]["net_flow_mae"],
+            "validation": results, "search": searches}
 
 
-def run(base_dir, weather_dir, map_dir, output_dir, train_end, validation_end,
-        train_cap=50_000, eval_cap=50_000, seed=42, search_iterations=3):
-    (train, valid, _test), manifest = base.sampled_date_splits(
+def run(base_dir, rain_dir, map_dir, output_dir, train_end, validation_end,
+        test_end="2026-09-30", train_cap=50_000, eval_cap=50_000,
+        seed=42, search_iterations=3):
+    (train, valid, test), manifest = base.sampled_date_splits(
         base_dir, train_end, validation_end, train_cap, eval_cap, seed)
-    weather = load_weather(weather_dir)
+    rain = load_daily_rain(rain_dir)
     mapping = load_station_map(map_dir)
-    train_w = join_weather(train, mapping, weather)
-    valid_w = join_weather(valid, mapping, weather)
+    train_w = join_daily_rain(train, mapping, rain)
+    valid_w = join_daily_rain(valid, mapping, rain)
+    test_w = join_daily_rain(test, mapping, rain)
     if train_w.empty or valid_w.empty:
         raise ValueError("No weather-matched training or validation rows")
-    print(f"WEATHER_MATCH train={len(train_w)}/{len(train)} valid={len(valid_w)}/{len(valid)}", flush=True)
-    report = {"source": "Silver rent + stock_hourly + historical KMA minute weather",
-              "split": manifest, "matched_rows": {"train": len(train_w), "validation": len(valid_w)},
-              "weather_features": WEATHER_FEATURES, "horizons": {},
-              "note": "Both variants are trained and validated on the same weather-matched rows. Test data is not scored."}
+    print(f"RAIN_MATCH train={len(train_w)}/{len(train)} valid={len(valid_w)}/{len(valid)} test={len(test_w)}/{len(test)}", flush=True)
+    report = {"source": "Silver rent + stock_hourly + Raw KMA AWS daily rainfall",
+              "split": manifest, "matched_rows": {"train": len(train_w), "validation": len(valid_w), "test": len(test_w)},
+              "weather_features": WEATHER_FEATURES + ["is_weekend"], "horizons": {},
+              "weather_rule": "station-day rn_day >= 1mm; missing rn_day excluded; daily final rainfall is retrospective and not real-time available during that day",
+              "test_scored": False}
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
     for h in base.HORIZONS:
         print(f"HORIZON_START h={h}", flush=True)
-        plain, plain_model = compare_variant(train_w, valid_w, h, base.FEATURES, seed, search_iterations)
-        enriched, enriched_model = compare_variant(train_w, valid_w, h, base.FEATURES + WEATHER_FEATURES, seed, search_iterations)
-        p = plain["validation"][plain["best_model"]]["net_flow_mae"]
-        w = enriched["validation"][enriched["best_model"]]["net_flow_mae"]
-        report["horizons"][str(h)] = {"without_weather": plain, "with_weather": enriched,
-                                      "mae_delta": w - p, "mae_change_percent": 100 * (w - p) / p}
-        joblib.dump({"model": enriched_model, "features": base.FEATURES + WEATHER_FEATURES,
-                     "horizon_hours": h}, output / f"weather_model_h{h}.joblib")
-        print(f"HORIZON_DONE h={h} base_mae={p:.4f} weather_mae={w:.4f}", flush=True)
-    (output / "weather_comparison.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        # Both variants use the exact same weather-complete rows.
+        without = compare_variant(train_w, valid_w, h, base.FEATURES, seed, search_iterations)
+        with_weather = compare_variant(
+            train_w, valid_w, h, base.FEATURES + WEATHER_FEATURES + ["is_weekend"], seed, search_iterations)
+        report["horizons"][str(h)] = {"without_weather": without, "with_daily_rain": with_weather,
+                                      "mae_delta": with_weather["best_validation_mae"] - without["best_validation_mae"]}
+        print(f"HORIZON_DONE h={h} baseline_mae={without['best_validation_mae']:.4f} rain_mae={with_weather['best_validation_mae']:.4f}", flush=True)
+    (output / "weather_comparison.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return report
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--base-dir", default=os.environ.get("SM_CHANNEL_TRAIN", "./data"))
-    parser.add_argument("--weather-dir", default=os.environ.get("SM_CHANNEL_WEATHER", "./weather"))
+    parser.add_argument("--rain-dir", default=os.environ.get("SM_CHANNEL_RAIN", "./rain"))
     parser.add_argument("--map-dir", default=os.environ.get("SM_CHANNEL_MAP", "./map"))
     parser.add_argument("--output-dir", default=os.environ.get("SM_MODEL_DIR", "./model"))
-    parser.add_argument("--train-end", required=True)
-    parser.add_argument("--validation-end", required=True)
+    parser.add_argument("--train-end", default="2025-07-22")
+    parser.add_argument("--validation-end", default="2026-03-31")
+    parser.add_argument("--test-end", default="2026-09-30")
     parser.add_argument("--max-train-rows", type=int, default=50_000)
     parser.add_argument("--max-eval-rows", type=int, default=50_000)
     parser.add_argument("--search-iterations", type=int, default=3)
     args = parser.parse_args()
-    run(args.base_dir, args.weather_dir, args.map_dir, args.output_dir,
-        args.train_end, args.validation_end, args.max_train_rows,
-        args.max_eval_rows, search_iterations=args.search_iterations)
+    run(args.base_dir, args.rain_dir, args.map_dir, args.output_dir,
+        args.train_end, args.validation_end, args.test_end,
+        args.max_train_rows, args.max_eval_rows, search_iterations=args.search_iterations)

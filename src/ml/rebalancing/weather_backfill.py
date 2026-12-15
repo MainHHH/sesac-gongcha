@@ -71,13 +71,14 @@ def fetch_hour(key, anchor, attempts=3):
             time.sleep(2 ** attempt)
 
 
-def export_range(start, end, output_uri, secret_id, pause_seconds=0.2):
+def export_range(start, end, output_uri, secret_id, pause_seconds=0.2, region="ap-northeast-2"):
     import boto3
     from botocore.exceptions import ClientError
-    secret = json.loads(boto3.client("secretsmanager").get_secret_value(SecretId=secret_id)["SecretString"])
+    secret = json.loads(boto3.client("secretsmanager", region_name=region).get_secret_value(
+        SecretId=secret_id)["SecretString"])
     key = secret["kma_apihub"]
     bucket, prefix = output_uri.removeprefix("s3://").split("/", 1)
-    s3 = boto3.client("s3")
+    s3 = boto3.client("s3", region_name=region)
     day = start
     while day <= end:
         object_key = f"{prefix.rstrip(chr(47))}/dt={day.isoformat()}/data.parquet"
@@ -116,7 +117,9 @@ if __name__ == "__main__":
     parser.add_argument("--output-uri", required=True)
     parser.add_argument("--secret-id", default="gongcha/dev/source-api-keys")
     parser.add_argument("--pause-seconds", type=float, default=0.2)
+    parser.add_argument("--region", default="ap-northeast-2")
     args = parser.parse_args()
     if not args.output_uri.startswith("s3://") or args.from_date > args.to_date:
         parser.error("invalid date range or output URI")
-    export_range(args.from_date, args.to_date, args.output_uri, args.secret_id, args.pause_seconds)
+    export_range(args.from_date, args.to_date, args.output_uri, args.secret_id,
+                 args.pause_seconds, args.region)
