@@ -1,7 +1,7 @@
 #!/bin/bash
 # 운영자 웹 배포 (기획안 4장 '운영자 화면'). 여러 번 실행해도 안전하다. 화면 파일만 다시 올리려면 ONLY_WEB=1.
 #   1) 웹 버킷 gongcha-dev-web-{계정}: 퍼블릭 차단, 소유권 강제, SSE-S3, HTTPS 전용, 태그. CloudFront(OAC)만 읽는다
-#   2) 조회 API Lambda gongcha-dev-api (src/lambda/api: handler.py + core.py + 폐쇄 검토 SQL): Python 3.12, 256MB, 28초,
+#   2) 조회 API Lambda gongcha-dev-api (src/lambda/api: handler.py + core.py + 폐쇄 검토 SQL): Python 3.12, 1024MB, 28초,
 #      동시 실행 5(Athena·Quick 발급 요청이 몰리지 않게), 로그 보존 14일
 #   3) HTTP API gongcha-dev-api: GET /api/embed, GET /api/closure 두 경로만, Cognito 토큰(JWT) 검사, 초당 10·순간 20 제한
 #   4) CloudFront (설명 gongcha-dev-web): 화면 파일은 웹 버킷, /map/*는 지도 버킷(live/latest.json, base/만), /api/*는 HTTP API
@@ -107,7 +107,9 @@ lambda_env() {   # JSON (빈 값도 넣을 수 있게)
   printf '{"Variables":{"GONGCHA_REGION":"%s","GONGCHA_ACCOUNT_ID":"%s","QUICK_DASHBOARD_ID":"gongcha-ops-dashboard","QUICK_NAMESPACE":"default","ATHENA_WORKGROUP":"%s","MART_DB":"%s","MAP_BUCKET":"%s","QUICK_SQL_DIR":"/var/task/sql","ALLOWED_DOMAINS":"%s"}}' \
     "$REGION" "$ACCOUNT_ID" "$PREFIX" "${PREFIX//-/_}_mart" "$BUCKET_MAP" "${1:+https://$1}"
 }
-CONFIG=(--role "$ROLE_ARN" --runtime python3.12 --handler handler.handler --timeout 28 --memory-size 256
+# 메모리 1024MB: 쓰는 메모리는 130MB쯤이지만 Lambda는 메모리에 비례해 CPU를 준다. 256MB에서는 폐쇄 후보 결과를 받아
+# 바꾸는 데만 2.5초쯤 걸려(12-17 배포 기록, 중간값) CPU를 4배로 늘렸다.
+CONFIG=(--role "$ROLE_ARN" --runtime python3.12 --handler handler.handler --timeout 28 --memory-size 1024
         --environment "$(lambda_env "${CF_DOMAIN:-}")")
 if aws lambda get-function --function-name "$FUNCTION" >/dev/null 2>&1; then
   aws lambda update-function-code --function-name "$FUNCTION" --zip-file "fileb://$WORK/package.zip" >/dev/null

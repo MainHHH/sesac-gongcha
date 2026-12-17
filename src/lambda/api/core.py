@@ -11,6 +11,8 @@ API Gateway는 29초에 응답을 끊으므로, 한 요청이 그 안에 끝나�
 """
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
+import csv
+import io
 import logging
 import os
 import random
@@ -125,6 +127,7 @@ SELECT r.station_id, r.od, round(r.use_day, 3) AS use_day,
   IF(r.soh > 0, round(CAST(r.bs AS double) / r.soh, 2)) AS bikes_avg,
   r.alt_count, r.alt_min_m, r.alt_near_id,
   CAST(coalesce(r.cand, false) AS integer) AS cand, r.cand_rank, r.cand_count, r.pct_use_max,
+  CAST(coalesce(r.low, false) AS integer) AS low,
   round(r.zero_pct_median, 2) AS zero_pct_median,
   date_format(g.m_from, '%Y-%m') AS period_from, date_format(g.m_to, '%Y-%m') AS period_to,
   (SELECT date_format(min(month_start), '%Y-%m') FROM {MART_DB}.station_month) AS first_m,
@@ -184,7 +187,8 @@ def _athena(sql, timeout=ATHENA_TIMEOUT):
     qid = ath.start_query_execution(QueryString=sql, WorkGroup=WORKGROUP)['QueryExecutionId']
     deadline = time.time() + timeout
     while True:
-        st = ath.get_query_execution(QueryExecutionId=qid)['QueryExecution']['Status']
+        ex = ath.get_query_execution(QueryExecutionId=qid)['QueryExecution']
+        st = ex['Status']
         if st['State'] in ('SUCCEEDED', 'FAILED', 'CANCELLED'):
             break
         if time.time() > deadline:
@@ -196,6 +200,16 @@ def _athena(sql, timeout=ATHENA_TIMEOUT):
         time.sleep(0.4)
     if st['State'] != 'SUCCEEDED':
         raise RuntimeError(f"Athena {st['State']}: {st.get('StateChangeReason', '')[:200]}")
+    # 결과는 Athena가 작업 그룹 결과 위치에 써 둔 CSV 파일을 한 번에 읽는다. get_query_results는 1,000행씩 나눠 주고
+    # 값마다 형식 정보를 붙여, 256MB Lambda에서 폐쇄 후보 2,700여 행을 받고 푸는 데 2.5초쯤 걸렸다(12-17 배포 기록, 중간값).
+    # CSV에서는 빈 값(NULL)이 빈 글자로 오므로 None으로 바꾼다. 12-17 2,734행을 두 방식으로 받아 비교했을 때 모든 칸이 같았다.
+    loc = ex.get('ResultConfiguration', {}).get('OutputLocation', '')
+    if loc.startswith('s3://') and loc.endswith('.csv'):
+        bucket, key = loc[5:].split('/', 1)
+        text = client('s3').get_object(Bucket=bucket, Key=key)['Body'].read().decode('utf-8')
+        table = [[v if v != '' else None for v in r] for r in csv.reader(io.StringIO(text))]
+        return (table[0], table[1:]) if table else (None, [])
+    # 결과 파일 위치를 못 받으면(작업 그룹을 관리형 결과로 바꾼 경우 등) 예전처럼 API로 나눠 받는다
     rows, cols = [], None
     for page in ath.get_paginator('get_query_results').paginate(QueryExecutionId=qid):
         for r in page['ResultSet']['Rows']:
@@ -259,7 +273,7 @@ def _closure_query(p):
     for c in ('cand_count', 'pct_use_max', 'zero_pct_median'):
         meta[c] = num(meta.get(c))
     st_cols = ['station_id', 'od', 'use_day', 'rent_day', 'return_day', 'low_pct', 'zero_pct', 'bikes_avg',
-               'alt_count', 'alt_min_m', 'alt_near_id', 'cand', 'cand_rank', 'open_label']
+               'alt_count', 'alt_min_m', 'alt_near_id', 'cand', 'cand_rank', 'low', 'open_label']
     text = {'station_id', 'alt_near_id', 'open_label'}
     return {'params': p, 'meta': meta, 'columns': st_cols, 'ms': int((time.time() - t0) * 1000),
             'rows': [[r[i[c]] if c in text else num(r[i[c]]) for c in st_cols] for r in rows]}

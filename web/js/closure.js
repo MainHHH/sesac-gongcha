@@ -57,13 +57,15 @@ const map = await createMap('map', seoul);
 map.addSource('ring', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
 map.addLayer({ id: 'ring', type: 'line', source: 'ring', paint: { 'line-color': '#3E4943', 'line-width': 2, 'line-dasharray': [3, 2.5] } });
 addStationLayer(map, 'st', pointsGeo(ST, [], () => ({})));
-const altsOf = (id) => (neighbors[id] || []).filter(([, d]) => d <= state.radius);
+// 대안 = 반경 안에서 이용이 적은 곳(low: 하위 %·0대 비율 조건)이 아닌 곳. 폐쇄 후보와 겹치지 않는다 (closure_base.sql 머리말과 같은 규칙)
+const altsOf = (id) => (neighbors[id] || []).filter(([n, d]) => d <= state.radius && R[n]?.low !== 1);
 let alts = new Set();
 hoverTip(map, 'st', (f) => {
   const id = f.properties.id, o = R[id];
   return `<b>${esc(shortName(ST[id].station_name))}</b><br>`
     + (o?.use_day != null ? `하루 ${fmt(o.use_day, 1)}건 · 0대 ${fmt(o.zero_pct, 1)}%` : '고른 기간에 운영 안 함')
-    + (o?.cand === 1 ? ` · 후보 ${o.cand_rank}위` : '') + (alts.has(id) ? ' · 대안' : '');
+    + (o?.cand === 1 ? ` · 후보 ${o.cand_rank}위` : '') + (alts.has(id) ? ' · 대안' : '')
+    + (o?.low === 1 && o?.cand !== 1 ? ' · 이용이 적어 대안에서 뺌' : '');
 }, (f) => { const id = f.properties.id; if (R[id]?.cand === 1) { update({ pick: id, sel: id }); zoomSel(); } });
 
 // 대안 반경(300·500m)은 서울 전체에서 보이지 않으므로, 후보를 직접 고르면 그 둘레로 확대한다.
@@ -81,7 +83,7 @@ $('#zoom-all').onclick = () => { fitRadius = null; map.fitBounds(seoul, { paddin
 
 function paintMap() {
   alts = new Set(altsOf(state.sel).map(([n]) => n));
-  const role = (id) => (id === state.sel ? 'sel' : alts.has(id) ? 'alt' : R[id]?.cand === 1 ? 'cand' : 'other');
+  const role = (id) => (id === state.sel ? 'sel' : R[id]?.cand === 1 ? 'cand' : alts.has(id) ? 'alt' : 'other');
   const order = { other: 0, cand: 1, alt: 2, sel: 3 };
   map.getSource('st').setData(pointsGeo(ST, ids, (id) => {
     const r = role(id);
