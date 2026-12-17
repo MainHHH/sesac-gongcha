@@ -64,6 +64,26 @@
       <div class="card kpi"><p class="sub">평균 이동거리</p><p class="v" id="k-km">–</p></div>
     </div>
 
+    <div class="cols map-rank">
+      <section class="card map-card">
+        <p class="h">행정동별 이용량</p>
+        <p class="sub" id="map-sub">하루 평균 · 눌러서 행정동을 고릅니다</p>
+        <div id="map" role="img" aria-label="서울 행정동 이용량 지도"></div>
+        <div class="legend">
+          <span>낮음</span><span class="ramp" id="ramp"></span><span>높음</span>
+          <span class="none"><i></i>운영 대여소 없음</span>
+        </div>
+      </section>
+      <section class="card rank-card">
+        <p class="h">행정동 순위</p>
+        <p class="sub">이용량이 많은 순 · 하루 평균 · 고른 행정동이 10위 밖이면 맨 위에도 보입니다</p>
+        <div class="rank-wrap"><table>
+          <thead><tr><th class="num">순위</th><th>행정동</th><th class="num">이용량</th><th class="num">대여소</th><th class="num">1곳당 (건/일)</th></tr></thead>
+          <tbody id="rank"></tbody>
+        </table></div>
+      </section>
+    </div>
+
     <div data-q="pat_month" data-h="360"></div>
 
     <div class="cols">
@@ -92,26 +112,6 @@
       <div data-q="pat_wtemp" data-h="380" data-weather="따릉이 – 기온"></div>
       <div data-q="pat_wrain" data-h="380" data-weather="따릉이 – 강수량" data-lazy></div>
       <div data-q="pat_rainbox" data-h="160"></div>
-    </div>
-
-    <div class="cols map-rank">
-      <section class="card map-card">
-        <p class="h">행정동별 이용량</p>
-        <p class="sub" id="map-sub">하루 평균 · 눌러서 행정동을 고릅니다</p>
-        <div id="map" role="img" aria-label="서울 행정동 이용량 지도"></div>
-        <div class="legend">
-          <span>낮음</span><span class="ramp" id="ramp"></span><span>높음</span>
-          <span class="none"><i></i>운영 대여소 없음</span>
-        </div>
-      </section>
-      <section class="card rank-card">
-        <p class="h">행정동 순위</p>
-        <p class="sub">이용량이 많은 순 · 하루 평균 · 고른 행정동이 10위 밖이면 맨 위에도 보입니다</p>
-        <div class="rank-wrap"><table>
-          <thead><tr><th class="num">순위</th><th>행정동</th><th class="num">이용량</th><th class="num">대여소</th><th class="num">1곳당 (건/일)</th></tr></thead>
-          <tbody id="rank"></tbody>
-        </table></div>
-      </section>
     </div>
   </main>
 </div>

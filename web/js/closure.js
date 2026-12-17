@@ -5,7 +5,7 @@ import { createQuick } from './quick.js';
 
 const DEFAULT = { period: '최근 12개월', from: null, to: null, pct: 10, zero: 30, radius: 300, k: 2 };
 const C = { cand: '#C62828', sel: '#1D2420', alt: '#2E7D32', other: '#7E8A82' };
-let state = { ...DEFAULT, sel: null };
+let state = { ...DEFAULT, sel: null, pick: null };   // pick: 사용자가 지도·순위에서 직접 고른 대여소, sel: 지금 보이는 대여소
 
 const [{ stations: ST, latest }, neighbors] = await Promise.all([
   loadStations(),
@@ -17,10 +17,12 @@ let cands = [];                     // 폐쇄 후보 (순위 순)
 
 // ---------------------------------------------------------------- 조회
 let reqNo = 0;
+// '전체 기간'은 화면에만 있는 칩이다. API·Quick에는 자료 첫 달~마지막 달(아래 allRange)을 '직접 고름'으로 넘긴다
+const apiPeriod = () => (state.period === '전체 기간' ? '직접 고름' : state.period);
 async function load() {
   const no = ++reqNo;
-  const q = new URLSearchParams({ period: state.period, pct: state.pct, zero: state.zero, radius: state.radius });
-  if (state.period === '직접 고름') { q.set('from', state.from); q.set('to', state.to); }
+  const q = new URLSearchParams({ period: apiPeriod(), pct: state.pct, zero: state.zero, radius: state.radius });
+  if (apiPeriod() === '직접 고름') { q.set('from', state.from); q.set('to', state.to); }
   document.querySelectorAll('#map-card, #rank-card').forEach((e) => e.classList.add('loading'));
   $('#status').textContent = '조회 중…';
   try {
@@ -34,7 +36,8 @@ async function load() {
     // 실제로 조회한 기간 (최근 3·12개월이면 서버가 계산한 시작·끝)
     if (out.meta.period_from) { state.from = out.meta.period_from; state.to = out.meta.period_to; }
     // 고른 대여소가 지금 조건의 후보면 그대로, 아니면 1위 (Quick SQL의 pick과 같은 규칙)
-    if (!state.sel || R[state.sel]?.cand !== 1) state.sel = cands[0]?.station_id ?? null;
+    // 직접 고른 대여소가 지금 조건의 후보면 그대로, 아니면 1위. Quick SQL의 pick과 같은 규칙이라 Quick에는 고른 값만 넘기면 된다
+    state.sel = state.pick && R[state.pick]?.cand === 1 ? state.pick : cands[0]?.station_id ?? null;
     $('#status').textContent = '';
   } catch (e) {
     if (no === reqNo) $('#status').textContent = `조회 실패: ${e.message}`;
@@ -61,7 +64,7 @@ hoverTip(map, 'st', (f) => {
   return `<b>${esc(shortName(ST[id].station_name))}</b><br>`
     + (o?.use_day != null ? `하루 ${fmt(o.use_day, 1)}건 · 0대 ${fmt(o.zero_pct, 1)}%` : '고른 기간에 운영 안 함')
     + (o?.cand === 1 ? ` · 후보 ${o.cand_rank}위` : '') + (alts.has(id) ? ' · 대안' : '');
-}, (f) => { const id = f.properties.id; if (R[id]?.cand === 1) { update({ sel: id }); zoomSel(); } });
+}, (f) => { const id = f.properties.id; if (R[id]?.cand === 1) { update({ pick: id, sel: id }); zoomSel(); } });
 
 // 대안 반경(300·500m)은 서울 전체에서 보이지 않으므로, 후보를 직접 고르면 그 둘레로 확대한다.
 // fitRadius: 지금 화면을 맞춘 반경(서울 전체로 보면 null). 이 값이 있을 때 반경을 바꾸면 조회 뒤 다시 맞춘다
@@ -108,10 +111,11 @@ function scrollRankTo(tr) {
   const t = tr.getBoundingClientRect(), b = box.getBoundingClientRect();
   if (t.top < b.top || t.bottom > b.bottom) box.scrollTop += t.top - b.top - (box.clientHeight - t.height) / 2;
 }
-$('#rank').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) { update({ sel: tr.dataset.id }); zoomSel(); } };
+$('#rank').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) { update({ pick: tr.dataset.id, sel: tr.dataset.id }); zoomSel(); } };
 
 // ---------------------------------------------------------------- 선택한 후보
 const quick = createQuick({ sheet: 'closure' });
+quick.setParams(quickParams());     // 처음 불러올 때부터 최종 값으로 (후보 목록 응답 뒤에 값이 바뀌어 다시 조회하지 않게)
 document.querySelectorAll('[data-q]').forEach((el) => quick.mount(el, el.dataset.q, Number(el.dataset.h)));
 
 function paintDetail() {
@@ -130,12 +134,22 @@ function paintDetail() {
 }
 
 // ---------------------------------------------------------------- 필터
-const paintP = chips('#p-chips', 'p', (v) => update({ period: v }, true));
+// 전체 기간 = 자료 첫 달~마지막 달. 조회 응답(first_m·last_m)이 있으면 그것, 첫 조회 전이면 지도 기준값에 적힌 station_month 대여 기간
+function allRange() {
+  if (res?.meta.first_m) return [res.meta.first_m, res.meta.last_m];
+  const s = latest.sources?.find((x) => x.table === 'station_month' && x.source === '대여');
+  return s ? [s.from.slice(0, 7), s.to.slice(0, 7)] : null;
+}
+const paintP = chips('#p-chips', 'p', (v) => {
+  if (v !== '전체 기간') return update({ period: v }, true);
+  const r = allRange();
+  if (r) update({ period: v, from: r[0], to: r[1] }, true);
+});
 const paintPct = chips('#pct-chips', 'pct', (v) => update({ pct: Number(v) }, true));
 const paintR = chips('#r-chips', 'r', (v) => update({ radius: Number(v) }, true));
 const paintK = chips('#k-chips', 'k', (v) => {      // 아래 표 기준만 바뀌므로 지도·순위는 다시 그리지 않는다
   state.k = Number(v); paintK(state.k);
-  if (res) quick.setParams(quickParams());
+  quick.setParams(quickParams());
 });
 $('#c-from').onchange = (e) => update({ period: '직접 고름', from: e.target.value, to: e.target.value > state.to ? e.target.value : state.to }, true);
 $('#c-to').onchange = (e) => update({ period: '직접 고름', to: e.target.value, from: e.target.value < state.from ? e.target.value : state.from }, true);
@@ -176,19 +190,23 @@ function paintControls() {
 
 function paint() {
   paintControls(); paintMap(); paintRank(); paintDetail();
-  if (!res) return;
-  quick.setParams(quickParams());
 }
+// Quick에 넘기는 값은 사용자가 고른 조건만으로 정한다. 후보 목록 응답(/api/closure)을 기다리지 않고 바로 넘기므로
+// 두 조회가 함께 돌고, 응답으로 값이 바뀌어 같은 그래프를 한 번 더 조회하는 일도 없다.
+// 시작·끝 달은 직접 고름(전체 기간 포함)일 때만 SQL이 쓴다. 최근 N개월이면 늘 같은 값(Quick 매개변수 기본값)을 넘긴다.
 function quickParams() {
+  const custom = apiPeriod() === '직접 고름';
   return {
-    clsPeriod: state.period, clsFrom: res.meta.period_from, clsTo: res.meta.period_to, clsPct: String(state.pct),
-    clsZeroMax: String(state.zero), clsRadius: String(state.radius), clsStation: state.sel ?? '1위', clsK: String(state.k),
+    clsPeriod: apiPeriod(), clsFrom: custom ? state.from : '2025-12', clsTo: custom ? state.to : '2026-11',
+    clsPct: String(state.pct), clsZeroMax: String(state.zero), clsRadius: String(state.radius),
+    clsStation: state.pick ?? '1위', clsK: String(state.k),
   };
 }
 
 function update(patch, reload = false) {
   clearTimeout(zeroTimer);
   state = { ...state, ...patch };
+  quick.setParams(quickParams());      // 바뀐 값이 있을 때만 그래프에 보낸다
   if (reload) { paintControls(); load(); } else paint();
 }
 

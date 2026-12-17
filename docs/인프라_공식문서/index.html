@@ -3172,7 +3172,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt;          # 삭제</code><
 <thead><tr><th>화면</th><th>웹이 그리는 것</th><th>웹이 읽는 자료</th><th>Quick에서 넣는 그래프</th></tr></thead>
 <tbody>
 <tr><td>재배치<br><code>relocation.html</code><br>(첫 화면)</td><td>회수 기준(10·15·20대, 처음 15대), 짝 거리, 0대 비율 거르기 같은 보기 조건. 숫자 칸 4개(보충할 곳, 회수할 곳, 지금 0대, 부족 예상 합계), 대여소 지도와 재배치 짝 선, 보충·회수 순위, 고른 대여소의 상세</td><td>지도 버킷 <code>live/latest.json</code>(60초마다 확인), 기준값 <code>stations</code></td><td>3개: 24시간 따릉이·지하철 이용량, 24시간 0대 비율, 지난 일주일 0대였던 시간</td></tr>
-<tr><td>폐쇄 검토<br><code>closure.html</code></td><td>기간(최근 3개월·12개월·직접 고름), 이용 하위 %, 0대 시간 비율 상한, 대안 반경. 후보·대안 지도, 후보 순위, 고른 후보의 숫자</td><td><code>/api/closure</code>(Athena 조회), 기준값 <code>stations</code>·<code>neighbors</code></td><td>5개: 월별 이용 추이, 시간대별 이용, 주변 대여소, 0대 시간, 대안 대여소</td></tr>
+<tr><td>폐쇄 검토<br><code>closure.html</code></td><td>기간(최근 3개월·12개월·전체 기간·직접 고름. 전체 기간은 화면에만 있는 칩으로, 자료 첫 달~마지막 달을 ‘직접 고름’으로 조회), 이용 하위 %, 0대 시간 비율 상한, 대안 반경. 후보·대안 지도, 후보 순위, 고른 후보의 숫자</td><td><code>/api/closure</code>(Athena 조회), 기준값 <code>stations</code>·<code>neighbors</code></td><td>5개: 월별 이용 추이, 시간대별 이용, 주변 대여소, 0대 시간, 대안 대여소</td></tr>
 <tr><td>이용패턴<br><code>usage.html</code></td><td>기간·지역 고르기, 사용시간/이동거리·기온/강수량 칩, 숫자 칸 5개, 행정동 지도, 행정동 순위</td><td>기준값 <code>usage.json.gz</code>, 웹 버킷 <code>data/dongs.geojson</code>(행정동 경계 426개)</td><td>한 번에 8개, 칩으로 바꾸면 자리는 11개</td></tr>
 </tbody></table></div>
 <p>웹이 고른 조건은 Quick 그래프에 매개변수로 넘긴다(재배치 <code>rel*</code>, 폐쇄 검토 <code>cls*</code>, 이용패턴 <code>pat*</code>). 그래서 지도에서 대여소를 고르면 아래 Quick 그래프도 그 대여소로 바뀐다. 각 시트와 그래프의 정의는 <a href="#quick-sheets">8장 시트 3개</a>에서 다룬다. 지도 파일의 내용과 갱신 주기는 <a href="#map-base-live">7장 기준값과 최신 지도</a>에 있다.</p>
@@ -3484,7 +3484,7 @@ return { statusCode: 404, statusDescription: 'Not Found' };</code></pre>
 <li><b>발급:</b> Lambda가 토큰의 이름으로 Quick 주소를 발급한다(<a href="#api">조회 API</a>).</li>
 <li><b>주소 목록:</b> 그래프 ID별 주소를 돌려준다. 주소로 연 그래프 세션은 60분 간다.</li>
 <li><b>그래프 넣기:</b> Quick 임베딩 SDK가 주소마다 iframe을 만든다. 웹이 고른 조건은 매개변수로 넘긴다.</li>
-<li><b>폐쇄 후보:</b> 폐쇄 검토 화면은 처음 열 때와 필터 조건(기간·하위 %·0대 비율·반경)을 바꿀 때마다 <code>/api/closure</code>를 부른다. 근처 재고 기준 <code>k</code> 칩은 Quick 그래프만 바꾼다. 같은 조건이면 Lambda가 10분 동안 들고 있던 결과를 준다.</li>
+<li><b>폐쇄 후보:</b> 폐쇄 검토 화면은 처음 열 때와 필터 조건(기간·하위 %·0대 비율·반경)을 바꿀 때마다 <code>/api/closure</code>를 부른다. 근처 재고 기준 <code>k</code> 칩은 Quick 그래프만 바꾼다. 같은 조건이면 Lambda가 10분 동안 들고 있던 결과를 준다. Quick 그래프에는 이 응답을 기다리지 않고 고른 조건을 바로 넘긴다. 선택한 대여소는 직접 고른 대여소(없으면 ‘1위’)를 넘기고, 지금 조건의 후보가 아니면 1위로 바꾸는 규칙은 웹과 Quick SQL(<code>pick</code>)이 같다. 응답으로 값이 바뀌면 같은 그래프를 한 번 더 조회하기 때문이다(12-17에 고침: 열 때 Quick 조회 9번 → 5번).</li>
 </ol>
 
 <h2 id="h-request-flow-screens">화면별 요청</h2>
