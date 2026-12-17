@@ -279,7 +279,7 @@ dialog#zd svg{min-width:1000px;max-height:calc(100vh - 110px)}
 <div class="tile"><b>288</b><span>하루 실시간 회차</span></div>
 <div class="tile"><b>$35</b><span>파이프라인 운영비(월) <span class="est">추정</span>, 그중 실버 정제 약 $26. 실제 청구는 Quick 요금이 더해져 훨씬 크다</span></div>
 </div>
-<p>월 비용 $35.46은 측정한 사용량과 운영자 웹 사용량 가정을 서울 정가로 계산한 <span class="est">추정</span>이고, 무료 사용량은 빼지 않았다. 가장 큰 항목은 실버 정제 Spark 작업(약 $25.64, 워커 10개)이고 나머지 전부가 약 $9.8다. 실버 작업이 워커 40개로 돌던 12-10 밤~12-11 오전 기준으로는 월 약 $111이었다. 이 산정에는 Quick 계정 요금(월 $250)과 Quick 사용자 6명 요금(1명 월 $24), 세금이 들어 있지 않다. 그래서 실제 청구는 훨씬 크다. 12-14 Cost Explorer로 본 12-01~12-13 청구는 $256.28이고, 그중 QuickSight가 $153.64다(13장 표는 12-14 일부까지 넣은 누계 $258.90, QuickSight $155.23). 자세한 내역과 둘의 차이는 13장 <a href="#cost-breakdown">서비스별 비용</a>에 있다.</p>
+<p>월 비용 $35.75는 측정한 사용량과 운영자 웹 사용량 가정을 서울 정가로 계산한 <span class="est">추정</span>이고, 무료 사용량은 빼지 않았다. 가장 큰 항목은 실버 정제 Spark 작업(약 $25.64, 워커 10개)이고 나머지 전부가 약 $10.1다. 실버 작업이 워커 40개로 돌던 12-10 밤~12-11 오전 기준으로는 월 약 $111이었다. 이 산정에는 Quick 계정 요금(월 $250)과 Quick 사용자 6명 요금(1명 월 $24), 세금이 들어 있지 않다. 그래서 실제 청구는 훨씬 크다. 12-14 Cost Explorer로 본 12-01~12-13 청구는 $256.28이고, 그중 QuickSight가 $153.64다(13장 표는 12-14 일부까지 넣은 누계 $258.90, QuickSight $155.23). 자세한 내역과 둘의 차이는 13장 <a href="#cost-breakdown">서비스별 비용</a>에 있다.</p>
 
 <h2 id="h-services">쓰는 서비스</h2>
 <div class="scroll"><table class="stack">
@@ -469,14 +469,15 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 <p>반대로 <b>정각 재고와 예상 재고가 모두 기준 N대 이상</b>인 곳은 <b>회수할 곳</b> 후보다. N은 10, 15, 20 중 화면에서 고르고 처음에는 15다(2026-12-15 3·5·10에서 바꿈). 예를 들어 ST-277은 17시 재고 14대, 예상 재고 20.6대라 N=10에서만 후보다. 예상 재고가 많아도 지금 재고가 N대보다 적으면 후보가 아니다.</p>
 
 <h2 id="h-pairs">재배치 짝</h2>
-<p>대여소마다(그 N에서 자기가 회수할 곳이면 빼고) 반경(500m, 1km) 안의 회수 후보를 예상 재고가 많은 순으로, 같으면 가까운 순으로 3곳까지 붙인다. 반경 2개 × N 3개 = 6가지를 미리 다 계산해 두고 화면에서 고른 조합을 보여 준다. ST-3128은 1km·N=15에서 후보 22곳, 500m·N=15에서 6곳이다(같은 회차의 정각 재고·예상 재고로 지금 기준 N을 다시 센 값).</p>
+<p>대여소마다(그 N에서 자기가 회수할 곳이면 빼고) 최소 거리(1km, 2km) <b>이상 떨어진</b> 회수할 곳을 가까운 순으로 3곳 붙인다(같은 거리면 대여소 ID 순). 가까운 회수할 곳은 이용자가 걸어가서 빌리면 되므로 트럭으로 옮길 곳에서 뺀다(2026-12-17 피드백 반영. 따릉이 이동거리는 0.5~1km 구간이 가장 많다). 최소 거리 2개 × N 3개 = 6가지를 미리 다 계산해 두고 화면에서 고른 조합을 보여 준다. 1km 넘는 거리는 골드 이웃 목록(1km 안)에 없으므로 기준값 대여소 좌표로 같은 하버사인 식을 써서 Lambda가 잰다. ST-3128은 N=15에서 1km 안에 회수할 곳이 22곳(500m 안 6곳)이라 걸어서 빌릴 곳이 있고, 짝은 1km 넘는 곳에서 나온다(같은 회차의 정각 재고·예상 재고에 지금 기준 N과 짝 규칙을 다시 적용한 값).</p>
 <table class="stack">
-<thead><tr><th>1km · N=15 짝</th><th class="n">거리</th><th class="n">예상 재고</th></tr></thead>
+<thead><tr><th>1km 이상 · N=15 짝</th><th class="n">거리</th><th class="n">예상 재고</th></tr></thead>
 <tbody>
-<tr><td>ST-2045 “2728.마곡나루역 3번 출구”</td><td class="n">617.9m</td><td class="n">93.9</td></tr>
-<tr><td>ST-3251 “5096. LG사이언스파크 E14동”</td><td class="n">114.9m</td><td class="n">62.4</td></tr>
-<tr><td>ST-2871 “5052. 마곡역 7번출구”</td><td class="n">994.7m</td><td class="n">60.5</td></tr>
+<tr><td>ST-3370 “6182.오스템임플란트비전타워”</td><td class="n">1,000.6m</td><td class="n">52.6</td></tr>
+<tr><td>ST-3263 “5100. 강서도로사업소”</td><td class="n">1,145.2m</td><td class="n">19.2</td></tr>
+<tr><td>ST-2492 “6184. 한강버스 마곡 선착장”</td><td class="n">1,401.4m</td><td class="n">19.3</td></tr>
 </tbody></table>
+<p>2km 이상을 고르면 ST-510 “1108. 공항시장역 2번출구 뒤”(2,109.7m)부터 세 곳이다.</p>
 <p>보충할 곳 2위는 ST-52(−15.5), 3위는 ST-3239(−14.4)였다.</p>
 
 <h2 id="h-1710">17:10 회차: 판정은 그대로, 재고만 새로</h2>
@@ -489,7 +490,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 <tr><td>4·5</td><td>0 / 12</td><td>500m 안 대여소 12곳 중 0대인 곳 0곳</td></tr>
 </tbody></table>
 <p>지도 파일은 ETag(S3 객체의 버전 표식) 조건부 쓰기로 덮어쓴다. 앞 회차가 늦게 도착해도 이미 게시된 새 회차를 덮지 못한다. 브라우저는 60초마다 이 파일을 다시 받는다.</p>
-<figure><img class="shot" src="assets/relocation-select.png" alt="재배치 화면에서 대여소 하나를 골라 그 둘레로 확대된 지도와 재배치 짝 선 세 개" loading="lazy" onerror="this.parentElement.remove()"><figcaption>재배치 화면에서 대여소를 고르면 회수 거리 둘레로 확대되고 짝이 선으로 그려진다(예시 화면은 다른 대여소다).</figcaption></figure>
+<figure><img class="shot" src="assets/relocation-select.png" alt="재배치 화면에서 대여소 하나를 골라 짝까지 들어오게 확대된 지도와 1km 넘게 떨어진 회수할 곳으로 이어진 재배치 짝 선 세 개" loading="lazy" onerror="this.parentElement.remove()"><figcaption>재배치 화면에서 대여소를 고르면 그 대여소와 짝 세 곳이 다 들어오게 확대되고 짝이 선으로 그려진다. 1km 이상·2km 이상 칩을 바꾸면 새 짝에 맞춰 다시 확대·축소된다. 더 가까운 초록 점(회수할 곳)은 걸어서 빌릴 수 있는 거리라 짝이 아니다(12-17 16시 판정, 1km 이상·N=15. 예시 화면은 다른 대여소다).</figcaption></figure>
 
 <div class="note"><b>왜 정각에 한 번만 판정하나.</b> 예상 재고는 정각 재고에서 그 시각부터 정시 2개의 순유출을 빼서 구한다. 17:30 재고로 다시 계산하면 17시 칸 중 이미 지나간 순유출이 재고에 반영된 채로 한 번 더 빠진다(골드 테이블 설계 21판의 팀 결정). 그래서 판정은 정각 재고로 한 번만 하고 같은 시간 안의 회차는 그 판정을 다시 쓴다. 지금 재고는 매 회차 새로 보여 주므로 이미 채워진 곳은 화면에서 알 수 있다.</div>
 </article>
@@ -1499,7 +1500,7 @@ FROM gongcha_dev_raw.batch_status GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
 <div class="tiles">
 <div class="tile"><b>$2.58</b><span>골드 월 비용 <span class="est">추정</span></span></div>
 <div class="tile"><b>$25.64</b><span>실버 Spark 월 비용 <span class="est">추정</span></span></div>
-<div class="tile"><b>$35.46</b><span>파이프라인 운영비(월) <span class="est">추정</span>. Quick 사용자 요금·세금 제외</span></div>
+<div class="tile"><b>$35.75</b><span>파이프라인 운영비(월) <span class="est">추정</span>. Quick 사용자 요금·세금 제외</span></div>
 </div>
 
 <h2 id="h-gold-why-size">한 번 실행의 크기</h2>
@@ -2175,7 +2176,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <div class="tile"><b>61,064 → 61,055</b><span>대여 이력 12-13 하루, 원본 → 실버 행</span></div>
 <div class="tile"><b>77,160 → 69,912</b><span>정시 재고 12-13 하루, 원본 → 실버 행</span></div>
 <div class="tile"><b>약 16분</b><span>매일 실버 6단계(12-14 03:05~03:21), 그중 Glue 실행 581초</span></div>
-<div class="tile"><b>$25.64</b><span>실버 월 비용 <span class="est">추정</span>, 파이프라인 운영비 약 $35.46 중</span></div>
+<div class="tile"><b>$25.64</b><span>실버 월 비용 <span class="est">추정</span>, 파이프라인 운영비 약 $35.75 중</span></div>
 </div>
 <p>월 비용은 예약 실행의 DPU-초를 서울 단가 $0.44/DPU-시간으로 계산한 값이다. 매일 실행 6단계는 12-13에 6,420 DPU-초, 12-14에 5,841 DPU-초였다. 이 둘의 평균(6,130.5)에 30일을 곱하면 51.1 DPU-시간이다. 매월 실행 9단계는 12-10에 25,893 DPU-초(7.2 DPU-시간)였다. 이틀 평균으로 계산했으므로 <span class="est">추정</span>이다. 계산 방법은 <a href="#cost-basis">13장</a>에 있다.</p>
 <div class="note"><b>작업자 수가 바뀌었다.</b> 이 작업은 12-07~12-10 오전에 G.1X 2개, 12-10 낮(매월 실행 포함)에 10개로 돌다가, 12-10 23:12(재고 전 기간 재작성)부터 12-11 오전 실행까지 40개로 돌았다. 12-12 03:00 실행부터는 다시 10개로 돈다(<code>get-job-runs</code>의 <code>NumberOfWorkers</code>). 작업 설정의 마지막 수정 시각은 2026-12-11 14:19다. 누가 어떤 이유로 바꿨는지는 기록에서 찾지 못했다. 작업 하나에 걸린 시간은 40개일 때와 큰 차이가 없다. 예를 들어 대여 준비 단계(prepare, 정제 결과를 임시 위치에 만드는 단계)는 12-11에 153초, 12-14에 134초 걸렸다.</div>
@@ -2591,8 +2592,8 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <div class="scroll"><table>
 <thead><tr><th>파일</th><th>내용</th><th>모양</th><th class="n">크기</th><th>읽는 곳</th></tr></thead>
 <tbody>
-<tr><td><code>stations.json.gz</code></td><td>지금 운영 중인 대여소. <code>station_info</code>에 <code>dong_info</code>의 구·동 이름을 붙임</td><td><code>columns</code>(19열)와 <code>rows</code>(2,745행). 열은 이름·좌표·거치대·행정동·가까운 역·대응 기상 지점(<code>aws_stn_id</code>)·최근 30·90일 0대 시간 등</td><td class="n">136KB</td><td>Lambda(대여소 ID와 기상 지점만), 웹 재배치·폐쇄 검토</td></tr>
-<tr><td><code>neighbors.json.gz</code></td><td>1km 안 대여소 쌍(<code>station_neighbor</code>)</td><td>대여소마다 <code>[[이웃 ID, 거리 m], …]</code>를 가까운 순으로. 55,902쌍</td><td class="n">282KB</td><td>Lambda(짝, 주변 0대), 웹 폐쇄 검토</td></tr>
+<tr><td><code>stations.json.gz</code></td><td>지금 운영 중인 대여소. <code>station_info</code>에 <code>dong_info</code>의 구·동 이름을 붙임</td><td><code>columns</code>(19열)와 <code>rows</code>(2,745행). 열은 이름·좌표·거치대·행정동·가까운 역·대응 기상 지점(<code>aws_stn_id</code>)·최근 30·90일 0대 시간 등</td><td class="n">136KB</td><td>Lambda(대여소 ID, 기상 지점, 좌표: 짝 거리), 웹 재배치·폐쇄 검토</td></tr>
+<tr><td><code>neighbors.json.gz</code></td><td>1km 안 대여소 쌍(<code>station_neighbor</code>)</td><td>대여소마다 <code>[[이웃 ID, 거리 m], …]</code>를 가까운 순으로. 55,902쌍</td><td class="n">282KB</td><td>Lambda(주변 0대), 웹 폐쇄 검토</td></tr>
 <tr><td><code>slot/{weekday|weekend}_{rain|dry}_{0~3}.json.gz</code></td><td>비슷한 날의 시간대 이용(<code>station_weather_slot</code>)을 조건 16개로 나눔. 숫자 0~3은 기온 구간(5℃ 미만, 5~15℃, 15~25℃, 25℃ 이상)</td><td>대여소마다 <code>[같은 조건 날 수, 시간별 대여 24개, 시간별 반납 24개]</code>. 자료가 없는 조건도 빈 파일로 둔다</td><td class="n">파일당 92~229KB</td><td>Lambda(정각 판정)</td></tr>
 <tr><td><code>usage.json.gz</code></td><td>웹 이용패턴 화면이 직접 그리는 행정동·달별 이용량 등</td><td>행정동·달 목록(<code>dongs</code>, <code>months</code>)과 동 × 달 이용량·사용시간·이동거리 배열, 대여소별 운영한 달, 원천별 끝 달(<code>data_to</code>). 12-14 오후 실행분부터 있다(12-14 03:00 실행분 폴더에는 없다)</td><td class="n">259KB</td><td>웹 이용패턴</td></tr>
 <tr><td><code>base/latest.json</code></td><td>지금 쓸 실행본을 가리키는 표지</td><td><code>run_id</code>, <code>built_at</code>, <code>exported_at</code>, 파일 위치(<code>files</code>), 기온 구간 이름, 행 수(<code>counts</code>), 원천별 자료 기간(<code>sources</code>)</td><td class="n">2.6KB</td><td>Lambda(회차마다), 웹(화면을 열 때)</td></tr>
@@ -2606,10 +2607,10 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <table class="stack">
 <thead><tr><th>위치</th><th>용도</th><th>설정</th></tr></thead>
 <tbody>
-<tr><td><code>live/latest.json</code></td><td>화면이 읽는 최신 게시본. 회차마다 덮어쓴다</td><td>gzip 압축, <code>Content-Encoding: gzip</code>(브라우저가 알아서 풂), <code>Cache-Control: no-cache</code>. 20:00 회차는 풀면 775KB, 압축하면 112KB</td></tr>
+<tr><td><code>live/latest.json</code></td><td>화면이 읽는 최신 게시본. 회차마다 덮어쓴다</td><td>gzip 압축, <code>Content-Encoding: gzip</code>(브라우저가 알아서 풂), <code>Cache-Control: no-cache</code>. 12-17 16:00 회차는 풀면 1,332KB, 압축하면 233KB</td></tr>
 <tr><td><code>live/rounds/dt=YYYY-MM-DD/{회차}.json.gz</code></td><td>회차별 사본. 지난 판정을 다시 볼 때 쓴다</td><td>수명 규칙으로 7일 뒤 지운다(<code>expire-live-rounds-7d</code>). CloudFront는 읽지 못한다</td></tr>
 </tbody></table>
-<p>압축하는 이유는 코드 주석에 있다: 약 1MB가 0.14MB로 준다(2026-12-15 16:20 회차 958KB → 135KB). 파일 안의 칸은 다음과 같다.</p>
+<p>압축하는 이유는 코드 주석에 있다: 약 1.3MB가 0.23MB로 준다(2026-12-17 16:00 회차 1,332KB → 233KB). 12-17 짝을 최소 거리 규칙으로 바꾸면서 회수할 곳이 아닌 거의 모든 대여소에 여섯 조합의 짝이 붙어 135KB(12-15 16:20 회차)에서 커졌다. 파일 안의 칸은 다음과 같다.</p>
 <div class="scroll"><table>
 <thead><tr><th>칸</th><th>뜻</th><th>12-14 20:00 회차 값</th></tr></thead>
 <tbody>
@@ -2631,6 +2632,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <tr><td><code>judgment.hour_at</code></td><td>시각</td><td>판정한 정각. 다음 정각까지 같다</td><td>씀(‘[hh]시 기준’)</td></tr>
 <tr><td><code>judgment.day_types</code></td><td><code>["평일","평일"]</code></td><td>두 시간 칸의 평일·주말. 23시 판정의 둘째 칸은 다음 날로 정한다</td><td>첫째 값만 씀</td></tr>
 <tr><td><code>judgment.ns</code></td><td><code>[10, 15, 20]</code></td><td>회수할 곳 기준 N 목록. <code>recover</code>와 <code>pairs</code> 키가 이 순서를 따른다(2026-12-15 추가)</td><td>씀(고른 N의 자리 찾기)</td></tr>
+<tr><td><code>judgment.pair_min_m</code></td><td><code>[1000, 2000]</code></td><td>짝 최소 거리 목록(m). <code>pairs</code> 키의 앞자리다. 게시본의 값이 코드와 다르면 다시 판정한다(2026-12-17 추가)</td><td>안 씀(칩 값이 같다)</td></tr>
 <tr><td><code>judgment.supply_order</code></td><td>대여소 ID 목록</td><td>보충할 곳 순서</td><td>씀(순위)</td></tr>
 <tr><td><code>judgment.round</code>, <code>base_run_id</code>, <code>kma_round</code></td><td>회차, 실행 ID, 회차</td><td>판정한 회차, 판정에 쓴 기준값, 오늘 비를 읽은 매분 기상 회차</td><td>안 씀</td></tr>
 <tr><td><code>judgment.weather[지점 번호]</code></td><td><code>{rain, rn_day, ta24, ta_hours, band}</code></td><td>비 여부(오늘 누적 1mm 이상), 오늘 누적 강수 mm, 지난 24시간 평균 기온, 평균에 들어간 정각 파일 수(최대 24), 기온 구간 이름(예: <code>"5~15℃"</code>). <code>ta_hours</code>는 파일이 없으면 <code>0</code>이고, 나머지 넷은 못 정하면 <code>null</code></td><td><code>ta_hours</code> 빼고 씀(상세의 ‘비슷한 날’ 칸, Quick 그래프 매개변수 <code>relRain</code>·<code>relBands</code>)</td></tr>
@@ -2640,7 +2642,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <tr><td><code>stations[ID].supply</code></td><td>참·거짓</td><td><code>exp &lt; 0</code></td><td>씀</td></tr>
 <tr><td><code>stations[ID].recover</code></td><td><code>[N=10, N=15, N=20]</code> 참·거짓</td><td>회수할 곳</td><td>씀(고른 N 자리)</td></tr>
 <tr><td><code>stations[ID].sim</code></td><td><code>[날 수, 합친 기온 구간 이름 또는 null]</code></td><td>첫 시간 칸의 비슷한 날</td><td>씀</td></tr>
-<tr><td><code>stations[ID].pairs</code></td><td><code>{"500_10": [회수할 곳 수, [[ID, 거리 m, 예상 재고], …최대 3]], …}</code></td><td>키는 <code>{거리}_{N}</code>(<code>500_10</code>~<code>1000_20</code> 여섯 개). 그 N에서 자기가 회수할 곳이거나 거리 안에 회수할 곳이 없으면 그 키가 없고, 여섯 키가 다 없으면 <code>pairs</code> 칸이 없다</td><td>씀(고른 거리·N 키)</td></tr>
+<tr><td><code>stations[ID].pairs</code></td><td><code>{"1000_10": [[ID, 거리 m, 예상 재고], …최대 3], …}</code></td><td>키는 <code>{최소 거리}_{N}</code>(<code>1000_10</code>~<code>2000_20</code> 여섯 개). 그 거리 이상 떨어진 회수할 곳을 가까운 순으로. 그 N에서 자기가 회수할 곳이거나 그 거리 이상 떨어진 회수할 곳이 없으면 그 키가 없고, 여섯 키가 다 없으면 <code>pairs</code> 칸이 없다. 12-17 전에는 <code>{"500_10": [거리 안 회수할 곳 수, [[…]]]}</code> 모양이었다</td><td>씀(고른 거리·N 키)</td></tr>
 <tr><td><code>unknown[ID]</code></td><td><code>{name, lat, lon, rack_count}</code></td><td>기준값에 없는 대여소(맨 위 칸)</td><td>안 씀</td></tr>
 </tbody></table></div>
 <p>상태마다 있는 칸이 다르다. <code>judged</code>는 <code>stock</code>·<code>exp</code>·<code>supply</code>·<code>recover</code>·<code>sim</code>, <code>no_similar</code>는 <code>stock</code>·<code>sim</code>, <code>no_weather</code>는 <code>stock</code>, <code>no_live</code>는 <code>state</code>만 있다. <code>pairs</code>는 상태와 상관없이 회수할 곳이 가까이 있으면 붙는다. 12-14 17:00 회차는 <code>judged</code> 2,718곳(그중 <code>pairs</code> 있음 1,532곳), <code>no_similar</code> 27곳(모두 <code>pairs</code> 있음)이었다.</p>
@@ -2692,7 +2694,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <tr><td>예약 동시 실행</td><td>1</td><td>“회차 순서대로 하나씩 처리한다. 밀린 알림은 최대 10분까지 기다렸다가 처리하고, 더 늦은 회차는 Lambda가 버린다.” (<code>12_map.sh</code> 주석)</td></tr>
 <tr><td>비동기 호출 설정</td><td>재시도 2회, 이벤트 최대 600초</td><td>위와 같은 주석. 기획안 4장의 “원본을 저장한 뒤 게시만 실패한 회차는 같은 회차를 다시 게시”를 재시도가 맡는다</td></tr>
 <tr><td><code>STALE_ROUNDS</code></td><td>1</td><td>직전 회차와 모든 대여소 재고가 같으면 원천이 멈춘 것으로 보고 게시하지 않는다. 11-29~12-11 연속 회차 3,287쌍에서 직전 회차와 똑같은 응답은 새벽을 포함해 한 번도 없었다(<code>handler.py</code> 머리말)</td></tr>
-<tr><td>게시본 압축</td><td>gzip</td><td>약 1MB → 0.14MB (<code>put_latest</code> 주석)</td></tr>
+<tr><td>게시본 압축</td><td>gzip</td><td>약 1.3MB → 0.23MB (<code>put_latest</code> 주석, 12-17)</td></tr>
 <tr><td>런타임·메모리·제한 시간</td><td>Python 3.12, 1024MB, 60초</td><td>문서에 남은 이유는 없다. 12-13 실측은 가장 긴 실행 2.7초, 메모리 최대 143MB였다</td></tr>
 <tr><td>로그 보존</td><td>14일</td><td>문서에 남은 이유는 없다. 우리 스크립트가 만든 다른 로그 그룹도 14일이다. 실버 Spark와 워크플로 로그 그룹은 보존 기간이 없다(<a href="#logs">11장 로그</a>)</td></tr>
 <tr><td>환경 변수</td><td><code>RAW_BUCKET</code>, <code>MAP_BUCKET</code>, <code>STALE_ROUNDS</code></td><td>버킷 이름과 확인 회차 수만 넘긴다. 키나 비밀값은 없다</td></tr>
@@ -2706,7 +2708,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <thead><tr><th>선택</th><th>이유</th><th>출처</th></tr></thead>
 <tbody>
 <tr><td>S3 알림으로 실행(대안: Scheduler로 회차 1분 뒤 실행)</td><td>수집이 끝나자마자 게시한다. 정해진 시각에 도는 방식은 수집이 늦으면 한 회차씩 밀린다</td><td>지도 구성 계획 ‘정한 것’(사용자 결정)</td></tr>
-<tr><td>짝을 Lambda가 미리 계산</td><td>재배치 화면이 1km 안 쌍 약 5.6만 개를 받지 않아도 되고, 계산 규칙이 한 곳에만 있다. 거리·N 여섯 조합을 다 계산해 두고 화면은 고른 조합만 읽는다. 폐쇄 검토 화면은 고른 후보의 반경 안 대안 대여소를 지도에 칠하려고 <code>neighbors.json.gz</code>를 따로 받는다. 대안 수와 가장 가까운 대안 거리는 <code>/api/closure</code>의 Athena 조회가 계산한다</td><td>지도 구성 계획 ‘정한 것’, <code>지도_계획_그림/README.md</code></td></tr>
+<tr><td>짝을 Lambda가 미리 계산</td><td>계산 규칙이 한 곳에만 있고, 화면은 회수할 곳 전체와 거리를 재지 않아도 된다(12-17부터 1km 넘는 곳을 찾으므로 이웃 목록이 아니라 대여소 좌표로 잰다). 최소 거리·N 여섯 조합을 다 계산해 두고 화면은 고른 조합만 읽는다. 폐쇄 검토 화면은 고른 후보의 반경 안 대안 대여소를 지도에 칠하려고 <code>neighbors.json.gz</code>를 따로 받는다. 대안 수와 가장 가까운 대안 거리는 <code>/api/closure</code>의 Athena 조회가 계산한다</td><td>지도 구성 계획 ‘정한 것’, <code>지도_계획_그림/README.md</code></td></tr>
 <tr><td>비슷한 날 칸을 하루 평균이 아니라 합계로</td><td>날 수가 5일 미만이면 옆 기온 구간을 더해야 하는데, 합계여야 그대로 더할 수 있다</td><td>지도 구성 계획 ‘기준값 내보내기’, <code>build_mart.py</code>의 지도 기준값 내보내기, <code>handler.py</code>의 <code>similar</code></td></tr>
 <tr><td>비슷한 날 칸을 조건 16개 파일로 나눔</td><td>Lambda는 오늘 조건과 옆 구간 파일만 읽는다</td><td>같은 곳</td></tr>
 <tr><td>정각에 한 번만 판정</td><td>지난 시간의 순유출을 두 번 빼지 않게 한다(1장 <a href="#trace-live">실시간 회차 하나 따라가기</a>)</td><td>골드 설계 21판</td></tr>
@@ -2751,7 +2753,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <tbody>
 <tr><td>보충할 곳 (<code>supply</code>)</td><td>예상 재고 &lt; 0 (반올림한 값)</td><td>지도 빨강, 순위. 예상 재고가 낮은 순, 같으면 정각 재고 0대인 곳 먼저, 그다음 대여소 ID 순(<code>supply_order</code>)</td></tr>
 <tr><td>회수할 곳 (<code>recover</code>)</td><td>min(정각 재고, 예상 재고) ≥ N. N = 10·15·20 세 값을 모두 계산해 <code>[참, 참, 거짓]</code>처럼 둔다. 정각 재고도 보는 것은 반납이 몰리는 시간에 지금 0대인 곳이 아직 오지 않은 자전거 때문에 회수할 곳이 되지 않게 하려는 것이다(골드 설계 21판, 19판에서 바꿈). 예상 재고도 보므로 지금은 많아도 두 시간 안에 빠져나갈 곳은 빠진다</td><td>화면에서 고른 N의 값으로 지도 초록</td></tr>
-<tr><td>짝 (<code>pairs</code>)</td><td>대여소마다(그 N에서 자기가 회수할 곳이면 빼고) 거리 500m·1km × N 10·15·20의 여섯 조합에서, 거리 안 회수할 곳 수와 상위 3곳 <code>[ID, 거리, 예상 재고]</code>. 예상 재고가 많은 순, 같으면 가까운 순, 그다음 대여소 ID 순</td><td>보충할 곳을 고르면 선으로 이어 그림. 다른 대여소를 골라도 보인다</td></tr>
+<tr><td>짝 (<code>pairs</code>)</td><td>대여소마다(그 N에서 자기가 회수할 곳이면 빼고) 최소 거리 1km·2km × N 10·15·20의 여섯 조합에서, 그 거리 이상 떨어진 회수할 곳 중 가까운 3곳 <code>[ID, 거리, 예상 재고]</code>. 같은 거리면 대여소 ID 순. 거리는 기준값 <code>stations</code>의 좌표로 골드 <code>station_neighbor</code>와 같은 하버사인 식(1km 안 55,042쌍으로 맞춰 보니 차이 0m). 가까운 곳은 걸어서 빌리면 되므로 뺀다(2026-12-17. 전에는 500m·1km 안에서 예상 재고가 많은 순)</td><td>보충할 곳을 고르면 선으로 이어 그림. 다른 대여소를 골라도 보인다</td></tr>
 </tbody></table>
 <p>판정하지 않는 대여소는 상태만 남긴다.</p>
 <table class="stack">
@@ -2803,7 +2805,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <p>예약 동시 실행이 1이라 실행은 한 번에 하나다. 알림이 겹치면 Lambda의 비동기 대기열에서 기다리고, 600초가 지난 알림은 버린다(<a href="#map-why">왜 S3 알림 + Lambda인가</a>).</p>
 
 <h2 id="h-map-order-hour">판정은 그 시간의 첫 게시 회차가 한다</h2>
-<p>게시본의 <code>judgment.hour_at</code>이 이번 회차의 시각(정각으로 내린 값)과 같으면 판정을 그대로 가져다 쓴다. 다르면, 즉 이번 회차가 그 시간에 처음 게시되는 회차이면 판정을 새로 한다. 게시본의 <code>judgment.ns</code>(회수 기준 N 목록)가 코드와 다를 때도 그 회차에서 새로 판정한다. N을 바꿔 코드를 올린 직후 다음 정각까지 옛 기준의 판정이 남지 않게 하려는 것이다. 이때는 정각 재고가 아니라 그 회차 재고로 계산하므로, 정각부터 그 회차까지 빠져나간 몫이 한 번 더 빠진다(1장 <a href="#trace-live">실시간 회차 하나 따라가기</a>의 ‘왜 정각에 한 번만 판정하나’). N을 바꾼 그 한 시간에만 생기는 차이로 받아들였다. 2026-12-15에는 16:20 회차가 이렇게 판정했고 17시부터 정각 판정으로 돌아갔다. 보통은 정각 회차(xx:00)가 판정한다.</p>
+<p>게시본의 <code>judgment.hour_at</code>이 이번 회차의 시각(정각으로 내린 값)과 같으면 판정을 그대로 가져다 쓴다. 다르면, 즉 이번 회차가 그 시간에 처음 게시되는 회차이면 판정을 새로 한다. 게시본의 <code>judgment.ns</code>(회수 기준 N 목록)나 <code>judgment.pair_min_m</code>(짝 최소 거리, 12-17 추가)이 코드와 다를 때도 그 회차에서 새로 판정한다. 기준을 바꿔 코드를 올린 직후 다음 정각까지 옛 기준의 판정이 남지 않게 하려는 것이다. 이때는 정각 재고가 아니라 그 회차 재고로 계산하므로, 정각부터 그 회차까지 빠져나간 몫이 한 번 더 빠진다(1장 <a href="#trace-live">실시간 회차 하나 따라가기</a>의 ‘왜 정각에 한 번만 판정하나’). N을 바꾼 그 한 시간에만 생기는 차이로 받아들였다. 2026-12-15에는 16:20 회차가 이렇게 판정했고 17시부터 정각 판정으로 돌아갔다. 12-17 짝 규칙 변경은 15:55에 올려 다음 회차가 16:00 정각 회차였으므로 이 차이가 없었다. 보통은 정각 회차(xx:00)가 판정한다.</p>
 <p>정각 회차가 빠지면 그 시간의 다음 회차가 대신 판정하고, 그 회차의 재고를 정각 재고로 쓴다. 12-14 15:25~16:20에는 수집 Lambda가 실패해 원본 파일이 생기지 않았다(<a href="#live-missed">4장 놓친 회차와 실패</a>). 알림이 오지 않았으므로 지도는 15:20 게시본에 머물렀다. 16시 판정은 16:25 회차가 했다(<code>judgment.round</code> = <code>20261214T1625</code>).</p>
 <ul>
 <li><b>기준값이 바뀌는 때:</b> Lambda는 회차마다 <code>base/latest.json</code>을 읽어 새 <code>run_id</code>를 알아챈다. 하지만 시간 중간에 바뀌면 그 시간의 판정은 판정할 때 쓴 기준값(<code>judgment.base_run_id</code>)을 유지하고, 새 기준값은 다음 정각 판정부터 쓴다(5분마다 다시 계산하는 <code>live</code>의 주변 0대 수와 <code>unknown</code> 목록은 바뀐 기준값을 바로 쓴다). 게시본 맨 위의 <code>base</code>는 늘 지금 기준값을 가리킨다.</li>
@@ -2819,7 +2821,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <tr><td>12-13</td><td class="n">288</td><td class="n">0</td><td>하루 모든 회차</td></tr>
 <tr><td>12-14 (20:00까지)</td><td class="n">229</td><td class="n">0</td><td>15:25~16:20의 12회차는 원본 파일이 없어 실행되지 않음</td></tr>
 </tbody></table></div>
-<p>12-13 하루 실행 시간: 정각 판정 회차 24번은 가운데값 1.96초(가장 긺 2.7초), 나머지 264번은 가운데값 0.66초(가장 긺 1.3초). 메모리는 최대 143MB, 새 실행 환경으로 시작한 것은 13번이었다. 12-11~12-14 로그에 오류, 시간 초과, 조건부 쓰기 거부는 한 건도 없었고, 예전 오류 경보(<code>gongcha-dev-live-map-publisher-errors</code>)는 12-11 11:38부터 12-15에 지울 때까지 계속 정상(OK)이었다.</p>
+<p>12-13 하루 실행 시간: 정각 판정 회차 24번은 가운데값 1.96초(가장 긺 2.7초), 나머지 264번은 가운데값 0.66초(가장 긺 1.3초). 메모리는 최대 143MB, 새 실행 환경으로 시작한 것은 13번이었다. 12-11~12-14 로그에 오류, 시간 초과, 조건부 쓰기 거부는 한 건도 없었고, 예전 오류 경보(<code>gongcha-dev-live-map-publisher-errors</code>)는 12-11 11:38부터 12-15에 지울 때까지 계속 정상(OK)이었다. 12-17 짝을 최소 거리 규칙으로 바꾼 뒤에는 정각 판정이 16:00 회차 11.4초(새 실행 환경으로 시작, 메모리 최대 132MB), 나머지 회차가 0.94초(16:10)로 길어졌다. 늘어난 시간은 대부분 짝 거리 계산이다(회수할 곳이 아닌 대여소 약 2,200곳 × 회수할 곳 약 1,100곳, 로컬에서 하버사인 약 250만 번에 0.85초).</p>
 <div class="warn"><b>15분 동안 성공한 실행이 없으면 경보가 간다.</b> CloudWatch 경보 <code>gongcha-dev-live-map-stale</code>(12-15)는 Lambda의 성공한 실행 수(<code>Invocations − Errors</code>, 5분 합계)가 5분 구간 3개 연속 1 미만이면 SNS 주제 <code>gongcha-dev-alerts</code>로 메일을 보낸다. 실행이 아예 없어도(지표 없음) 울리므로 Lambda 오류와, 원본 파일이 안 생기거나(위 15:25~16:20) S3 알림이 끊겨 Lambda가 불리지 않는 경우를 함께 잡는다. 수집이 원인이면 대여소 수집 경보(<code>gongcha-dev-live-station_live-failed</code>)가 함께 온다. 정상 종료하며 게시를 건너뛴 실행(<code>skipped_stale</code>, <code>skipped_not_newer</code>)은 성공으로 센다. 게시 로그(<code>status=published</code>)를 지표로 세는 방식은 문서를 쓴 계정에 로그 지표 필터 권한이 없어 쓰지 않았다. 12-11~12-15 지표로 돌려 보면 12-14 대여소 수집 중단 때 한 번만 울린다. 그동안 화면은 직전 게시본을 보인다(<a href="#alerts">11장 알림</a>). 이 경보가 예전 오류 경보(<code>gongcha-dev-live-map-publisher-errors</code>, 15분 연속 오류)를 포함해 12-15에 그 경보를 지웠다.</div>
 </article>
 
@@ -2910,7 +2912,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <div class="tiles">
 <div class="tile"><b>$0.31</b><span>Quick 몫 월 비용 <span class="est">추정</span></span></div>
 <div class="tile"><b>0.67GB</b><span>대시보드 SPICE 9개</span></div>
-<div class="tile"><b>$35.46</b><span>파이프라인 운영비(월) <span class="est">추정</span>. Quick 사용자 요금·세금 제외</span></div>
+<div class="tile"><b>$35.75</b><span>파이프라인 운영비(월) <span class="est">추정</span>. Quick 사용자 요금·세금 제외</span></div>
 </div>
 <p>구성현황 비용표의 Quick 몫은 두 줄이다. SPICE 용량 0.67GB × $0.38/GB = 월 $0.25, Athena 조회(SPICE 새로고침 하루 9쿼리, 폐쇄 검토 직접 조회는 월 100번 조작 <b>가정</b>) 월 $0.06이다. Quick 사용자 요금은 넣지 않았다. 팀원 Author와 Admin은 이 대시보드 전부터 계정에 있던 사용자라서다. 실제 청구에는 Quick 계정 요금(<code>Amazon-Q-QS-Fee</code>, 월 $250)과 사용자 6명 요금(1명 월 $24)이 붙어, 12월 청구의 약 6할을 차지한다(13장). 기획안 8장은 Admin 1명·Author 1명·SPICE 20GB로 월 $48을 잡았다. 운영자 Reader를 등록하면 1명당 월 $3이 더해진다. 서비스별 내역은 13장 <a href="#cost-breakdown">서비스별 비용</a>에 있다.</p>
 <p class="note">계정에는 대시보드 데이터 세트 말고도 팀원 EDA와 초기 확인용(<code>gongcha-mart-station-info</code> 등) SPICE 데이터 세트가 103개 있다(합계 약 0.72GB, 새로고침 일정 없음, 12-14 조회). 이 용량은 위 비용 산정에 들어 있지 않다.</p>
@@ -2984,8 +2986,10 @@ python infra/quick/build_dashboard.py ingest</code></pre>
 <p>시트 매개변수 <code>cls*</code> 7개가 두 데이터 세트의 같은 매개변수에 연결돼 있어, 하나를 바꾸면 두 데이터 세트가 함께 다시 조회된다. <code>closure_base.sql</code>의 규칙은 이렇다.</p>
 <ol class="steps">
 <li><span class="what">기간 정하기</span>골드 <code>station_month</code>의 마지막 달에서 거꾸로 3개월 또는 12개월, 아니면 고른 시작~끝 달.</li>
-<li><span class="what">대여소별 지표</span>그 기간의 운영 일수, 하루 평균 이용(대여+반납), 0대 시간 비율, 반경 안 대안의 재고. 운영 일수가 0인 대여소는 뺀다.</li>
-<li><span class="what">폐쇄 후보</span>하루 평균 이용이 하위 <code>pPct</code>% 안이고, 0대 시간 비율이 <code>pZeroMax</code>% 이하이고, 반경 안에 다른 대여소가 1곳 이상인 곳. 이용이 적은 순으로 순위를 매긴다.</li>
+<li><span class="what">대여소별 지표</span>그 기간의 운영 일수, 하루 평균 이용(대여+반납), 0대 시간 비율, 반경 안 대여소 전체의 재고(골드가 미리 센 값이라 아래 대안 규칙과 달리 이용이 적은 곳도 들어간다). 운영 일수가 0인 대여소는 뺀다.</li>
+<li><span class="what">이용이 적은 곳</span>하루 평균 이용이 하위 <code>pPct</code>% 안이고, 0대 시간 비율이 <code>pZeroMax</code>% 이하인 곳(<code>low</code>). 폐쇄 후보는 이 안에서만 나온다.</li>
+<li><span class="what">대안</span>반경 안의 지금 운영 대여소 중 이용이 적은 곳이 아닌 곳. 그래서 폐쇄 후보와 대안은 겹치지 않는다(12-17 사용자 결정. 전에는 다른 후보도 대안으로 세어, 서로를 대안 삼아 둘 다 후보가 되는 곳이 기본 조건에서 36곳 있었다).</li>
+<li><span class="what">폐쇄 후보</span>이용이 적은 곳 중 대안이 1곳 이상인 곳. 이용이 적은 순으로 순위를 매긴다. 기본 조건(최근 12개월·10%·30%·300m)에서 126곳이다(12-17, 전 규칙 162곳).</li>
 <li><span class="what">선택한 대여소</span>고른 대여소가 지금 조건의 후보면 그곳, 아니면 순위 1위(SQL의 <code>pick</code>).</li>
 </ol>
 <p>웹의 폐쇄 후보 목록(<code>/api/closure</code>)도 같은 <code>closure_base.sql</code> 파일에 조건을 넣어 Athena로 조회한다(9장 <a href="#api">조회 API</a>). 그래서 웹 순위와 Quick 그래프의 선택 규칙이 같다. Quick에서 폐쇄 검토 시트 전체를 열면 조건을 한 번 바꿀 때 직접 조회 그래프·표 10개가 각자 쿼리를 보낸다. 웹 화면은 그중 5개만 임베드하고, 후보 목록은 <code>/api/closure</code> 쿼리 1개로 읽는다. 쿼리마다 실제 읽는 양은 작지만 Athena는 쿼리당 최소 10MB를 과금한다(구성현황 6장).</p>
@@ -2994,7 +2998,7 @@ python infra/quick/build_dashboard.py ingest</code></pre>
 <article data-page="quick-sheets">
 <p class="crumb">8장 Quick 대시보드</p>
 <h1>시트 3개</h1>
-<p class="lead">대시보드에는 시트가 세 개 있다. 재배치, 폐쇄 검토, 이용패턴이다. 그래프·표 34개, 매개변수 22개, 계산 필드 41개, 필터 그룹 20개로 이뤄져 있고, 지금 게시된 판은 버전 25(2026-12-14 14:12)다.</p>
+<p class="lead">대시보드에는 시트가 세 개 있다. 재배치, 폐쇄 검토, 이용패턴이다. 그래프·표 34개, 매개변수 22개, 계산 필드 41개, 필터 그룹 20개로 이뤄져 있고, 지금 게시된 판은 버전 26(2026-12-17 15:33, 대안 규칙 변경)이다.</p>
 <div class="meta"><span>기준일 2026-12-14</span><span>근거: <code>infra/quick/build_dashboard.py</code>의 <code>definition()</code>, <code>aws quicksight describe-dashboard-definition</code>(버전 25), <code>web/README.md</code>, 구성현황 3.11</span></div>
 
 <h2 id="h-quick-sheets-terms">먼저 알아 둘 말</h2>
@@ -3023,7 +3027,7 @@ python infra/quick/build_dashboard.py ingest</code></pre>
 <figure><div class="dg wide"><svg id="svg-quick-closure" viewBox="0 0 1100 670" role="img" aria-label="폐쇄 검토 시트의 배치. 왼쪽에 기간·시작·끝·하위 %·경계 이용·0대 시간 비율·반경·재고 기준·분석 자료, 가운데에 폐쇄 후보 수와 서울 지도, 오른쪽에 폐쇄 후보 순위, 아래에 선택한 대여소, 이용량 추이와 24시간 이용량, 근처 대여소와 0대 시간, 대안 대여소"></svg></div>
 <figcaption>실제 격자 좌표(<code>build_dashboard.py</code>의 <code>els</code>)를 줄여 그렸다. 초록 테두리 5개가 웹 폐쇄 검토 화면이 가져다 쓰는 그래프다. 옅게 채운 칸은 고르기 칸이고, 왼쪽 맨 위 한 줄은 ‘필터’ 제목 글이다.</figcaption></figure>
 <ul>
-<li><b>지도 색:</b> 빨강 폐쇄 후보, 검정 선택한 후보, 초록 그 대안. 하위권 후보는 대안도 폐쇄 후보인 경우가 많아, 대안을 폐쇄 후보보다 먼저 칠한다(<code>closure_station.sql</code>의 <code>map_role</code>). 대안이 폐쇄 후보인지는 대안 목록의 ‘폐쇄 후보’ 칸에 나온다.</li>
+<li><b>지도 색:</b> 빨강 폐쇄 후보, 검정 선택한 후보, 초록 그 대안(<code>closure_station.sql</code>의 <code>map_role</code>). 12-17부터 폐쇄 후보와 대안은 겹치지 않아, 반경 안의 다른 후보는 빨강으로 남는다. 이용이 적지만 대안이 없어 후보가 아닌 곳은 회색이고 대안도 아니다. 대안 목록의 ‘폐쇄 후보’ 칸(<code>alt_tag</code>)은 늘 비어 없앴다.</li>
 <li><b>근처 재고 기준(<code>clsK</code>):</b> 0·2·5대 이하. 직접 조회 매개변수가 아니라 계산 필드 <code>cls_le_k</code>가 이 값에 따라 보여 줄 비율 열을 고른다.</li>
 <li><b>고르는 법:</b> 순위 줄을 누르면 <code>clsStation</code>이 바뀌고 아래 상세가 그 대여소로 바뀐다(사용자 지정 동작 ‘대여소 고르기’).</li>
 <li><b>목업과 다른 점(구성현황 3.11):</b> 칩 대신 드롭다운, 조건 초기화는 Quick 왼쪽 위 되돌리기 단추, 근처 재고 비율은 막대 없이 숫자, 지도 점을 눌러 고르기는 안 된다. Quick 지도는 반경 원을 그리지 못한다. 서울 지도 아래에 두었던 ‘선택한 후보 주변’ 확대 지도는 12-11 결정으로 지웠다(버전 20).</li>
@@ -3085,6 +3089,7 @@ python infra/quick/build_dashboard.py datasets closure,clssel   # 두 번째 인
 <tr><td>14:11~14:12</td><td><code>analysis</code>, <code>dashboard</code></td><td>대시보드 버전 25 게시</td></tr>
 <tr><td>16:07~16:08</td><td><code>ingest</code></td><td>SPICE 9개 손 새로고침</td></tr>
 <tr><td>17:01</td><td>분석 권한 다시 주기</td><td>분석 마지막 수정 시각 17:01</td></tr>
+<tr><td>12-17 15:32~15:34</td><td><code>datasets closure,clssel</code>, <code>analysis</code>, <code>dashboard</code>, <code>datasets closure</code></td><td>대안 규칙 변경, 대시보드 버전 26 게시(바꾸기 전에 저장소 정의와 버전 25 요청 본문이 같은 것을 확인)</td></tr>
 </tbody></table>
 <p>대시보드는 2026-12-11 11:54에 처음 만들었고 12-14까지 버전 25개가 쌓였다. 주요 버전에서 바꾼 것은 구성현황 3.11 표에 있다.</p>
 
@@ -3164,14 +3169,14 @@ bash infra/14_operators.sh remove &lt;영문이름&gt;          # 삭제</code><
 <div class="tile"><b>3</b><span>화면(재배치·폐쇄 검토·이용패턴)</span></div>
 <div class="tile"><b>19</b><span>넣을 수 있는 Quick 그래프 자리(3 + 5 + 11)</span></div>
 <div class="tile"><b>0명</b><span>운영자 Quick Reader(12-14 확인)</span></div>
-<div class="tile"><b>$0.50</b><span>웹 몫 월 비용 <span class="est">추정</span></span></div>
+<div class="tile"><b>$0.66</b><span>웹 몫 월 비용 <span class="est">추정</span></span></div>
 </div>
 
 <h2 id="h-web-screens-what">화면마다 무엇을 보나</h2>
 <div class="scroll"><table>
 <thead><tr><th>화면</th><th>웹이 그리는 것</th><th>웹이 읽는 자료</th><th>Quick에서 넣는 그래프</th></tr></thead>
 <tbody>
-<tr><td>재배치<br><code>relocation.html</code><br>(첫 화면)</td><td>회수 기준(10·15·20대, 처음 15대), 짝 거리, 0대 비율 거르기 같은 보기 조건. 숫자 칸 4개(보충할 곳, 회수할 곳, 지금 0대, 부족 예상 합계), 대여소 지도와 재배치 짝 선, 보충·회수 순위, 고른 대여소의 상세</td><td>지도 버킷 <code>live/latest.json</code>(60초마다 확인), 기준값 <code>stations</code></td><td>3개: 24시간 따릉이·지하철 이용량, 24시간 0대 비율, 지난 일주일 0대였던 시간</td></tr>
+<tr><td>재배치<br><code>relocation.html</code><br>(첫 화면)</td><td>회수 기준(10·15·20대, 처음 15대), 짝 최소 거리(1km·2km 이상, 처음 1km), 0대 비율 거르기 같은 보기 조건. 숫자 칸 4개(보충할 곳, 회수할 곳, 지금 0대, 부족 예상 합계), 대여소 지도와 재배치 짝 선, 보충·회수 순위, 고른 대여소의 상세</td><td>지도 버킷 <code>live/latest.json</code>(60초마다 확인), 기준값 <code>stations</code></td><td>3개: 24시간 따릉이·지하철 이용량, 24시간 0대 비율, 지난 일주일 0대였던 시간</td></tr>
 <tr><td>폐쇄 검토<br><code>closure.html</code></td><td>기간(최근 3개월·12개월·전체·직접 고름. ‘전체’는 화면에만 있는 칩으로, 자료 첫 달~마지막 달을 ‘직접 고름’으로 조회), 이용 하위 %, 0대 시간 비율 상한, 대안 반경. 후보·대안 지도, 후보 순위, 고른 후보의 숫자</td><td><code>/api/closure</code>(Athena 조회), 기준값 <code>stations</code>·<code>neighbors</code></td><td>5개: 월별 이용 추이, 시간대별 이용, 주변 대여소, 0대 시간, 대안 대여소</td></tr>
 <tr><td>이용패턴<br><code>usage.html</code></td><td>기간·지역 고르기, 사용시간/이동거리·기온/강수량 칩, 숫자 칸 5개, 행정동 지도, 행정동 순위</td><td>기준값 <code>usage.json.gz</code>, 웹 버킷 <code>data/dongs.geojson</code>(행정동 경계 426개)</td><td>한 번에 8개, 칩으로 바꾸면 자리는 11개</td></tr>
 </tbody></table></div>
@@ -3210,7 +3215,7 @@ uv run --with 'boto3[crt]' python web/dev_server.py     # http://localhost:8765/
 <p><code>dev_server.py</code>는 화면 파일과 같은 이름의 API(<code>/api/embed</code>, <code>/api/closure</code>, <code>/map/…</code>)를 로컬에서 내준다. 처리는 배포된 Lambda와 같은 <code>src/lambda/api/core.py</code>를 부른다. 로컬 <code>config.json</code>에는 로그인 설정이 없어 로그인 없이 돈다. AWS 자격증명으로 Athena 조회, 지도 버킷 읽기, 임베드 주소 발급만 한다. 임베드 주소는 기본으로 <code>jmlee-user</code>로 발급하므로, 다른 팀원이 돌릴 때는 <code>QUICK_USER=&lt;자기 Quick 이름&gt;</code>을 함께 넘긴다.</p>
 
 <h2 id="h-web-screens-cost">비용</h2>
-<p>웹 몫은 월 약 $0.50으로 <span class="est">추정</span>한다. 운영자 5명이 근무일마다 화면을 20번 열고, 재배치 화면을 하루 1시간 켜 두는 가정이다. CloudFront $0.32, HTTP API와 조회 Lambda $0.07, 폐쇄 후보 Athena $0.05, Cognito $0.03(무료 구간을 빼지 않은 정가), 웹 버킷과 원본 요청 $0.03이다. 운영자 Quick Reader를 등록하면 1명당 월 $3이 더해진다. 파이프라인 운영비(월 약 $35.46, Quick 사용자 요금·세금 제외) 안에서의 몫은 <a href="#cost-breakdown">13장 서비스별 비용</a>에 있다.</p>
+<p>웹 몫은 월 약 $0.66으로 <span class="est">추정</span>한다. 운영자 5명이 근무일마다 화면을 20번 열고, 재배치 화면을 하루 1시간 켜 두는 가정이다. CloudFront $0.42(12-17 지도 파일 233KB), HTTP API와 조회 Lambda $0.13(12-17 메모리 1024MB), 폐쇄 후보 Athena $0.05, Cognito $0.03(무료 구간을 빼지 않은 정가), 웹 버킷과 원본 요청 $0.03이다. 운영자 Quick Reader를 등록하면 1명당 월 $3이 더해진다. 파이프라인 운영비(월 약 $35.75, Quick 사용자 요금·세금 제외) 안에서의 몫은 <a href="#cost-breakdown">13장 서비스별 비용</a>에 있다.</p>
 </article>
 
 <article data-page="cloudfront">
@@ -3268,7 +3273,7 @@ return { statusCode: 404, statusDescription: 'Not Found' };</code></pre>
 <li><b>화면 파일:</b> 모두 <code>Cache-Control: no-cache</code>로 올린다. 브라우저는 매번 바뀌었는지 묻고, 안 바뀌었으면 304로 끝난다. 스크립트 주석의 이유는 “모듈 파일 이름에 판 번호가 없어서”다.</li>
 <li><b>올릴 때마다 캐시 비우기:</b> <code>13_web.sh</code>는 파일을 올린 뒤 <code>/*</code> 전체를 무효화한다.</li>
 <li><b>경계 파일 압축:</b> <code>dongs.geojson</code>은 <code>application/json</code>으로 올린다. CloudFront 자동 압축 대상에 <code>geo+json</code>이 없어서다(스크립트 주석). 그래서 436KB가 gzip으로 약 85KB만 오간다(12-14 실측 84,563바이트. 스크립트 주석도 같은 값으로 고침).</li>
-<li><b>지도·API:</b> 캐시하지 않는다. 지도는 5분마다 바뀌고, 기획안은 “임베딩 URL 응답은 캐시 대상에서 제외합니다”라고 정했다. 지도 파일은 지도 버킷에 저장된 gzip 그대로 간다(12-14 20시대 <code>live/latest.json</code> 112KB).</li>
+<li><b>지도·API:</b> 캐시하지 않는다. 지도는 5분마다 바뀌고, 기획안은 “임베딩 URL 응답은 캐시 대상에서 제외합니다”라고 정했다. 지도 파일은 지도 버킷에 저장된 gzip 그대로 간다(12-17 16:00 회차 <code>live/latest.json</code> 233KB).</li>
 </ul>
 
 <h2 id="h-cloudfront-public">로그인 없이 받을 수 있는 것</h2>
@@ -3386,9 +3391,9 @@ return { statusCode: 404, statusDescription: 'Not Found' };</code></pre>
 <table class="stack">
 <thead><tr><th>항목</th><th>값</th></tr></thead>
 <tbody>
-<tr><td>함수</td><td><code>gongcha-dev-api</code>, Python 3.12, x86_64, 256MB, 제한 28초</td></tr>
+<tr><td>함수</td><td><code>gongcha-dev-api</code>, Python 3.12, x86_64, 1024MB(12-17에 256MB에서 늘림. 쓰는 메모리는 약 130MB지만 CPU가 메모리에 비례해서, 아래 결과 읽기), 제한 28초</td></tr>
 <tr><td>예약 동시 실행</td><td>5. 스크립트 주석의 이유는 “Athena·Quick 발급 요청이 몰리지 않게”다</td></tr>
-<tr><td>묶음</td><td><code>handler.py</code>, <code>core.py</code>, <code>sql/closure_base.sql</code>(Quick 폐쇄 검토 데이터 세트와 같은 SQL 파일). 9,361바이트, 12-14 14:55 배포. 그 뒤 저장소 <code>core.py</code>의 <code>MAP_KEYS</code>에 <code>usage</code>를 더했지만 17:01에는 화면 파일만 다시 올려 배포본에는 빠져 있다. 이 값은 로컬 <code>dev_server.py</code>만 쓰므로 AWS 동작에는 영향이 없다</td></tr>
+<tr><td>묶음</td><td><code>handler.py</code>, <code>core.py</code>, <code>sql/closure_base.sql</code>(Quick 폐쇄 검토 데이터 세트와 같은 SQL 파일). 9,843바이트, 12-17 14:46 다시 배포(결과 CSV 읽기). 12-14 배포 뒤 저장소에만 있던 <code>MAP_KEYS</code>의 <code>usage</code>도 이때 함께 올라갔다. 이 값은 로컬 <code>dev_server.py</code>만 쓰므로 AWS 동작에는 영향이 없다</td></tr>
 <tr><td>환경 변수</td><td><code>ALLOWED_DOMAINS</code>(CloudFront 주소), <code>QUICK_DASHBOARD_ID</code>=<code>gongcha-ops-dashboard</code>, <code>QUICK_NAMESPACE</code>=<code>default</code>, <code>ATHENA_WORKGROUP</code>=<code>gongcha-dev</code>, <code>MART_DB</code>=<code>gongcha_dev_mart</code>, <code>MAP_BUCKET</code>, <code>QUICK_SQL_DIR</code>, 리전·계정</td></tr>
 <tr><td>로그</td><td><code>/aws/lambda/gongcha-dev-api</code>, 14일 보관</td></tr>
 <tr><td>실행 역할</td><td><code>gongcha-dev-lambda-api-role</code>(아래)</td></tr>
@@ -3427,6 +3432,7 @@ return { statusCode: 404, statusDescription: 'Not Found' };</code></pre>
 <li><b>조건 검사:</b> 기간은 ‘최근 3개월’, ‘최근 12개월’, ‘직접 고름’ 셋 중 하나다. 하위 %는 5·10·20, 대안 반경은 300·500m, 0대 비율 상한은 0~100의 5 간격이다. ‘직접 고름’이면 시작·끝이 <code>YYYY-MM</code>이고 2023-07 ≤ 시작 ≤ 끝 ≤ 이번 달(한국 시각)이어야 한다. 그 밖은 모두 400이다. 값은 SQL에 넣기 전에 형식을 한 번 더 확인한다.</li>
 <li><b>SQL:</b> Quick 폐쇄 검토 데이터 세트와 같은 <code>closure_base.sql</code>에 조건 값을 넣고, 대여소별 지표를 고르는 SELECT를 붙인다. 그래서 웹 순위와 Quick 그래프가 같은 후보를 본다.</li>
 <li><b>Athena 대기:</b> 0.4초마다 상태를 묻고, 20초를 넘으면 쿼리를 멈추고(비용을 아끼려고) 504를 준다. API Gateway가 29초에 끊기 때문이다(<code>core.py</code> 머리말).</li>
+<li><b>결과 읽기:</b> 쿼리가 끝나면 Athena가 작업 그룹 결과 위치(<code>athena-results/</code>)에 써 둔 CSV를 S3에서 한 번에 읽는다(12-17부터). 전에는 <code>get_query_results</code>로 1,000행씩 세 번 받았는데, 256MB에서는 Athena가 끝난 뒤 결과를 받아 바꾸는 데만 2.5초(12-17 오전 68건 중간값)가 걸려 Lambda 전체가 중간값 4.0초였다. CSV로 읽고 메모리를 1024MB로 늘린 뒤 캐시 밖 조회는 Lambda 안에서 1.5~1.9초다(직접 호출 7번, 새로 켜진 첫 호출은 2.3초). CSV에서는 빈 값이 빈 글자로 오므로 <code>None</code>으로 바꾼다. 두 방식으로 받은 2,734행을 비교했을 때 모든 칸이 같았다. 결과 파일 위치를 못 받으면 예전처럼 API로 받는다.</li>
 <li><b>캐시:</b> 같은 조건의 결과는 10분 동안 다시 조회하지 않는다. 주석의 이유는 “골드는 하루 한 번 바뀐다”이다. 64개 조건까지 들고 있고, 같은 조건이 동시에 오면 한 번만 조회하고 나머지는 기다린다. 캐시는 Lambda 실행 환경의 메모리에 있어서, 동시에 떠 있는 실행 환경끼리는 나누지 않는다.</li>
 <li><b>압축:</b> 응답은 약 300KB다. 브라우저가 gzip을 받는다고 하면 8KB가 넘는 응답을 Lambda가 직접 gzip으로 줄인다(약 70KB). CloudFront는 캐시하지 않는 응답을 압축하지 않아서다(<code>handler.py</code> 주석).</li>
 </ul>
@@ -3454,7 +3460,7 @@ return { statusCode: 404, statusDescription: 'Not Found' };</code></pre>
 <tr><td>그래프 주소 발급 성공 / 거부(403)</td><td class="n">47 / 18</td></tr>
 <tr><td>폐쇄 후보 조회</td><td class="n">43번. 처리 시간 중앙값 0초(캐시), 가장 긴 것 5.1초</td></tr>
 <tr><td>청구 시간 중앙값 / 최대</td><td class="n">1.0초 / 9.4초</td></tr>
-<tr><td>메모리 최대 사용</td><td class="n">124MB(256MB 중)</td></tr>
+<tr><td>메모리 최대 사용</td><td class="n">124MB(그때 256MB 중. 12-17부터 1024MB)</td></tr>
 <tr><td>오류·시간 초과</td><td class="n">0</td></tr>
 </tbody></table></div>
 </article>
@@ -3917,7 +3923,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 </tbody></table>
 
 <h2 id="h-alerts-budget">비용 알림</h2>
-<p>AWS Budgets에 월 $100 예산이 있다고 구성현황 3.9가 적었다(콘솔에서 만듦). 이 문서를 쓴 계정(<code>jmlee-user</code>)은 <code>budgets:ViewBudget</code> 권한이 없어 예산의 받는 곳과 기준(실제·예측)을 확인하지 못했다. 이 프로젝트가 산정한 계정 월 비용은 약 $35.46이다 <span class="est">추정</span>. 산정에서 뺀 Quick 사용자 요금 같은 실제 청구는 <a href="#runbook">대응 절차</a>의 ‘비용이 튈 때’에서 Cost Explorer로 본다.</p>
+<p>AWS Budgets에 월 $100 예산이 있다고 구성현황 3.9가 적었다(콘솔에서 만듦). 이 문서를 쓴 계정(<code>jmlee-user</code>)은 <code>budgets:ViewBudget</code> 권한이 없어 예산의 받는 곳과 기준(실제·예측)을 확인하지 못했다. 이 프로젝트가 산정한 계정 월 비용은 약 $35.75다 <span class="est">추정</span>. 산정에서 뺀 Quick 사용자 요금 같은 실제 청구는 <a href="#runbook">대응 절차</a>의 ‘비용이 튈 때’에서 Cost Explorer로 본다.</p>
 
 <h2 id="h-alerts-gaps">알림이 없는 것</h2>
 <p>아래는 실패해도 메일이 오지 않는다. 계정에 이를 보는 규칙이나 경보가 없다(12-15 조회). <a href="#routine-checks">정기 점검</a>에서 눈으로 본다.</p>
@@ -4231,7 +4237,7 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <ol class="steps">
 <li><span class="what">서비스별 청구 보기</span><code>jmlee-user</code>는 Cost Explorer 조회 권한이 있다(<code>ce:GetCostAndUsage</code>). 호출마다 $0.01이 든다. 예산(Budgets)과 결제 콘솔은 권한이 없어 콘솔에서 권한 있는 사람이 본다.<pre><code>aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-14 --granularity MONTHLY \
   --metrics UnblendedCost --group-by Type=DIMENSION,Key=SERVICE</code></pre><code>End</code> 날짜는 빠진다(위는 12-01~12-13). 한 달 전체는 다음 달 1일을 넣는다. <code>UnblendedCost</code>는 할인·크레딧을 나누기 전 그 항목에 실제 붙은 금액이다.</li>
-<li><span class="what">산정과 비교</span>이 프로젝트의 산정(월 약 $35.46 <span class="est">추정</span>, 13장 <a href="#cost-breakdown">서비스별 비용</a>)은 Quick 몫으로 SPICE 용량과 조회만 넣었고 Quick 사용자 요금은 넣지 않았다(8장 <a href="#quick-why">왜 Quick인가</a>). 12-14에 12-01~12-13 청구를 보면 $256.28(세금 $23.55 포함)이다(13장 표는 12-14 일부까지 넣어 $258.90이다). 서비스별로 Quick $153.64, Glue $57.88, S3 $8.75, Athena $8.65, CloudWatch $2.96이다. Quick은 사용 유형별로 <code>Amazon-Q-QS-Fee</code> $95.77, Enterprise 사용자 월 요금 $50.16, Author Pro $7.69 등이고, Glue는 대부분 DPU 시간($56.19)이다. 서비스별·사용 유형별로 산정과 차이가 큰 줄을 찾는다(<code>--group-by Type=DIMENSION,Key=USAGE_TYPE</code>).</li>
+<li><span class="what">산정과 비교</span>이 프로젝트의 산정(월 약 $35.75 <span class="est">추정</span>, 13장 <a href="#cost-breakdown">서비스별 비용</a>)은 Quick 몫으로 SPICE 용량과 조회만 넣었고 Quick 사용자 요금은 넣지 않았다(8장 <a href="#quick-why">왜 Quick인가</a>). 12-14에 12-01~12-13 청구를 보면 $256.28(세금 $23.55 포함)이다(13장 표는 12-14 일부까지 넣어 $258.90이다). 서비스별로 Quick $153.64, Glue $57.88, S3 $8.75, Athena $8.65, CloudWatch $2.96이다. Quick은 사용 유형별로 <code>Amazon-Q-QS-Fee</code> $95.77, Enterprise 사용자 월 요금 $50.16, Author Pro $7.69 등이고, Glue는 대부분 DPU 시간($56.19)이다. 서비스별·사용 유형별로 산정과 차이가 큰 줄을 찾는다(<code>--group-by Type=DIMENSION,Key=USAGE_TYPE</code>).</li>
 <li><span class="what">Glue가 크면</span>어느 실행이 컸는지 실행 시간과 작업자 수로 본다. 실버 작업은 12-10 23:12~12-11 오전에 G.1X 40개로 돌았고 지금은 10개다(5장 <a href="#silver-failure">실버가 실패하면</a>). 많이 돌린 날은 Spark 로그도 크게 쌓인다(<a href="#logs">로그</a>).<pre><code>aws glue get-job-runs --job-name gongcha-dev-silver-batch --max-results 20 \
   --query 'JobRuns[].[StartedOn,NumberOfWorkers,ExecutionTime,JobRunState]' --output table</code></pre></li>
 <li><span class="what">줄이기</span>작업자 수, 로그 보존 기간, Quick 사용자는 모두 설정 변경이다. 실버 작업은 실버 담당과, Quick 사용자는 팀과 정한다. <span class="tag no">사람이 판단해서 실행</span></li>
@@ -4467,13 +4473,13 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <article data-page="cost-breakdown">
 <p class="crumb">13장 비용</p>
 <h1>서비스별 비용</h1>
-<p class="lead">비용은 두 가지로 따로 본다. 하나는 계정에 실제로 청구된 금액(Cost Explorer)이고, 다른 하나는 우리 파이프라인을 돌리는 데 드는 운영비 산정(월 약 $35.46, <code>인프라_구성현황.md</code> 6장)이다. 둘은 범위가 다르다. 12월 실제 청구의 약 6할은 Quick 계정·사용자 요금이고, 운영비 산정은 이 요금을 넣지 않았다. Quick을 빼고 보면 청구와 산정은 월 $35 안팎으로 비슷하다.</p>
+<p class="lead">비용은 두 가지로 따로 본다. 하나는 계정에 실제로 청구된 금액(Cost Explorer)이고, 다른 하나는 우리 파이프라인을 돌리는 데 드는 운영비 산정(월 약 $35.75, <code>인프라_구성현황.md</code> 6장)이다. 둘은 범위가 다르다. 12월 실제 청구의 약 6할은 Quick 계정·사용자 요금이고, 운영비 산정은 이 요금을 넣지 않았다. Quick을 빼고 보면 청구와 산정은 월 $35 안팎으로 비슷하다.</p>
 <div class="meta"><span>기준일 2026-12-14</span><span>근거: <code>aws ce get-cost-and-usage</code>(12-14 조회), <code>aws glue get-job-runs</code>, <code>aws s3 ls --summarize</code>, <code>docs/AI_참고/인프라_구성현황.md</code> 6장, 기획안 8장</span></div>
 
 <div class="tiles">
 <div class="tile"><b>$258.90</b><span>12월 청구 누계(12-01~12-14, 세금 $23.55 포함)</span></div>
 <div class="tile"><b>$12.71</b><span>Quick 하루 청구(12-12·12-13)</span></div>
-<div class="tile"><b>$35.46</b><span>파이프라인 운영비 산정, 월 <span class="est">추정</span></span></div>
+<div class="tile"><b>$35.75</b><span>파이프라인 운영비 산정, 월 <span class="est">추정</span></span></div>
 <div class="tile"><b>$31.82</b><span>Quick 뺀 하루 청구 × 30, 매월 실행 몫 제외 <span class="est">추정</span></span></div>
 </div>
 
@@ -4511,12 +4517,12 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <tr><td>그 밖(Payment Cryptography)</td><td class="n">0.0004</td><td class="n">0.0004</td><td class="n">0.01</td><td>우리 구성에 없는 서비스</td></tr>
 <tr><td><b>합계</b></td><td class="n"><b>13.7918</b></td><td class="n"><b>13.7490</b></td><td class="n"><b>413.11</b></td><td>Quick을 빼면 하루 1.08·1.04, 30일 $31.82</td></tr>
 </tbody></table></div>
-<p>하루 값 × 30에는 매월 실행이 빠져 있다. 매월 실버 실행은 12-10에 25,893 DPU-초(약 $3.16)였고 매월 워크플로 태스크 시간 합은 51.8분(약 $0.09, 재시도 대기를 넣은 전체 경과는 약 61분)이다. 이것을 더하면 Quick을 뺀 월 청구는 약 $35로 <span class="est">추정</span>되어, 운영비 산정 $35.46과 비슷하다. 세금 10%는 따로 붙는다.</p>
+<p>하루 값 × 30에는 매월 실행이 빠져 있다. 매월 실버 실행은 12-10에 25,893 DPU-초(약 $3.16)였고 매월 워크플로 태스크 시간 합은 51.8분(약 $0.09, 재시도 대기를 넣은 전체 경과는 약 61분)이다. 이것을 더하면 Quick을 뺀 월 청구는 약 $35로 <span class="est">추정</span>되어, 운영비 산정 $35.75와 비슷하다. 세금 10%는 따로 붙는다.</p>
 
 <h2 id="h-cost-compare">산정과 청구 비교</h2>
 <p>운영비 산정은 계정에 만든 자원의 사용량을 재서 서울 리전 정가를 곱했고, 무료 사용량은 빼지 않았다(<a href="#cost-basis">산정 방법</a>). 그림은 산정 표의 22줄을 AWS 서비스별로 묶은 값과 평상시 하루 청구 × 30을 나란히 놓았다.</p>
-<figure><div class="dg wide"><svg id="svg-cost-compare" viewBox="0 0 1100 610" role="img" aria-label="서비스별 월 비용 산정과 청구 비교 막대그림. Glue 산정 25.84달러, 청구 23.77달러. Athena 2.08, 1.85. S3 1.73, 3.41. Lambda와 HTTP API 1.78, 0. MWAA 1.45, 1.33. CloudWatch 1.47, 1.05. Secrets Manager 0.49, 0.39. CloudFront 0.32, 0. Quick SPICE 0.25, 0. Cognito와 Scheduler 0.05, 0. Quick 계정·사용자 요금은 산정 0, 청구 381.29달러로 막대에서 뺐다."></svg></div>
-<figcaption>단위 USD/월. 초록은 산정(구성현황 6장, 합 $35.46), 회색은 12-12·12-13 하루 청구 평균 × 30(합 $31.80. 우리 구성에 없는 Payment Cryptography $0.01을 빼고 막대마다 반올림해 위 표의 $31.82와 조금 다르다)이다. 회색에는 매월 실행 몫이 빠져 있다. Quick 계정·사용자 요금은 크기가 달라 막대에서 뺐다.</figcaption></figure>
+<figure><div class="dg wide"><svg id="svg-cost-compare" viewBox="0 0 1100 610" role="img" aria-label="서비스별 월 비용 산정과 청구 비교 막대그림. Glue 산정 25.84달러, 청구 23.77달러. Athena 2.08, 1.85. S3 1.73, 3.41. Lambda와 HTTP API 1.97, 0. MWAA 1.45, 1.33. CloudWatch 1.47, 1.05. Secrets Manager 0.49, 0.39. CloudFront 0.42, 0. Quick SPICE 0.25, 0. Cognito와 Scheduler 0.05, 0. Quick 계정·사용자 요금은 산정 0, 청구 381.29달러로 막대에서 뺐다."></svg></div>
+<figcaption>단위 USD/월. 초록은 산정(구성현황 6장, 합 $35.75), 회색은 12-12·12-13 하루 청구 평균 × 30(합 $31.80. 우리 구성에 없는 Payment Cryptography $0.01을 빼고 막대마다 반올림해 위 표의 $31.82와 조금 다르다)이다. 회색에는 매월 실행 몫이 빠져 있다. Quick 계정·사용자 요금은 크기가 달라 막대에서 뺐다.</figcaption></figure>
 <table>
 <thead><tr><th>차이</th><th>까닭</th></tr></thead>
 <tbody>
@@ -4551,17 +4557,17 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <p>Quick 청구는 11-11부터 11-16까지 있었고, 11-17부터 12-01까지는 없었으며, 12-02부터 다시 이어진다. 기획안 8장은 QuickSight를 Admin 1명과 Author 1명, 월 $48로 잡았다. 지금은 사용자 6명과 계정 요금이 있어 월 약 $394다. 운영자 Reader를 등록하면 1명당 월 $3이 더해진다(11월 청구 단가로 확인, 지금 0명). 운영자 웹 쪽 계획은 8장 <a href="#quick-users">사용자와 공유</a>에 있다.</p>
 
 <h2 id="h-cost-purpose">목적별로 묶으면</h2>
-<p>운영비 산정 $35.46을 쓰임새로 나누면 다음과 같다. 구성현황 6장의 ‘늘어나는 부분’에 적힌 묶음 값을 썼고, 나머지는 합계에서 뺀 값이다.</p>
+<p>운영비 산정 $35.75를 쓰임새로 나누면 다음과 같다. 구성현황 6장의 ‘늘어나는 부분’에 적힌 묶음 값을 썼고, 나머지는 합계에서 뺀 값이다.</p>
 <table>
 <thead><tr><th>묶음</th><th class="n">월(USD)</th><th>들어간 것</th></tr></thead>
 <tbody>
 <tr><td>실버 정제</td><td class="n">25.85</td><td>Spark 25.64(5장), 실버 로그 0.21(11장 <a href="#logs">로그</a>)</td></tr>
 <tr><td>골드 마트 매일 실행</td><td class="n">2.58</td><td>Athena 1.71, 워크플로 시간 0.45, S3 요청 0.17, Glue 0.12, 저장 0.03(6장), 무성공 경보 0.10(11장)</td></tr>
-<tr><td>운영자 웹</td><td class="n">0.50</td><td>CloudFront 0.32, API·Lambda 0.07, Athena 0.05, Cognito 0.03, S3 0.03(9장)</td></tr>
-<tr><td>실시간 지도</td><td class="n">0.46</td><td>Lambda 0.13, S3 요청 0.10, 경보 0.20(지도 갱신 지연 경보, 지표 2개), 내보내기 약 0.02, 저장 약 0.01(반올림 전 합 0.46, <code>인프라_구성현황.md</code> 6장)</td></tr>
+<tr><td>운영자 웹</td><td class="n">0.66</td><td>CloudFront 0.42, API·Lambda 0.13, Athena 0.05, Cognito 0.03, S3 0.03(9장)</td></tr>
+<tr><td>실시간 지도</td><td class="n">0.59</td><td>Lambda 0.26(12-17 짝 규칙 변경으로 정각 판정이 길어짐), S3 요청 0.10, 경보 0.20(지도 갱신 지연 경보, 지표 2개), 내보내기 약 0.02, 저장 약 0.01(반올림 전 합 0.59, <code>인프라_구성현황.md</code> 6장)</td></tr>
 <tr><td>Quick 대시보드</td><td class="n">0.31</td><td>SPICE 0.25, Athena 0.06(8장)</td></tr>
 <tr><td>수집·원본·공통</td><td class="n">5.76</td><td>합계에서 위 다섯 줄을 뺀 값. 실시간 수집 Lambda 1.58, 원본 저장, 지표, 경보 3개(매일 무성공, 대여소, 기상청), 시크릿, 수집 태스크 시간 등</td></tr>
-<tr><td><b>합계</b></td><td class="n"><b>35.46</b></td><td></td></tr>
+<tr><td><b>합계</b></td><td class="n"><b>35.75</b></td><td></td></tr>
 </tbody></table>
 </article>
 
@@ -4576,7 +4582,7 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <li>계정에 만든 자원 전체를 넣었다. 사용자 임시 버킷과 임시 테이블은 뺐다.</li>
 <li>예약 실행만 넣었다. 개발·시험용 수동 실행은 뺐다(구성현황에 따르면 12-07 하루 시험 실행만 약 14,800 DPU-초였다).</li>
 <li>Quick 계정 요금과 이미 있던 사용자 요금은 넣지 않았다. 대시보드로 늘어난 SPICE와 조회만 넣었다.</li>
-<li>값이 바뀌면 구성현황 6장 ‘산정 방식’ 목록에 날짜와 차이를 적는다. 12-03 $2.75에서 시작해 12-11 실버 워커 40개 때 약 $111, 12-14 워커 10개 실측으로 $35.14, 12-15 알림 개편(경보 지표 +2개)으로 $35.34, 같은 날 회수 기준 N 변경(지도 파일이 커져 CloudFront 전송 증가)으로 $35.36, 같은 날 골드 무성공 경보(경보 지표 +1개)로 $35.46이 됐다.</li>
+<li>값이 바뀌면 구성현황 6장 ‘산정 방식’ 목록에 날짜와 차이를 적는다. 12-03 $2.75에서 시작해 12-11 실버 워커 40개 때 약 $111, 12-14 워커 10개 실측으로 $35.14, 12-15 알림 개편(경보 지표 +2개)으로 $35.34, 같은 날 회수 기준 N 변경(지도 파일이 커져 CloudFront 전송 증가)으로 $35.36, 같은 날 골드 무성공 경보(경보 지표 +1개)로 $35.46, 12-17 조회 Lambda 메모리를 256MB에서 1024MB로 늘려 $35.52, 같은 날 재배치 짝을 최소 거리 규칙으로 바꿔(지도 파일이 커지고 정각 판정이 길어짐) $35.75가 됐다.</li>
 </ul>
 
 <h2 id="h-cost-prices">단가와 확인 방법</h2>
@@ -4601,11 +4607,11 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 </tbody></table></div>
 
 <h2 id="h-cost-rows">항목별 산정식</h2>
-<p>구성현황 6장 표의 줄을 그대로 옮기고, 12-14에 다시 잰 값을 옆에 적었다. 22줄의 합은 $35.46으로 맞는다. 경보 줄은 12-15 알림 개편과 같은 날 골드 무성공 경보로, CloudFront 줄은 같은 날 회수 기준 N 변경으로 바꿨다.</p>
+<p>구성현황 6장 표의 줄을 그대로 옮기고, 12-14에 다시 잰 값을 옆에 적었다. 22줄의 합은 $35.75로 맞는다. 경보 줄은 12-15 알림 개편과 같은 날 골드 무성공 경보로, CloudFront 줄은 같은 날 회수 기준 N 변경으로, 조회 Lambda 줄은 12-17 메모리 변경으로, 지도 갱신 Lambda 줄과 CloudFront 줄은 같은 날 짝 규칙 변경으로 바꿨다.</p>
 <div class="scroll"><table class="stack">
 <thead><tr><th>항목</th><th>산정식(측정일)</th><th class="n">월(USD)</th><th>12-14 다시 잰 값</th></tr></thead>
 <tbody>
-<tr><td>S3 저장</td><td>49.07GB × $0.025(12-11: 원본 37.85, <code>athena-results/</code> 4.49, 분석 6.44, 지도 약 0.29)</td><td class="n">1.23</td><td>버킷 합 64.2GB: 원본 37.99(<code>raw/</code> 28.91, <code>unused/</code> 9.08), 운영 14.75(대부분 <code>athena-results/</code>), 분석 8.30(<code>cleaned/</code> 6.31, <code>ml/</code> 1.84, <code>candidate/</code> 0.07, <code>mart/</code> 0.07), 팀 임시 <code>gongcha-pre-cleaned-data</code> 3.03, 지도 0.12</td></tr>
+<tr><td>S3 저장</td><td>49.27GB × $0.025(12-11: 원본 37.85, <code>athena-results/</code> 4.49, 분석 6.44, 지도 약 0.48(12-17 게시본 233KB × 7일분))</td><td class="n">1.23</td><td>버킷 합 64.2GB: 원본 37.99(<code>raw/</code> 28.91, <code>unused/</code> 9.08), 운영 14.75(대부분 <code>athena-results/</code>), 분석 8.30(<code>cleaned/</code> 6.31, <code>ml/</code> 1.84, <code>candidate/</code> 0.07, <code>mart/</code> 0.07), 팀 임시 <code>gongcha-pre-cleaned-data</code> 3.03, 지도 0.12</td></tr>
 <tr><td>S3 요청</td><td>쓰기 월 약 3.5만 건(실시간) + 골드 쓰기 약 2.7만 건·Athena 읽기 약 $0.05 + 기상청 놓친 회차 확인 조회 + 지도 몫 약 $0.10 <span class="est">추정</span></td><td class="n">0.47</td><td>청구는 하루 쓰기·목록 7.5천~9.8천 건, 읽기 5.1만~6.6만 건(산정 밖 팀 조회 포함)</td></tr>
 <tr><td>CloudWatch 사용자 지표</td><td><code>Gongcha/Live</code> 지표 2개 × $0.30 + <code>CollectSucceeded</code> 약 $0.03</td><td class="n">0.63</td><td>청구 하루 $0.0198(약 2개)</td></tr>
 <tr><td>CloudWatch 경보</td><td>경보 5개, 경보 지표 6개 × $0.10(지도 갱신 지연 경보는 지표 2개 계산식, 12-15)</td><td class="n">0.60</td><td>청구 하루 $0.0097(12-14, 경보 3개일 때)</td></tr>
@@ -4616,18 +4622,18 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <tr><td>Glue Python Shell(골드)</td><td><code>gongcha-dev-etl-mart</code> 506초(12-11) + 기준값 내보내기 약 20초, 0.0625 DPU × 30일</td><td class="n">0.12</td><td>12-13 451초, 12-14 439초(03:00 예약 실행)</td></tr>
 <tr><td>Glue Spark(실버)</td><td>(6,130.5 DPU-초 × 30 + 25,893) ÷ 3,600 = 58.3 DPU-시간 × $0.44 <span class="est">추정</span></td><td class="n">25.64</td><td>위 <a href="#cost-breakdown">서비스별 비용</a>의 실행 표</td></tr>
 <tr><td>Lambda(실시간 수집)</td><td>17,280회 × 평균 21.9초(12-07) × 0.25GB = 94,600 GB-초</td><td class="n">1.58</td><td>청구 기준 계정 Lambda 전체가 하루 약 3,800 GB-초(30일 약 11.5만), 무료 사용량 안</td></tr>
-<tr><td>Lambda(지도 갱신)</td><td>8,640회, 1GB, 약 7,600 GB-초(12-11)</td><td class="n">0.13</td><td>위와 같음</td></tr>
+<tr><td>Lambda(지도 갱신)</td><td>8,640회, 1GB, 약 15,700 GB-초(12-17: 정각 판정 720회 × 11.4초 + 나머지 7,920회 × 0.94초)</td><td class="n">0.26</td><td>위와 같음</td></tr>
 <tr><td>EventBridge Scheduler</td><td>17,280회 × $1.15/백만(구성현황은 $1/백만으로 계산, 반올림하면 같은 $0.02)</td><td class="n">0.02</td><td>청구 없음</td></tr>
 <tr><td>Athena(일반)</td><td>월 50GB 가정</td><td class="n">0.25</td><td>—</td></tr>
 <tr><td>Athena(골드)</td><td>1회 11.4GB × $5/TB × 30($1.71) + 지도 기준값 내보내기 쿼리 하루 약 0.1GB × 30(약 $0.01)</td><td class="n">1.72</td><td>12-14 03:00 실행 쿼리 92개, 11.44GB(Glue 로그)</td></tr>
 <tr><td>Quick SPICE</td><td>0.67GB × $0.38</td><td class="n">0.25</td><td>12-14 05:00 9개 합 668.7MB. 청구 줄 없음</td></tr>
 <tr><td>Athena(Quick)</td><td>새로고침 하루 9쿼리 × 10MB × 30 + 폐쇄 검토 월 100번 조작 가정, 약 12.7GB</td><td class="n">0.06</td><td>—</td></tr>
-<tr><td>CloudFront(웹)</td><td>전송 약 2.1GB + HTTPS 약 5만 건 + 함수 약 1.5만 건, 운영자 5명 사용 가정 <span class="est">추정</span></td><td class="n">0.32</td><td>12-14 배포, 청구 없음</td></tr>
-<tr><td>HTTP API·조회 Lambda</td><td>요청 약 6천 건 + Lambda 3,000 GB-초 + 로그 <span class="est">추정</span></td><td class="n">0.07</td><td>청구 없음</td></tr>
+<tr><td>CloudFront(웹)</td><td>전송 약 3.0GB(12-17 지도 파일 233KB) + HTTPS 약 5만 건 + 함수 약 1.5만 건, 운영자 5명 사용 가정 <span class="est">추정</span></td><td class="n">0.42</td><td>12-14 배포, 청구 없음</td></tr>
+<tr><td>HTTP API·조회 Lambda</td><td>요청 약 6천 건 + Lambda 약 6,800 GB-초(1GB × 평균 약 1.1초, 12-17) + 로그 <span class="est">추정</span></td><td class="n">0.13</td><td>청구 없음</td></tr>
 <tr><td>Athena(웹 폐쇄 후보)</td><td>월 1,000번 × 10MB 가정</td><td class="n">0.05</td><td>—</td></tr>
 <tr><td>Cognito</td><td>월 활성 5명 × $0.0055</td><td class="n">0.03</td><td>청구 없음</td></tr>
 <tr><td>S3(웹)</td><td>약 1.5MB 저장 + 원본 GET 약 6만 건(정밀 계산 $0.021, 구성현황은 $0.03으로 올림)</td><td class="n">0.03</td><td>웹 버킷 520,241바이트</td></tr>
-<tr><td><b>합계</b></td><td></td><td class="n"><b>35.46</b></td><td></td></tr>
+<tr><td><b>합계</b></td><td></td><td class="n"><b>35.75</b></td><td></td></tr>
 </tbody></table></div>
 
 <h2 id="h-cost-ce">Cost Explorer로 다시 보는 법</h2>
@@ -4658,7 +4664,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 </tbody></table></div>
 
 <h2 id="h-cost-12m">12개월 뒤</h2>
-<p>구성현황 6장은 S3 저장 증가만 더해 12개월 뒤 운영비 산정을 월 약 $35.5로 본다. 실버 워커 수와 실행 횟수가 지금과 같고, 실버 오류 로그 저장분은 뺀 값이다 <span class="est">추정</span>. 위 로그 증가(월 약 $0.07)를 더해도 월 $35.6 안쪽이다. 다만 실버 <code>cleaned/</code> 저장 증가와 골드 전 기간 스캔 증가는 이 추정에 들어 있지 않다. 골드는 2023-07부터 읽으므로 12개월 뒤 기간이 약 41개월에서 53개월로 늘어, 스캔 비용(지금 월 $1.71)도 그만큼 커질 수 있다.</p>
+<p>구성현황 6장은 S3 저장 증가만 더해 12개월 뒤 운영비 산정을 월 약 $36.1로 본다. 실버 워커 수와 실행 횟수가 지금과 같고, 실버 오류 로그 저장분은 뺀 값이다 <span class="est">추정</span>. 위 로그 증가(월 약 $0.07)를 더하면 월 약 $36.2다. 다만 실버 <code>cleaned/</code> 저장 증가와 골드 전 기간 스캔 증가는 이 추정에 들어 있지 않다. 골드는 2023-07부터 읽으므로 12개월 뒤 기간이 약 41개월에서 53개월로 늘어, 스캔 비용(지금 월 $1.71)도 그만큼 커질 수 있다.</p>
 
 <h2 id="h-cost-levers">크게 바뀌는 것</h2>
 <table>
@@ -4667,7 +4673,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <tr><td>Quick 사용자</td><td>Enterprise 사용자 6명(월 $144), 계정 요금 월 $250, Reader 0명</td><td>운영자 Reader 1명당 월 $3. Author를 늘리면 1명당 $24</td></tr>
 <tr><td>실버 워커 수</td><td>G.1X 10개, 월 약 $25.64</td><td>비용이 워커 수에 거의 비례한다. 40개로 돌면 이 줄만 약 4배</td></tr>
 <tr><td>개발·시험 실행</td><td>산정에 넣지 않음</td><td>12월 Glue 청구 하루 최대 $25.30(12-10). 개발 기간에는 이것이 가장 크게 늘 수 있다</td></tr>
-<tr><td>운영자 웹 사용량</td><td>운영자 5명 가정, 월 약 $0.50 <span class="est">추정</span></td><td>사람 수와 화면을 여는 시간에 비례한다</td></tr>
+<tr><td>운영자 웹 사용량</td><td>운영자 5명 가정, 월 약 $0.66 <span class="est">추정</span></td><td>사람 수와 화면을 여는 시간에 비례한다</td></tr>
 <tr><td><code>unused/</code> 원본</td><td>9.08GB 보관</td><td>지우면 월 약 $0.23 준다. 지금은 남겨 두기로 했다</td></tr>
 </tbody></table>
 
@@ -4796,8 +4802,8 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <p>규칙 메일은 SNS 기본 제목이라 모두 같다. 본문 첫 줄 “[공차] …”를 본다. 본문의 시각은 UTC다. → <a href="#alerts">알림</a> ‘메일이 오는 모양’</p>
 
 <h2 id="h-faq-cost">비용과 권한</h2>
-<h3>문서의 월 $35.46과 실제 청구가 왜 다른가</h3>
-<p>월 $35.46은 파이프라인(매일·매월 배치, 실시간, 운영자 웹)을 돌리는 데 드는 운영비를 서울 리전 정가로 산정한 값이다. 실제 청구(12-01~12-13 $256.28)에는 산정에 없는 것이 들어 있다. QuickSight $153.64(Amazon Q 요금 $95.77, Enterprise 사용자 요금 $50.16, Author Pro $7.69 등), 세금 $23.55, 그리고 Glue $57.88 중 실버 Spark가 여러 번 돈 12-07·12-08·12-10 세 날의 $54.23이다. 12-11~12-13 Glue는 하루 $0.68~$0.83이었다(Cost Explorer 날짜는 UTC 기준). 개발·EDA 실행의 S3·Athena 청구와 무료 사용량 차이도 있다. 13장 표는 하루 뒤(12-01~12-14) 기준이라 숫자가 조금 크다. → <a href="#cost-breakdown">13장 서비스별 비용</a></p>
+<h3>문서의 월 $35.75와 실제 청구가 왜 다른가</h3>
+<p>월 $35.75는 파이프라인(매일·매월 배치, 실시간, 운영자 웹)을 돌리는 데 드는 운영비를 서울 리전 정가로 산정한 값이다. 실제 청구(12-01~12-13 $256.28)에는 산정에 없는 것이 들어 있다. QuickSight $153.64(Amazon Q 요금 $95.77, Enterprise 사용자 요금 $50.16, Author Pro $7.69 등), 세금 $23.55, 그리고 Glue $57.88 중 실버 Spark가 여러 번 돈 12-07·12-08·12-10 세 날의 $54.23이다. 12-11~12-13 Glue는 하루 $0.68~$0.83이었다(Cost Explorer 날짜는 UTC 기준). 개발·EDA 실행의 S3·Athena 청구와 무료 사용량 차이도 있다. 13장 표는 하루 뒤(12-01~12-14) 기준이라 숫자가 조금 크다. → <a href="#cost-breakdown">13장 서비스별 비용</a></p>
 <h3>운영자 계정은 왜 없나</h3>
 <p>12-14 결정으로 운영자 Quick Reader를 등록하지 않았다. Reader는 1명당 월 $3이고, 한 Reader를 여러 사람이 같이 쓰는 것은 약관상 안 된다. 시연은 팀원 5명의 기존 Author 계정으로 한다. 들일 때는 <code>14_operators.sh</code>를 쓴다. → <a href="#quick-users">사용자와 공유</a>, <a href="#web-scripts">9장 스크립트</a></p>
 <h3>지도 파일은 로그인 없이 열리나</h3>
@@ -4922,7 +4928,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <tr><td>임베드</td><td>Quick 그래프를 웹 화면 안의 iframe으로 보여 주는 것. 조회 Lambda가 로그인한 사람의 Quick 사용자로 60분짜리 주소를 발급한다</td><td><a href="#api">조회 API</a></td></tr>
 <tr><td>작업 그룹</td><td>Athena 쿼리의 결과 위치와 한도를 묶은 설정. 우리는 <code>gongcha-dev</code> 하나를 쓰고 쿼리당 10GB까지만 읽게 막는다</td><td><a href="#catalog-athena">Data Catalog와 Athena</a></td></tr>
 <tr><td>직접 조회(DIRECT_QUERY)</td><td>SPICE에 담지 않고 그래프를 열 때마다 Athena에 묻는 Quick 데이터 세트 방식. 폐쇄 검토 <code>closure</code>·<code>clssel</code>이 쓴다</td><td><a href="#quick-datasets">데이터 세트</a></td></tr>
-<tr><td>짝</td><td>대여소마다 500m·1km 안의 회수할 곳 상위 3곳. 화면에서 보충할 곳을 고르면 선으로 잇는다</td><td><a href="#map-judgment">판정 규칙</a></td></tr>
+<tr><td>짝</td><td>대여소마다 1km(또는 2km) 이상 떨어진 회수할 곳 중 가까운 3곳. 더 가까운 곳은 걸어서 빌리면 되므로 뺀다. 화면에서 보충할 곳을 고르면 선으로 잇는다</td><td><a href="#map-judgment">판정 규칙</a></td></tr>
 <tr><td>최초 적재</td><td>로컬에 수집·검증해 둔 과거 원본을 원본 버킷에 한 번 올린 일(2026-11-27 끝)</td><td><a href="#initial-load">최초 적재</a></td></tr>
 <tr><td>태스크</td><td>워크플로 안의 한 단계. 대부분 Glue 작업 한 번 실행이다</td><td><a href="#workflows">워크플로 정의</a></td></tr>
 <tr><td>파티션</td><td>날짜·달 같은 값으로 나눈 폴더(<code>dt=</code>, <code>ym=</code>). 원본 테이블은 파티션 투영(projection)으로 등록 없이 새 폴더를 읽는다</td><td><a href="#catalog-athena">Data Catalog와 Athena</a></td></tr>
@@ -5012,16 +5018,16 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <div class="scroll"><table class="stack">
 <thead><tr><th>항목</th><th>값</th><th>근거</th><th>쪽</th></tr></thead>
 <tbody>
-<tr><td>비슷한 날 최소</td><td>5일. 모자라면 옆 기온 구간을 더하고, 그래도 모자라면 <code>no_similar</code></td><td><code>src/lambda/map_publisher/handler.py:53</code></td><td><a href="#map-judgment">7장</a></td></tr>
-<tr><td>비 온 날</td><td>일강수(RN-DAY) 1mm 이상</td><td><code>handler.py:54</code></td><td><a href="#map-judgment">7장</a></td></tr>
-<tr><td>기온 구간 경계</td><td>5·15·25℃(경계값은 위 구간)</td><td><code>handler.py:55-56</code>, <code>:171</code></td><td><a href="#map-judgment">7장</a></td></tr>
-<tr><td>오늘 비 찾기</td><td>최대 12회차(60분) 전까지</td><td><code>handler.py:60</code></td><td><a href="#map-judgment">7장</a></td></tr>
-<tr><td>보충할 곳</td><td>예상 재고(0.1 단위 반올림) &lt; 0</td><td><code>handler.py</code> <code>judge()</code>(237행~)</td><td><a href="#map-judgment">7장</a></td></tr>
-<tr><td>회수할 곳</td><td>min(정각 재고, 예상 재고) ≥ N, N = 10·15·20</td><td><code>handler.py:58</code>, <code>judge()</code></td><td><a href="#map-judgment">7장</a></td></tr>
-<tr><td>짝 거리</td><td>500m·1km, 상위 3곳</td><td><code>handler.py:57</code>, <code>:277</code></td><td><a href="#map-judgment">7장</a></td></tr>
-<tr><td>주변 0대</td><td>300m·500m 안</td><td><code>handler.py:285-297</code> <code>near_zero()</code></td><td><a href="#map-judgment">7장</a></td></tr>
+<tr><td>비슷한 날 최소</td><td>5일. 모자라면 옆 기온 구간을 더하고, 그래도 모자라면 <code>no_similar</code></td><td><code>src/lambda/map_publisher/handler.py:57</code></td><td><a href="#map-judgment">7장</a></td></tr>
+<tr><td>비 온 날</td><td>일강수(RN-DAY) 1mm 이상</td><td><code>handler.py:58</code></td><td><a href="#map-judgment">7장</a></td></tr>
+<tr><td>기온 구간 경계</td><td>5·15·25℃(경계값은 위 구간)</td><td><code>handler.py:59-60</code>, <code>:178</code></td><td><a href="#map-judgment">7장</a></td></tr>
+<tr><td>오늘 비 찾기</td><td>최대 12회차(60분) 전까지</td><td><code>handler.py:64</code></td><td><a href="#map-judgment">7장</a></td></tr>
+<tr><td>보충할 곳</td><td>예상 재고(0.1 단위 반올림) &lt; 0</td><td><code>handler.py</code> <code>judge()</code>(245행~)</td><td><a href="#map-judgment">7장</a></td></tr>
+<tr><td>회수할 곳</td><td>min(정각 재고, 예상 재고) ≥ N, N = 10·15·20</td><td><code>handler.py:63</code>, <code>judge()</code></td><td><a href="#map-judgment">7장</a></td></tr>
+<tr><td>짝 최소 거리</td><td>1km·2km 이상, 가까운 3곳</td><td><code>handler.py:61</code>, <code>:286</code></td><td><a href="#map-judgment">7장</a></td></tr>
+<tr><td>주변 0대</td><td>300m·500m 안</td><td><code>handler.py:312-328</code> <code>near_zero()</code></td><td><a href="#map-judgment">7장</a></td></tr>
 <tr><td>지도 Lambda</td><td>1,024MB, 제한 60초, 예약 동시 실행 1, 비동기 재시도 2회, 이벤트 최대 600초</td><td><code>list-functions</code>, <code>get-function-concurrency</code>, <code>get-function-event-invoke-config</code></td><td><a href="#map-why">7장</a></td></tr>
-<tr><td>화면 새로 읽기</td><td>60초마다 <code>live/latest.json</code></td><td><code>web/js/relocation.js:9</code></td><td><a href="#request-flow">9장</a></td></tr>
+<tr><td>화면 새로 읽기</td><td>60초마다 <code>live/latest.json</code></td><td><code>web/js/relocation.js:8</code></td><td><a href="#request-flow">9장</a></td></tr>
 </tbody></table></div>
 
 <h2 id="h-thr-web">Quick·웹</h2>
@@ -5030,7 +5036,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <tbody>
 <tr><td>SPICE 새로고침</td><td>매일 05:00(Asia/Seoul), 전체 새로고침</td><td><code>aws quicksight list-refresh-schedules</code></td><td><a href="#quick-datasets">8장</a></td></tr>
 <tr><td>HTTP API 제한</td><td>초당 10, 순간 20</td><td><code>aws apigatewayv2 get-stages --api-id 2gbh3zuhkl</code></td><td><a href="#api">9장</a></td></tr>
-<tr><td>조회 Lambda</td><td>256MB, 제한 28초, 예약 동시 실행 5</td><td><code>list-functions</code>, <code>get-function-concurrency</code></td><td><a href="#api">9장</a></td></tr>
+<tr><td>조회 Lambda</td><td>1024MB, 제한 28초, 예약 동시 실행 5</td><td><code>list-functions</code>, <code>get-function-concurrency</code></td><td><a href="#api">9장</a></td></tr>
 <tr><td>Athena 기다림</td><td>20초 넘으면 504(API Gateway의 29초 안)</td><td><code>src/lambda/api/core.py:40</code></td><td><a href="#api">9장</a></td></tr>
 <tr><td>임베드 발급</td><td>제한에 걸리면 5번까지 시도(대기 0.5·1·2·4초에 0~0.5초 무작위를 더함), 세션 60분</td><td><code>core.py:41</code>, <code>:101</code>, <code>:107</code></td><td><a href="#api">9장</a></td></tr>
 <tr><td>폐쇄 후보 캐시</td><td>조건 64개까지, 10분</td><td><code>core.py:42-43</code></td><td><a href="#api">9장</a></td></tr>
@@ -5432,11 +5438,13 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 </tbody></table></div>
 
 <h2 id="h-chg-after">기준일 뒤에 바뀐 것</h2>
-<p>아직 없다. 인프라를 바꾸면 날짜, 바꾼 것, 영향받는 쪽을 이 표에 한 줄씩 더하고 해당 쪽 본문도 고친다. 12-15 03:00 예약 실행의 결과는 11장 <a href="#incidents">장애 기록</a>에, 남은 확인 항목은 14장 <a href="#limits">한계와 남은 일</a>에 있다.</p>
+<p>인프라를 바꾸면 날짜, 바꾼 것, 영향받는 쪽을 이 표에 한 줄씩 더하고 해당 쪽 본문도 고친다. 12-15 03:00 예약 실행의 결과는 11장 <a href="#incidents">장애 기록</a>에, 남은 확인 항목은 14장 <a href="#limits">한계와 남은 일</a>에 있다.</p>
 <div class="scroll"><table class="stack">
 <thead><tr><th>날짜</th><th>바꾼 것</th><th>고친 쪽</th></tr></thead>
 <tbody>
-<tr><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>12-17</td><td><b>인프라 변경(사용자 지시):</b> 조회 Lambda <code>gongcha-dev-api</code> 메모리 256MB → 1024MB, 쿼리 결과를 <code>get_query_results</code> 대신 Athena 결과 CSV로 읽음. 폐쇄 후보 조회(캐시 밖)가 Lambda 안에서 중간값 4.0초 → 1.5~1.9초. 운영비 산정 $35.46 → $35.52(+$0.06 <span class="est">추정</span>)</td><td>9장 <a href="#api">조회 API</a>, 13장 비용, 부록 설정값</td></tr>
+<tr><td>12-17</td><td><b>규칙 변경(사용자 결정):</b> 폐쇄 후보와 대안이 겹치지 않게 함. 대안은 반경 안에서 이용이 적은 곳(하위 %·0대 비율 조건)이 아닌 대여소만, 후보는 이용이 적은 곳 중 대안이 1곳 이상인 곳. 기본 조건 후보 162 → 126곳. <code>closure_base.sql</code>(웹 API·Quick 공통), <code>closure_station.sql</code>, 웹 지도(다른 후보는 빨강), Quick 대안 목록의 ‘폐쇄 후보’ 칸 삭제, 대시보드 버전 26. 골드는 그대로라 ‘근처 대여소가 풍족한가’ 표는 반경 안 대여소 전체 기준(제목에 밝힘)</td><td>8장 Quick 폐쇄 검토 규칙·지도 색, 9장 화면</td></tr>
+<tr><td>12-17</td><td><b>인프라 변경(사용자 결정):</b> 재배치 짝을 ‘500m·1km 안 회수할 곳 중 예상 재고가 많은 순 3곳’에서 ‘1km·2km <b>이상</b> 떨어진 회수할 곳 중 가까운 3곳’으로 바꿈(피드백: 가까운 곳은 걸어가서 빌리면 되므로 옮길 필요가 없음). 지도 Lambda <code>PAIR_MIN_M</code>·<code>pair_up</code>, 1km 넘는 거리는 기준값 좌표로 계산(골드 그대로), 판정에 <code>judgment.pair_min_m</code>, <code>pairs</code> 값에서 곳 수를 뺌. 웹 칩 ‘1km 이상·2km 이상’, ‘[ ]곳 중 상위 3곳’ 표시 삭제, 고르거나 최소 거리 칩을 바꾸면 짝까지 들어오게 확대·축소. 15:55 Lambda 배포 → 16:00 정각 판정 → 16:00:42 웹 배포(칩 전환 확대는 16:23). 게시본 gzip 135KB → 233KB, 정각 판정 약 2.3초 → 11.4초. 운영비 산정 $35.52 → $35.75(+$0.23 <span class="est">추정</span>: 지도 Lambda +$0.13, CloudFront +$0.10)</td><td>7장 판정 규칙·예시·칸 사전, 9장 화면, 13장 비용, 부록 용어·설정값</td></tr>
 </tbody></table></div>
 </article>
 </main>
@@ -5854,7 +5862,7 @@ $('#svg-map-files').innerHTML=defs('mf')+`<rect class="lane" x="10" y="15" width
 [460,60,190,90,'비슷한 날 2칸','이번 시 + 다음 시|(대여 − 반납) ÷ 날 수'],
 [680,60,190,90,'예상 재고','정각 재고 − 순유출|0.1 단위 반올림','k'],
 [900,60,180,90,'판정','보충: 예상 < 0|회수: min(재고, 예상) ≥ N','k'],
-[900,210,180,80,'짝','500m·1km × N 10·15·20|상위 3곳'],
+[900,210,180,80,'짝','1km·2km 이상 × N 10·15·20|가까운 3곳'],
 [20,230,190,70,'no_live','이번 회차 재고에 없음','al'],
 [240,230,190,70,'no_weather','지점 없음 · 날씨 못 정함','al'],
 [460,195,190,58,'5일 미만','옆 기온 구간을 더함'],
@@ -6074,8 +6082,8 @@ B.map(box).join('')+A.map(a=>arrow('qc',a)).join('')}
 /* end:ch12 */
 /* part-js:ch13 */
 /* 13장 산정과 청구 비교 막대 그림 */
-{const D=[['Glue (Spark · Python Shell)',25.84,23.77],['Athena',2.08,1.85],['S3',1.73,3.41],['Lambda · HTTP API',1.78,0],['MWAA Serverless',1.45,1.33],
-['CloudWatch',1.47,1.05],['Secrets Manager',0.49,0.39],['CloudFront',0.32,0],['Quick SPICE',0.25,0],['Cognito · Scheduler',0.05,0]];
+{const D=[['Glue (Spark · Python Shell)',25.84,23.77],['Athena',2.08,1.85],['S3',1.73,3.41],['Lambda · HTTP API',1.97,0],['MWAA Serverless',1.45,1.33],
+['CloudWatch',1.47,1.05],['Secrets Manager',0.49,0.39],['CloudFront',0.42,0],['Quick SPICE',0.25,0],['Cognito · Scheduler',0.05,0]];
 const X0=290,K=24,T='font-size:13px;fill:var(--ink)',M='font-size:12px;fill:var(--mute)';
 const bar=(y,v,c)=>`<rect x="${X0}" y="${y}" width="${Math.max(v*K,2)}" height="15" rx="3" style="fill:${c}"/><text x="${X0+Math.max(v*K,2)+8}" y="${y+12}" style="${M}">${v.toFixed(2)}</text>`;
 $('#svg-cost-compare').innerHTML=
