@@ -3,7 +3,7 @@
 import { $, fmt, esc, getJson, chips, loadStations, shortName, createMap, boundsOf, pointsGeo, addStationLayer, hoverTip } from './common.js';
 import { createQuick } from './quick.js';
 
-const DEFAULT = { n: 15, d: 1000, zmode: 'hours', zmin: 0, zper: 30, metro: 0, showZero: true, showPair: true };
+const DEFAULT = { n: 15, d: 1000, zmode: 'hours', zmin: 0, zper: 30, metro: 0, showPair: true };
 const C = { supply: '#C62828', recover: '#2E7D32', other: '#9AA59E', ink: '#1D2420' };
 const POLL_MS = 60000;
 
@@ -67,7 +67,7 @@ function paintMap(supplySet) {
   const pairIds = new Set(pairs.map((p) => p[0]));
   map.getSource('st').setData(pointsGeo(ST, ids, (id) => {
     const role = roleOf(id, supplySet), lv = liveOf(id);
-    const zero = state.showZero && lv && lv[0] === 0;
+    const zero = lv && lv[0] === 0;                     // 지금(5분) 0대는 늘 테두리
     const sel = id === state.sel, pair = pairIds.has(id);
     return { fill: C[role], r: sel ? 7 : pair ? 5 : role === 'supply' ? 3.6 : role === 'recover' ? 2.6 : 2.2,
       sc: sel || zero || pair ? C.ink : '#fff', sw: sel ? 2.5 : zero ? 1.2 : pair ? 1.8 : 0.4,
@@ -159,7 +159,6 @@ const paintZ = chips('#z-chips', 'z', (v) => update({ zmode: v }));
 const paintM = chips('#m-chips', 'm', (v) => update({ metro: Number(v) }));
 $('#f-zero').oninput = (e) => update({ zmin: Number(e.target.value) });
 $('#f-zero-p').onchange = (e) => update({ zper: Number(e.target.value) });
-$('#t-zero').onclick = () => update({ showZero: !state.showZero });
 $('#t-pair').onclick = () => update({ showPair: !state.showPair });
 $('#reset').onclick = () => update({ ...DEFAULT });
 
@@ -173,7 +172,7 @@ function update(patch) {
   paintN(state.n); paintD(state.d); paintZ(state.zmode); paintM(state.metro);
   $('#f-zero').value = state.zmin; $('#f-zero-p').value = state.zper;
   $('#f-zero-v').textContent = state.zmin ? `${state.zmin}% 이상` : '끔 (0%)';
-  $('#t-zero').classList.toggle('on', state.showZero); $('#t-pair').classList.toggle('on', state.showPair);
+  $('#t-pair').classList.toggle('on', state.showPair);
   $('#rule-recover').textContent = `회수할 곳: ${hourOf()}시 재고와 2시간 뒤 예상 재고가 모두 ${state.n}대 이상`;
 
   const recover = Object.keys(J().stations).filter(isRecover).length;

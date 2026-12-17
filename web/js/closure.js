@@ -43,6 +43,7 @@ async function load() {
     if (no === reqNo) document.querySelectorAll('#map-card, #rank-card').forEach((e) => e.classList.remove('loading'));
   }
   paint();
+  if (fitRadius != null && fitRadius !== state.radius) zoomSel();   // 후보 둘레를 보던 중 반경을 바꾸면 새 반경에 맞춘다
 }
 
 // ---------------------------------------------------------------- 지도
@@ -62,15 +63,18 @@ hoverTip(map, 'st', (f) => {
     + (o?.cand === 1 ? ` · 후보 ${o.cand_rank}위` : '') + (alts.has(id) ? ' · 대안' : '');
 }, (f) => { const id = f.properties.id; if (R[id]?.cand === 1) { update({ sel: id }); zoomSel(); } });
 
-// 대안 반경(300·500m)은 서울 전체에서 보이지 않으므로, 후보를 직접 고르면 그 둘레로 확대한다
+// 대안 반경(300·500m)은 서울 전체에서 보이지 않으므로, 후보를 직접 고르면 그 둘레로 확대한다.
+// fitRadius: 지금 화면을 맞춘 반경(서울 전체로 보면 null). 이 값이 있을 때 반경을 바꾸면 조회 뒤 다시 맞춘다
+let fitRadius = null;
 function zoomSel() {
   const s = ST[state.sel];
   if (!s) return;
+  fitRadius = state.radius;
   const m = state.radius * 1.3, dy = m / 111320, dx = m / (111320 * Math.cos((s.lat * Math.PI) / 180));
   map.fitBounds([[s.lon - dx, s.lat - dy], [s.lon + dx, s.lat + dy]], { duration: 700 });
 }
 $('#zoom-sel').onclick = zoomSel;
-$('#zoom-all').onclick = () => map.fitBounds(seoul, { padding: 8, duration: 700 });
+$('#zoom-all').onclick = () => { fitRadius = null; map.fitBounds(seoul, { padding: 8, duration: 700 }); };
 
 function paintMap() {
   alts = new Set(altsOf(state.sel).map(([n]) => n));
