@@ -18,7 +18,8 @@
      보고 게시하지 않음). 기준값에 없는 대여소는 unknown(기준 없음)으로 둔다.
   2. 5분마다 바뀌는 값: 대여소별 지금 재고, 주변 300·500m 안 지금 0대 곳 수와 재고가 관측된 곳 수.
   3. 그 시간의 첫 게시 회차이면 정각 판정을 새로 하고, 아니면 지금 게시본의 판정을 그대로 쓴다.
-     지금 게시본의 회수 기준 N 목록(judgment.ns)이 NS와 다르면(코드를 바꿔 올린 직후) 그 회차에서 다시 판정한다.
+     지금 게시본의 회수 기준 N 목록(judgment.ns)이나 짝 최소 거리(judgment.pair_min_m)가 코드와 다르면(코드를 바꿔 올린 직후)
+     그 회차에서 다시 판정한다.
 정각 판정 (그 시간 첫 게시 회차의 재고 = 정각 재고)
   - 오늘 날씨(대응 기상 지점별): 비 = 오늘 0시 뒤 매분 RN-DAY 중 가장 늦은 유효 값이 1mm 이상.
     기온 = 최근 24시간 정각 회차 매분 파일의 TA 평균(결측 -99.x 제외). 기온 구간 5·15·25℃ 경계.
@@ -26,8 +27,11 @@
     칸마다 날 수가 5일 미만이면 오늘 기온에 더 가까운 옆 기온 구간을 더하고, 그래도 5일 미만이면 비슷한 날 없음.
   - 2시간 뒤 예상 재고 = round(정각 재고 − 예상 순유출, 1). 보충할 곳 = 예상 재고 < 0,
     회수할 곳(N = 10·15·20) = min(정각 재고, 예상 재고) ≥ N. 비슷한 날 없음·재고 없음·날씨 없음은 판정하지 않는다.
-  - 짝: 대여소마다(회수할 곳 제외) 거리 500m·1km × N 10·15·20 여섯 조합의 회수할 곳 수와 상위 3곳
-    (예상 재고가 많은 순, 같으면 가까운 순). 화면은 보충할 곳에서 이 값을 쓰고, 다른 대여소를 고를 때도 그대로 보인다.
+  - 짝: 대여소마다(회수할 곳 제외) 최소 거리 1km·2km × N 10·15·20 여섯 조합에서, 그 거리 이상 떨어진 회수할 곳 중
+    가까운 3곳(같은 거리면 ID 순). 가까운 곳은 이용자가 걸어가서 빌리면 되므로 트럭으로 옮길 곳에서 뺀다
+    (2026-12-17 '500m·1km 안 예상 재고 많은 순'에서 바꿈). 거리는 기준값 대여소 위경도로 골드 station_neighbor와 같은
+    하버사인 식으로 계산한다(1km 넘는 거리는 neighbors에 없음). 화면은 보충할 곳에서 이 값을 쓰고, 다른 대여소를 고를 때도
+    그대로 보인다.
 
 환경 변수: RAW_BUCKET, MAP_BUCKET, STALE_ROUNDS(기본 1: 직전 회차와 재고가 하나도 다르지 않으면 게시하지 않음.
           2026-11-29~12-11 실시간 회차 3,287쌍에서 직전 회차와 똑같은 응답은 새벽을 포함해 한 번도 없었음)
@@ -54,9 +58,9 @@ MIN_DAYS = 5                      # 비슷한 날 최소 표본
 RAIN_MM = 1.0                     # 비 온 날 = 일강수 1mm 이상 (21판)
 BANDS = ["5℃ 미만", "5~15℃", "15~25℃", "25℃ 이상"]
 BOUNDS = [5.0, 15.0, 25.0]
-DISTANCES = (500, 1000)           # 재배치 짝 거리
+PAIR_MIN_M = (1000, 2000)         # 재배치 짝 최소 거리 (2026-12-17 '500m·1km 안'에서 바꿈, 웹 기본 1km)
+PAIR_TOP = 3                      # 짝으로 보일 회수할 곳 수
 NS = (10, 15, 20)                 # 회수할 곳 기준 N (2026-12-15 3·5·10에서 바꿈, 웹 기본 15)
-COMBOS = [f"{d}_{n}" for d in DISTANCES for n in NS]
 KMA_LOOKBACK_ROUNDS = 12          # 오늘 비: 최신 매분 파일을 60분 전까지 찾는다
 
 _s3 = None
@@ -150,9 +154,12 @@ def load_base():
             return json.loads(gzip.decompress(b))
         st = gz(latest["files"]["stations"])
         cols = st["columns"]
-        i_id, i_aws = cols.index("station_id"), cols.index("aws_stn_id")
+        i_id, i_aws, i_lat, i_lon = (cols.index(c) for c in ("station_id", "aws_stn_id", "lat", "lon"))
         _base.clear()
         _base.update(run_id=latest["run_id"], aws={r[i_id]: r[i_aws] for r in st["rows"]},
+                     # 짝 거리 계산용 (위도 라디안, 경도 라디안, cos 위도)
+                     pos={r[i_id]: (math.radians(r[i_lat]), math.radians(r[i_lon]), math.cos(math.radians(r[i_lat])))
+                          for r in st["rows"] if r[i_lat] is not None and r[i_lon] is not None},
                      neighbors=gz(latest["files"]["neighbors"])["neighbors"], slots={}, gz=gz)
     _base["latest"] = latest
     return _base
@@ -263,23 +270,43 @@ def judge(hour_at, stock, base, weather):
         out[sid] = {"state": "judged", "stock": stock[sid], "exp": exp, "supply": exp < 0,
                     "recover": [min(stock[sid], exp) >= n for n in NS], "sim": sim}
 
-    for sid, j in out.items():         # 짝: 회수할 곳 수와 상위 3곳 (거리 × N)
-        pairs = {}
+    pair_up(out, base["pos"])
+    supply = sorted((s for s, j in out.items() if j.get("supply")),
+                    key=lambda s: (out[s]["exp"], out[s]["stock"] != 0, s))
+    return {"hour_at": iso(hour_at), "ns": list(NS), "pair_min_m": list(PAIR_MIN_M), "day_types": day_types,
+            "supply_order": supply, "stations": out}
+
+
+def dist_m(a, b):
+    """두 대여소 거리(m, 소수 첫째 자리). 골드 station_neighbor와 같은 하버사인 식 (지구 반지름 6,371km)."""
+    h = math.sin((b[0] - a[0]) / 2) ** 2 + a[2] * b[2] * math.sin((b[1] - a[1]) / 2) ** 2
+    return round(2 * 6371000 * math.asin(math.sqrt(h)), 1)
+
+
+def pair_up(out, pos):
+    """짝: 회수할 곳이 아닌 대여소마다 j["pairs"]["{최소 거리}_{N}"] = [[회수할 곳 ID, 거리 m, 예상 재고], …최대 3]."""
+    rec = [o for o, j in out.items() if any(j.get("recover", ())) and o in pos]   # 어느 N에서든 회수할 곳
+    for sid, j in out.items():
         rec_self = j.get("recover", [False] * len(NS))
-        for d in DISTANCES:
+        if sid not in pos or all(rec_self):
+            continue
+        p = pos[sid]
+        far = sorted((d, o) for o in rec if (d := dist_m(p, pos[o])) >= PAIR_MIN_M[0])
+        pairs = {}
+        for m in PAIR_MIN_M:
             for ni, n in enumerate(NS):
                 if rec_self[ni]:
                     continue
-                cands = [(o, dist, out[o]["exp"]) for o, dist in base["neighbors"].get(sid, [])
-                         if dist <= d and out.get(o, {}).get("recover", [False] * len(NS))[ni]]
-                if cands:
-                    cands.sort(key=lambda c: (-c[2], c[1], c[0]))
-                    pairs[f"{d}_{n}"] = [len(cands), [list(c) for c in cands[:3]]]
+                top = []
+                for d, o in far:
+                    if d >= m and out[o]["recover"][ni]:
+                        top.append([o, d, out[o]["exp"]])
+                        if len(top) == PAIR_TOP:
+                            break
+                if top:
+                    pairs[f"{m}_{n}"] = top
         if pairs:
             j["pairs"] = pairs
-    supply = sorted((s for s, j in out.items() if j.get("supply")),
-                    key=lambda s: (out[s]["exp"], out[s]["stock"] != 0, s))
-    return {"hour_at": iso(hour_at), "ns": list(NS), "day_types": day_types, "supply_order": supply, "stations": out}
 
 
 def near_zero(stock, base):
@@ -303,7 +330,7 @@ def near_zero(stock, base):
 
 # ---------- 게시 ----------
 def put_latest(doc, etag):
-    """gzip으로 저장한다(약 1MB → 0.14MB, 2026-12-15 N 10·15·20 기준). Content-Encoding gzip이라 브라우저는 그대로 풀어 읽는다."""
+    """gzip으로 저장한다(약 1.3MB → 0.23MB, 2026-12-17 짝 최소 거리 1km·2km 기준). Content-Encoding gzip이라 브라우저는 그대로 풀어 읽는다."""
     raw = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     body = gzip.compress(raw)
     cond = {"IfMatch": etag} if etag else {"IfNoneMatch": "*"}
@@ -332,7 +359,7 @@ def publish(at):
     hour_at = at.replace(minute=0)
     judged = False
     prev = (cur or {}).get("judgment", {})
-    if prev.get("hour_at") == iso(hour_at) and prev.get("ns") == list(NS):
+    if prev.get("hour_at") == iso(hour_at) and prev.get("ns") == list(NS) and prev.get("pair_min_m") == list(PAIR_MIN_M):
         judgment = prev                            # 같은 시간·같은 기준: 정각 판정을 다음 정각까지 유지
     else:
         stations = {str(a) for a in base["aws"].values() if a is not None}

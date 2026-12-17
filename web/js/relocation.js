@@ -17,7 +17,9 @@ const judg = (id) => J().stations[id] || {};
 const liveOf = (id) => live.live[id];                   // [지금 재고, 300m 0대, 300m 관측, 500m 0대, 500m 관측]
 // 회수 기준 N 목록(10·15·20)은 Lambda가 판정에 적은 순서를 따른다. 목록에 없는 N이면 회수할 곳·짝을 그리지 않는다
 const ni = () => J().ns?.indexOf(Number(state.n)) ?? -1;
+// 짝 키 {최소 거리}_{N}: 그 거리 이상 떨어진 회수할 곳 중 가까운 3곳 [[ID, 거리 m, 예상 재고], …]
 const pairKey = () => `${state.d}_${state.n}`;
+const distLabel = () => `${state.d / 1000}km`;
 const isRecover = (id) => !!judg(id).recover?.[ni()];
 const hourOf = () => new Date(J().hour_at).getHours();
 
@@ -51,19 +53,19 @@ hoverTip(map, 'st', (f) => {
     + (j.state === 'judged' ? ` · 2시간 뒤 예상 ${fmt(j.exp, 1)}대` : ' · 판정 없음');
 }, (f) => select(f.properties.id));
 
-// 회수 거리(300m~1km)의 짝은 서울 전체에서 보이지 않으므로, 대여소를 직접 고르면 그 둘레로 확대한다 (폐쇄 검토와 같은 방식)
+// 짝(1~3km)은 서울 전체에서 잘 보이지 않으므로, 대여소를 직접 고르면 그 대여소와 짝이 다 들어오게 확대한다
 function zoomSel() {
   const s = ST[state.sel];
   if (!s) return;
-  const m = state.d * 1.3, dy = m / 111320, dx = m / (111320 * Math.cos((s.lat * Math.PI) / 180));
-  map.fitBounds([[s.lon - dx, s.lat - dy], [s.lon + dx, s.lat + dy]], { duration: 700 });
+  const pts = [state.sel, ...(judg(state.sel).pairs?.[pairKey()] || []).map((p) => p[0])].filter((id) => ST[id]);
+  map.fitBounds(boundsOf(pts.map((id) => [ST[id].lon, ST[id].lat])), { padding: 60, maxZoom: 15, duration: 700 });
 }
 $('#zoom-sel').onclick = zoomSel;
 $('#zoom-all').onclick = () => map.fitBounds(seoul, { padding: 8, duration: 700 });
 
 function paintMap(supplySet) {
   const order = { other: 0, recover: 1, supply: 2 };
-  const pairs = state.showPair && state.sel ? (judg(state.sel).pairs?.[pairKey()]?.[1] || []) : [];
+  const pairs = state.showPair && state.sel ? (judg(state.sel).pairs?.[pairKey()] || []) : [];
   const pairIds = new Set(pairs.map((p) => p[0]));
   map.getSource('st').setData(pointsGeo(ST, ids, (id) => {
     const role = roleOf(id, supplySet), lv = liveOf(id);
@@ -80,14 +82,14 @@ function paintMap(supplySet) {
 
 // ---------------------------------------------------------------- 순위
 function paintRank(list) {
-  const key = pairKey(), dl = state.d >= 1000 ? `${state.d / 1000}km` : `${state.d}m`;
+  const key = pairKey(), dl = distLabel();
   $('#rank').innerHTML = list.map((id, k) => {
     // 판정·순서는 정각 재고, 줄에 보이는 재고와 '0대' 표시는 지도 테두리와 같은 지금(5분) 재고
     const j = judg(id), s = ST[id], p = j.pairs?.[key], now = liveOf(id)?.[0];
-    const top = p?.[1]?.[0];
+    const top = p?.[0];
     const rec = top
       ? `${esc(shortName(ST[top[0]]?.station_name || top[0]))}<small>지금 ${liveOf(top[0])?.[0] ?? '–'}대 · 2시간 뒤 예상 ${fmt(top[2], 1)}대</small>`
-      : `–<small>${dl} 안 없음</small>`;
+      : `–<small>${dl} 이상 떨어진 곳 없음</small>`;
     return `<tr class="${id === state.sel ? 'sel' : ''}" data-id="${esc(id)}"><td>${k + 1}</td>`
       + `<td>${esc(shortName(s.station_name))}${now === 0 ? '<span class="badge zero">0대</span>' : ''}`
       + `<small>지금 ${now ?? '–'}대 · 부족 예상 ${fmt(-j.exp, 1)}대</small></td>`
@@ -116,13 +118,13 @@ function paintDetail(supplySet) {
     + chip(`0대 시간 비율 (최근 ${state.zper}일)`, zr == null ? '–' : `${fmt(zr, 1)}%`)
     + chip(`빈 날 (최근 ${state.zper}일)`, er == null ? '–' : `${fmt(er, 0)}% (${s[`empty_days_${state.zper}d`]}/${s[`obs_days_${state.zper}d`]}일)`);
 
-  // 회수할 곳 후보: Lambda가 고른 상위 3곳 (예상 재고가 많은 순, 같으면 가까운 순)
-  const dl = state.d >= 1000 ? `${state.d / 1000}km` : `${state.d}m`;
+  // 회수할 곳 후보: Lambda가 고른 3곳 (고른 거리 이상 떨어진 회수할 곳 중 가까운 순). 가까운 곳은 걸어서 빌리면 되므로 뺀다
+  const dl = distLabel();
   const p = j.pairs?.[pairKey()];
-  $('#pairs-title').textContent = `회수할 곳 후보 (${dl} 안 · ${hh}시 기준 · ${state.n}대 이상${p ? ` · ${p[0]}곳 중 상위 3곳` : ''})`;
+  $('#pairs-title').textContent = `회수할 곳 후보 (${dl} 이상 떨어진 곳 중 가까운 3곳 · ${hh}시 기준 · ${state.n}대 이상)`;
   $('#pairs').innerHTML = isRecover(id) ? '<tr><td colspan="4" class="note">이 대여소가 회수할 곳입니다</td></tr>'
-    : !p ? `<tr><td colspan="4" class="note">${dl} 안에 회수할 곳이 없습니다</td></tr>`
-    : p[1].map(([pid, dist, exp], k) => {
+    : !p ? `<tr><td colspan="4" class="note">${dl} 이상 떨어진 회수할 곳이 없습니다</td></tr>`
+    : p.map(([pid, dist, exp], k) => {
       const ps = ST[pid] || {}, pj = judg(pid);
       return `<tr class="${k === 0 ? 'sel' : ''}"><td>${esc(shortName(ps.station_name || pid))}<small>${esc(ps.dong_name ?? '')}</small></td>`
         + `<td class="num">${fmt(exp, 1)}대</td><td class="num">${liveOf(pid)?.[0] ?? '–'}/${ps.rack_count ?? '–'}대</td><td class="num">${fmt(dist)}m</td></tr>`;
@@ -154,7 +156,8 @@ function paintDetail(supplySet) {
 
 // ---------------------------------------------------------------- 필터
 const paintN = chips('#n-chips', 'n', (v) => update({ n: Number(v) }));
-const paintD = chips('#d-chips', 'd', (v) => update({ d: Number(v) }));
+// 최소 거리를 바꾸면 짝이 다른 거리로 옮겨 가므로 고른 대여소와 새 짝이 다 들어오게 다시 맞춘다
+const paintD = chips('#d-chips', 'd', (v) => { update({ d: Number(v) }); zoomSel(); });
 const paintZ = chips('#z-chips', 'z', (v) => update({ zmode: v }));
 const paintM = chips('#m-chips', 'm', (v) => update({ metro: Number(v) }));
 $('#f-zero').oninput = (e) => update({ zmin: Number(e.target.value) });
