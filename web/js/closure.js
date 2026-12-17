@@ -114,7 +114,7 @@ function scrollRankTo(tr) {
 $('#rank').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) { update({ pick: tr.dataset.id, sel: tr.dataset.id }); zoomSel(); } };
 
 // ---------------------------------------------------------------- 선택한 후보
-const quick = createQuick({ sheet: 'closure' });
+const quick = createQuick({ sheet: 'closure', limit: 5 });   // 그래프 5개를 한 번에 (quick.js 머리 설명)
 quick.setParams(quickParams());     // 처음 불러올 때부터 최종 값으로 (후보 목록 응답 뒤에 값이 바뀌어 다시 조회하지 않게)
 document.querySelectorAll('[data-q]').forEach((el) => quick.mount(el, el.dataset.q, Number(el.dataset.h)));
 

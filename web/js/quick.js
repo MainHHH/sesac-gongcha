@@ -4,14 +4,17 @@
 // AWS에서는 로그인 토큰을 붙여 요청한다 (auth.js).
 //
 // 같은 사용자가 그래프 세션을 한꺼번에 많이 열면 Quick이 429(요청 제한)로 막아 그래프가 멈춘다.
-// 그래서 동시에 LIMIT개까지만 불러오고, LOAD_TIMEOUT 안에 안 뜨면 새 주소로 다시 넣는다.
+// 그래서 동시에 limit개(기본 LIMIT)까지만 불러오고, LOAD_TIMEOUT 안에 안 뜨면 새 주소로 다시 넣는다.
+// 12-17 로컬 시험: 5개로 하면 그래프가 5개뿐인 폐쇄 검토는 6번 모두 429 없이 약 3초 빨라졌다(다 뜨기까지 약 12초 → 9초).
+// 처음에 8개를 넣는 이용패턴은 5개로 해도 빨라지지 않았고, 429는 4개·5개 모두에서 가끔 났다(Quick이 스스로 다시 받아 그래프는 떴다).
+// 그래서 폐쇄 검토만 5로 두고 나머지는 4다.
 import { authHeaders, onUnauthorized } from './auth.js';
 
 const LIMIT = 4;
 const LOAD_TIMEOUT = 25000;
 const MAX_RETRY = 2;
 
-export function createQuick({ sheet, endpoint = '/api/embed' }) {
+export function createQuick({ sheet, endpoint = '/api/embed', limit = LIMIT }) {
   let ctxPromise = null;
   let params = {};                 // 지금 매개변수 {이름: 값}
   const mounted = new Map();       // 그래프 ID → {exp, loaded, sent: 불러올 때 넘긴 매개변수}
@@ -40,7 +43,7 @@ export function createQuick({ sheet, endpoint = '/api/embed' }) {
   }
 
   function pump() {
-    while (loading < LIMIT && ready.length) load(ready.shift());
+    while (loading < limit && ready.length) load(ready.shift());
   }
 
   async function load(b) {
