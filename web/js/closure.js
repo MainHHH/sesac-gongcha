@@ -17,8 +17,8 @@ let cands = [];                     // 폐쇄 후보 (순위 순)
 
 // ---------------------------------------------------------------- 조회
 let reqNo = 0;
-// '전체 기간'은 화면에만 있는 칩이다. API·Quick에는 자료 첫 달~마지막 달(아래 allRange)을 '직접 고름'으로 넘긴다
-const apiPeriod = () => (state.period === '전체 기간' ? '직접 고름' : state.period);
+// '전체'(전체 기간)는 화면에만 있는 칩이다. API·Quick에는 자료 첫 달~마지막 달(아래 allRange)을 '직접 고름'으로 넘긴다
+const apiPeriod = () => (state.period === '전체' ? '직접 고름' : state.period);
 async function load() {
   const no = ++reqNo;
   const q = new URLSearchParams({ period: apiPeriod(), pct: state.pct, zero: state.zero, radius: state.radius });
@@ -134,14 +134,14 @@ function paintDetail() {
 }
 
 // ---------------------------------------------------------------- 필터
-// 전체 기간 = 자료 첫 달~마지막 달. 조회 응답(first_m·last_m)이 있으면 그것, 첫 조회 전이면 지도 기준값에 적힌 station_month 대여 기간
+// 전체 = 자료 첫 달~마지막 달. 조회 응답(first_m·last_m)이 있으면 그것, 첫 조회 전이면 지도 기준값에 적힌 station_month 대여 기간
 function allRange() {
   if (res?.meta.first_m) return [res.meta.first_m, res.meta.last_m];
   const s = latest.sources?.find((x) => x.table === 'station_month' && x.source === '대여');
   return s ? [s.from.slice(0, 7), s.to.slice(0, 7)] : null;
 }
 const paintP = chips('#p-chips', 'p', (v) => {
-  if (v !== '전체 기간') return update({ period: v }, true);
+  if (v !== '전체') return update({ period: v }, true);
   const r = allRange();
   if (r) update({ period: v, from: r[0], to: r[1] }, true);
 });
@@ -193,7 +193,7 @@ function paint() {
 }
 // Quick에 넘기는 값은 사용자가 고른 조건만으로 정한다. 후보 목록 응답(/api/closure)을 기다리지 않고 바로 넘기므로
 // 두 조회가 함께 돌고, 응답으로 값이 바뀌어 같은 그래프를 한 번 더 조회하는 일도 없다.
-// 시작·끝 달은 직접 고름(전체 기간 포함)일 때만 SQL이 쓴다. 최근 N개월이면 늘 같은 값(Quick 매개변수 기본값)을 넘긴다.
+// 시작·끝 달은 직접 고름('전체' 포함)일 때만 SQL이 쓴다. 최근 N개월이면 늘 같은 값(Quick 매개변수 기본값)을 넘긴다.
 function quickParams() {
   const custom = apiPeriod() === '직접 고름';
   return {
