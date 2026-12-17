@@ -1,0 +1,107 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EmbedForOperatorsAndTeamAuthors",
+      "Effect": "Allow",
+      "Action": "quicksight:GenerateEmbedUrlForRegisteredUser",
+      "Resource": [
+        "arn:aws:quicksight:__REGION__:__ACCOUNT_ID__:user/default/gongcha-op-*",
+        "arn:aws:quicksight:__REGION__:__ACCOUNT_ID__:user/default/whcho-user",
+        "arn:aws:quicksight:__REGION__:__ACCOUNT_ID__:user/default/jymoon-user",
+        "arn:aws:quicksight:__REGION__:__ACCOUNT_ID__:user/default/bskim-user",
+        "arn:aws:quicksight:__REGION__:__ACCOUNT_ID__:user/default/jmlee-user",
+        "arn:aws:quicksight:__REGION__:__ACCOUNT_ID__:user/default/hghong-user",
+        "arn:aws:quicksight:__REGION__:__ACCOUNT_ID__:dashboard/gongcha-ops-dashboard"
+      ]
+    },
+    {
+      "Sid": "RunAthenaInWorkgroup",
+      "Effect": "Allow",
+      "Action": [
+        "athena:StartQueryExecution",
+        "athena:GetQueryExecution",
+        "athena:GetQueryResults",
+        "athena:StopQueryExecution",
+        "athena:GetWorkGroup"
+      ],
+      "Resource": "arn:aws:athena:__REGION__:__ACCOUNT_ID__:workgroup/gongcha-dev"
+    },
+    {
+      "Sid": "CatalogReadClosureTables",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetDatabase",
+        "glue:GetTable",
+        "glue:GetPartition",
+        "glue:GetPartitions"
+      ],
+      "Resource": [
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:catalog",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:database/gongcha_dev_mart",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_mart/station_month",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_mart/station_neighbor",
+        "arn:aws:glue:__REGION__:__ACCOUNT_ID__:table/gongcha_dev_mart/station_info"
+      ]
+    },
+    {
+      "Sid": "ReadClosureMart",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::__BUCKET_ANALYTICS__/mart/station_month/*",
+        "arn:aws:s3:::__BUCKET_ANALYTICS__/mart/station_neighbor/*",
+        "arn:aws:s3:::__BUCKET_ANALYTICS__/mart/station_info/*"
+      ]
+    },
+    {
+      "Sid": "ListClosureMart",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation"
+      ],
+      "Resource": "arn:aws:s3:::__BUCKET_ANALYTICS__",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "mart/station_month/*",
+            "mart/station_neighbor/*",
+            "mart/station_info/*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "AthenaResults",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": "arn:aws:s3:::__BUCKET_OPS__/athena-results/*"
+    },
+    {
+      "Sid": "AthenaResultsBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation",
+        "s3:ListBucketMultipartUploads"
+      ],
+      "Resource": "arn:aws:s3:::__BUCKET_OPS__"
+    },
+    {
+      "Sid": "FunctionLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:__REGION__:__ACCOUNT_ID__:log-group:/aws/lambda/gongcha-dev-api*"
+    }
+  ]
+}
