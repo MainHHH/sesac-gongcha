@@ -1,11 +1,11 @@
 """로컬 개발 서버: web/ 정적 파일과 조회 API.
 
-AWS에서는 CloudFront(정적 파일·지도 버킷)와 API Gateway + 조회 Lambda가 맡는 일이다(기획안 4장).
+AWS에서는 CloudFront(정적 파일)와 API Gateway + 조회 Lambda(지도 파일·임베드 주소·폐쇄 후보)가 맡는 일이다(기획안 4장).
 처리 함수는 src/lambda/api/core.py 에 있고, 이 서버는 그 함수를 HTTP로 감싸기만 한다.
 
   GET /api/embed?sheet=pattern&visuals=pat_month,pat_transit   → {"urls": {...}}
   GET /api/closure?period=최근 12개월&pct=10&zero=30&radius=300  → 대여소별 지표와 폐쇄 후보
-  GET /map/live/latest.json, /map/base/...                     → 지도 버킷 파일 (AWS에서는 CloudFront)
+  GET /api/map/live/latest.json, /api/map/base/...             → 지도 버킷 파일 (AWS에서도 조회 Lambda)
 
 실행 (dev 폴더에서): uv run --with 'boto3[crt]' python web/dev_server.py  →  http://localhost:8765/
 """
@@ -62,8 +62,8 @@ class Handler(SimpleHTTPRequestHandler):
                 out = core.closure_list(q)
                 print(f'폐쇄 후보 조회 {time.time() - t0:.1f}초', flush=True)
                 return self.json(200, out)
-            if u.path.startswith('/map/'):
-                key = u.path[len('/map/'):]
+            if u.path.startswith('/api/map/'):
+                key = u.path[len('/api/map/'):]
                 if key == 'live/latest.json':
                     with _live_lock:            # 동시에 여러 요청이 와도 버킷은 한 번만 읽는다
                         if time.time() - _live['at'] > LIVE_TTL:

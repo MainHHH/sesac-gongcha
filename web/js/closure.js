@@ -9,7 +9,7 @@ let state = { ...DEFAULT, sel: null, pick: null };   // pick: 사용자가 지�
 
 const [{ stations: ST, latest }, neighbors] = await Promise.all([
   loadStations(),
-  getJson('/map/base/latest.json').then((l) => getJson(`/map/${l.files.neighbors}`)).then((n) => n.neighbors),
+  getJson('/api/map/base/latest.json').then((l) => getJson(`/api/map/${l.files.neighbors}`)).then((n) => n.neighbors),
 ]);
 let res = null;                     // 지금 조건의 조회 결과
 let R = {};                         // 대여소 ID → 지표

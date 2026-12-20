@@ -3,7 +3,7 @@
   quick_user_arn(user_name)                      로그인 사용자 이름 → Quick 사용자 ARN
   embed_urls(sheet, visuals, user_arn, domains)  Quick 그래프 단위 임베드 주소
   closure_list(params)                           폐쇄 검토: 고른 조건의 대여소별 지표와 폐쇄 후보 (Athena)
-  map_object(key)                                지도 버킷 파일 (AWS에서는 CloudFront가 바로 내준다)
+  map_object(key)                                지도 버킷 파일 (/api/map/… 경로, 로그인한 운영자만)
   http_error(e, debug)                           예외 → (HTTP 상태, 화면에 보일 문구)
 
 boto3만 쓴다. 자격증명은 실행 환경의 것(로컬: aws CLI 로그인, Lambda: 실행 역할).

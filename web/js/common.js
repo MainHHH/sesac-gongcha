@@ -26,8 +26,8 @@ export function chips(sel, attr, onPick) {
 
 // 지도 버킷 기준값의 대여소 표 → {대여소 ID: {열: 값}}
 export async function loadStations() {
-  const latest = await getJson('/map/base/latest.json');
-  const st = await getJson(`/map/${latest.files.stations}`);
+  const latest = await getJson('/api/map/base/latest.json');
+  const st = await getJson(`/api/map/${latest.files.stations}`);
   const out = {};
   for (const row of st.rows) {
     const o = {};

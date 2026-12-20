@@ -2,6 +2,7 @@
 
   GET /api/embed?sheet=closure&visuals=cls_trend,cls_hour  → {"urls": {...}}  (로그인한 운영자 본인의 Quick Reader로 발급)
   GET /api/closure?period=...&pct=10&zero=30&radius=300     → 대여소별 지표와 폐쇄 후보
+  GET /api/map/live/latest.json, /api/map/base/...          → 지도 버킷 파일 (core.MAP_KEYS에 맞는 것만)
 
 처리는 core.py가 하고(로컬 dev_server.py와 같은 코드), 여기서는 요청·응답 모양만 맞춘다.
 사용자 이름은 브라우저가 보낸 값이 아니라 API Gateway가 검사한 토큰의 username만 쓴다.
@@ -35,6 +36,17 @@ def _resp(code, obj, gz=False):
     return {'statusCode': code, 'headers': headers, 'body': body}
 
 
+def _map_resp(key):
+    """지도 버킷 파일. 버킷에 gzip으로 저장된 파일은 풀지 않고 그대로 보내 브라우저가 푼다.
+    날짜 폴더가 붙은 기준값 파일은 내용이 바뀌지 않아 브라우저가 하루 동안 다시 받지 않게 한다."""
+    body, ctype, enc = core.map_object(key)
+    fixed = key.startswith('base/') and key != 'base/latest.json'
+    headers = {'Content-Type': ctype, 'Cache-Control': 'private, max-age=86400' if fixed else 'no-store'}
+    if enc:
+        headers.update({'Content-Encoding': enc, 'Vary': 'Accept-Encoding'})
+    return {'statusCode': 200, 'headers': headers, 'isBase64Encoded': True, 'body': base64.b64encode(body).decode()}
+
+
 def handler(event, context):
     path = event.get('rawPath', '')
     q = event.get('queryStringParameters') or {}
@@ -48,6 +60,8 @@ def handler(event, context):
             out = {'urls': core.embed_urls(q.get('sheet', ''), visuals, core.quick_user_arn(user), DOMAINS)}
         elif path == '/api/closure':
             out = core.closure_list(q)
+        elif path.startswith('/api/map/'):
+            return _map_resp(path[len('/api/map/'):])
         else:
             return _resp(404, {'error': '없는 주소'})
         log.info('%s %s %s %.1fs', user, path, q.get('sheet', ''), time.time() - t0)

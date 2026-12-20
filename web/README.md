@@ -16,7 +16,7 @@
 | `js/quick.js` | Quick 그래프 넣기와 매개변수 넘기기 (임베딩 SDK 2.12.1) |
 | `data/dongs.geojson` | 행정동 경계 426개 (데모 폴더 경계에 `dong_code`를 붙임) |
 | `tools/export_usage.py` | 골드 마트의 행정동 목록으로 위 경계 파일을 만든다 (Athena 읽기만, 행정동이 바뀔 때만) |
-| (지도 버킷) `base/{run_id}/usage.json.gz` | 행정동 × 달 이용량·운영일수·사용시간·이동거리 합, 대여소별 운영한 달, 자료 끝 달. 골드 작업(`build_mart.py`의 `export_usage`)이 게시할 때마다 쓰고, 화면은 `/map/base/latest.json`의 `files.usage`로 찾는다 |
+| (지도 버킷) `base/{run_id}/usage.json.gz` | 행정동 × 달 이용량·운영일수·사용시간·이동거리 합, 대여소별 운영한 달, 자료 끝 달. 골드 작업(`build_mart.py`의 `export_usage`)이 게시할 때마다 쓰고, 화면은 `/api/map/base/latest.json`의 `files.usage`로 찾는다 |
 | `dev_server.py` | 로컬 개발 서버: 정적 파일 + 아래 API. 처리는 `src/lambda/api/core.py`를 그대로 부른다 |
 | `../src/lambda/api/core.py` | 임베드 주소 발급, 폐쇄 후보 조회, 지도 버킷 읽기. AWS에 올릴 때 조회 Lambda가 같은 함수를 쓴다 |
 
@@ -37,7 +37,7 @@ aws 자격증명(SSO 로그인)이 있어야 한다. `boto3[crt]`는 로그인 �
 | `/api/embed?sheet=&visuals=` | 그래프별 임베드 주소. `core.VISUALS`에 등록한 그래프만 받는다 |
 | `/api/closure?period=&from=&to=&pct=&zero=&radius=` | 폐쇄 후보 목록. Quick 폐쇄 시트와 같은 SQL(`infra/quick/sql/closure_base.sql`)에 조건을 넣어 Athena로 조회한다. 같은 조건은 10분 동안 다시 쓰고, 처음 조회는 약 3초 걸린다 |
 | `/config.json` | 화면 설정. 지금은 `vworldKey`(환경 변수 `VWORLD_KEY`) 하나 |
-| `/map/<key>` | 지도 버킷 읽기: `live/latest.json`(5분마다 바뀜, 30초 캐시), `base/latest.json`, `base/<run>/stations.json.gz`·`neighbors.json.gz` |
+| `/api/map/<key>` | 지도 버킷 읽기: `live/latest.json`(5분마다 바뀜, 30초 캐시), `base/latest.json`, `base/<run>/stations.json.gz`·`neighbors.json.gz`·`usage.json.gz`. `core.MAP_KEYS`에 맞는 것만. 배포한 웹도 같은 경로를 조회 Lambda가 내준다(2026-12-20부터) |
 
 ## 화면별 웹과 Quick의 역할
 
@@ -102,9 +102,9 @@ Quick 매개변수: `patPeriod`('최근 12개월'·'전체'·'직접 고름'), `
 주소 `https://d15dww9dukbqr9.cloudfront.net`. 다시 올리기: 화면 파일만 `ONLY_WEB=1 bash infra/13_web.sh`, 전부 `bash infra/13_web.sh`(dev 폴더에서).
 
 - **로그인(`js/auth.js`):** `config.json`에 `auth`가 있으면 Cognito 로그인 화면으로 보내고(인증 코드 + PKCE), 받은 액세스 토큰을 `/api/*` 요청에 붙인다. 토큰은 탭의 sessionStorage에만 두고, 끝나 가면 갱신 토큰으로 새로 받는다. 401이면 다시 로그인. 머리줄 오른쪽에 로그인 이름과 로그아웃. 로컬(`dev_server.py`)은 `config.json`에 `auth`가 없어 로그인 없이 그대로 돈다.
-- **경로:** 화면 파일은 웹 버킷, `/map/*`는 지도 버킷(`live/latest.json`, `base/`만, CloudFront 함수가 거름), `/api/*`는 HTTP API → 조회 Lambda `gongcha-dev-api`(`src/lambda/api/handler.py`가 `core.py`를 부름). `/api/*`와 `/map/*`는 캐시하지 않는다.
+- **경로:** 화면 파일은 웹 버킷, `/api/*`는 HTTP API → 조회 Lambda `gongcha-dev-api`(`src/lambda/api/handler.py`가 `core.py`를 부름). 지도 파일도 `/api/map/…`으로 받아 로그인한 운영자만 볼 수 있다(2026-12-20, 그 전 CloudFront `/map/*`는 로그인 없이 열렸음). CloudFront는 `/api/*`를 캐시하지 않는다.
 - **API:** HTTP API가 Cognito 토큰을 검사하고, Lambda는 토큰의 `username`으로만 Quick 사용자를 정한다. Quick 사용자가 없으면 403 "그래프를 볼 수 있는 Quick 계정이 등록되지 않았습니다". 초당 10·순간 20 제한, Lambda 동시 실행 5, 오류 문구는 `http_error(debug=False)`, 응답은 `Cache-Control: no-store`, 폐쇄 후보 응답은 gzip.
-- **Lambda 역할 `gongcha-dev-lambda-api-role`:** Quick 발급은 `gongcha-op-*` 사용자와 팀원 작성자 5명만, Athena 작업 그룹 하나, 골드 표 3개(station_month·station_info·station_neighbor)의 카탈로그·S3 읽기, Athena 결과 경로. 사람용 `quicksight:*`는 없다.
+- **Lambda 역할 `gongcha-dev-lambda-api-role`:** Quick 발급은 `gongcha-op-*` 사용자와 팀원 작성자 5명만, Athena 작업 그룹 하나, 골드 표 3개(station_month·station_info·station_neighbor)의 카탈로그·S3 읽기, Athena 결과 경로, 지도 버킷 `live/latest.json`·`base/*` 읽기(2026-12-20). 사람용 `quicksight:*`는 없다.
 - **허용 도메인:** Lambda 환경 변수 `ALLOWED_DOMAINS`(CloudFront 주소). 요청에서 받지 않는다.
 - **팀원 로그인(12-14):** 팀원 Author 5명은 Quick 이름과 같은 이름으로 Cognito 계정을 만들어 자기 Author로 그래프를 본다(추가 요금 없음). Lambda 역할에 다섯 명을 이름으로 더했다.
 - **운영자 등록:** `bash infra/14_operators.sh add <이름>:<이메일>` → IAM 사용자·Quick Reader·대시보드 공유·로그인 계정(임시 비밀번호 출력). 아직 아무도 등록하지 않아 배포 화면의 그래프는 403 문구가 뜬다.

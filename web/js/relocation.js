@@ -9,7 +9,7 @@ const POLL_MS = 60000;
 
 let state = { ...DEFAULT, sel: null };
 const { latest: base, stations: ST } = await loadStations();
-let live = await getJson('/map/live/latest.json');
+let live = await getJson('/api/map/live/latest.json');
 
 // ---------------------------------------------------------------- 계산
 const J = () => live.judgment;
@@ -202,7 +202,7 @@ update({});
 // 5분마다 새 회차가 올라온다. 1분마다 확인해 바뀌었으면 다시 그린다 (고른 대여소는 그대로)
 setInterval(async () => {
   try {
-    const next = await getJson('/map/live/latest.json');
+    const next = await getJson('/api/map/live/latest.json');
     if (next.round !== live.round) { live = next; update({}); }
   } catch (e) { console.warn('실시간 지도 갱신 실패', e); }
 }, POLL_MS);

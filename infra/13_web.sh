@@ -3,12 +3,13 @@
 #   1) 웹 버킷 gongcha-dev-web-{계정}: 퍼블릭 차단, 소유권 강제, SSE-S3, HTTPS 전용, 태그. CloudFront(OAC)만 읽는다
 #   2) 조회 API Lambda gongcha-dev-api (src/lambda/api: handler.py + core.py + 폐쇄 검토 SQL): Python 3.12, 1024MB, 28초,
 #      동시 실행 5(Athena·Quick 발급 요청이 몰리지 않게), 로그 보존 14일
-#   3) HTTP API gongcha-dev-api: GET /api/embed, GET /api/closure 두 경로만, Cognito 토큰(JWT) 검사, 초당 10·순간 20 제한
-#   4) CloudFront (설명 gongcha-dev-web): 화면 파일은 웹 버킷, /map/*는 지도 버킷(live/latest.json, base/만), /api/*는 HTTP API
+#   3) HTTP API gongcha-dev-api: GET /api/embed, GET /api/closure, GET /api/map/{proxy+} 세 경로만, Cognito 토큰(JWT) 검사, 초당 10·순간 20 제한
+#      지도 파일도 로그인한 운영자만 받도록 /api/map/으로 조회 Lambda가 내준다(core.MAP_KEYS: live/latest.json과 base/ 기준값만)
+#   4) CloudFront (설명 gongcha-dev-web): 화면 파일은 웹 버킷, /api/*는 HTTP API. 예전 /map/* 경로와 함수 gongcha-dev-map-path는 없앤다
 #   5) Cognito 사용자 풀 gongcha-dev-operators (Lite, 관리자만 사용자 생성), 로그인 화면 도메인, 웹 앱 클라이언트(코드+PKCE)
 #   6) 화면 파일과 config.json(로그인 설정, VWorld 키) 올리기, CloudFront 캐시 비우기
-#   7) 지도 버킷 정책에 CloudFront 읽기 허용 (12_map.sh도 같은 파일 infra/s3/map-policy.json을 쓴다)
-# 앞 단계: 02_iam_roles.sh lambda-api, 12_map.sh(지도 버킷), 골드 마트(폐쇄 검토 표)
+#   7) 지도 버킷 정책은 HTTPS 전용만 (CloudFront 읽기 허용 없음. 12_map.sh도 같은 파일 infra/s3/map-policy.json을 쓴다)
+# 앞 단계: 02_iam_roles.sh lambda-api(지도 버킷 읽기 포함), 12_map.sh(지도 버킷), 골드 마트(폐쇄 검토 표)
 # 운영자 계정(IAM 사용자·Quick Reader·로그인 계정)은 14_operators.sh가 만든다.
 # VWorld 키는 저장소에 두지 않는다. 배포 도메인으로 발급받은 키를 VWORLD_KEY로 넘기면 config.json에 넣고, 안 넘기면 올라가 있는 키를 그대로 둔다(처음부터 없으면 OpenStreetMap).
 set -euo pipefail
@@ -139,20 +140,7 @@ if [ -z "$API_ID" ]; then
 fi
 API_DOMAIN="${API_ID}.execute-api.${REGION}.amazonaws.com"
 
-# 4) CloudFront: 지도 경로 함수, S3 원본 접근 제어(OAC), 배포
-FN_ETAG=$(aws cloudfront describe-function --name "$CF_FUNCTION" --query ETag --output text 2>/dev/null || true)
-if [ -z "$FN_ETAG" ]; then
-  FN_ETAG=$(aws cloudfront create-function --name "$CF_FUNCTION" --function-code "fileb://$HERE/cloudfront/map-path.js" \
-    --function-config 'Comment=gongcha map path filter,Runtime=cloudfront-js-2.0' --query ETag --output text)
-else
-  FN_ETAG=$(aws cloudfront update-function --name "$CF_FUNCTION" --if-match "$FN_ETAG" \
-    --function-code "fileb://$HERE/cloudfront/map-path.js" \
-    --function-config 'Comment=gongcha map path filter,Runtime=cloudfront-js-2.0' --query ETag --output text)
-fi
-aws cloudfront publish-function --name "$CF_FUNCTION" --if-match "$FN_ETAG" >/dev/null
-FN_ARN=$(aws cloudfront describe-function --name "$CF_FUNCTION" --stage LIVE --query FunctionSummary.FunctionMetadata.FunctionARN --output text)
-log "CloudFront 함수 게시: $CF_FUNCTION"
-
+# 4) CloudFront: S3 원본 접근 제어(OAC), 배포
 OAC_ID=$(aws cloudfront list-origin-access-controls --query "OriginAccessControlList.Items[?Name=='$OAC_NAME'].Id" --output text | nn)
 if [ -z "$OAC_ID" ]; then
   OAC_ID=$(aws cloudfront create-origin-access-control --origin-access-control-config \
@@ -191,12 +179,11 @@ c.update({
     "Comment": "$CF_COMMENT", "Enabled": True, "DefaultRootObject": "relocation.html",
     "PriceClass": "PriceClass_200", "HttpVersion": "http2and3", "IsIPV6Enabled": True,
     "Aliases": c.get("Aliases", {"Quantity": 0}),
-    "Origins": {"Quantity": 3, "Items": [s3("web", "$BUCKET_WEB"), s3("map", "$BUCKET_MAP"), api]},
+    "Origins": {"Quantity": 2, "Items": [s3("web", "$BUCKET_WEB"), api]},
     "DefaultCacheBehavior": behavior("web", "$CACHING_OPTIMIZED"),
-    "CacheBehaviors": {"Quantity": 2, "Items": [
+    "CacheBehaviors": {"Quantity": 1, "Items": [
         behavior("api", "$CACHING_DISABLED", ("GET", "HEAD", "OPTIONS"), compress=False,
-                 orp="$ALL_VIEWER_EXCEPT_HOST", path="/api/*"),
-        behavior("map", "$CACHING_DISABLED", compress=False, fn="$FN_ARN", path="/map/*")]},
+                 orp="$ALL_VIEWER_EXCEPT_HOST", path="/api/*")]},
 })
 c.setdefault("ViewerCertificate", {"CloudFrontDefaultCertificate": True})
 json.dump(c, open(sys.argv[2], "w"))
@@ -269,7 +256,7 @@ if [ "$INTEG_ID" = "None" ] || [ -z "$INTEG_ID" ]; then
     --integration-uri "$FUNCTION_ARN" --payload-format-version 2.0 --timeout-in-millis 29000 \
     --query IntegrationId --output text)
 fi
-for route in "GET /api/embed" "GET /api/closure"; do
+for route in "GET /api/embed" "GET /api/closure" "GET /api/map/{proxy+}"; do
   RID=$(aws apigatewayv2 get-routes --api-id "$API_ID" --query "Items[?RouteKey=='$route'].RouteId" --output text | nn)
   if [ -z "$RID" ]; then
     aws apigatewayv2 create-route --api-id "$API_ID" --route-key "$route" --authorization-type JWT \
@@ -289,7 +276,7 @@ fi
 aws lambda add-permission --function-name "$FUNCTION" --statement-id apigw-http-api \
   --action lambda:InvokeFunction --principal apigateway.amazonaws.com \
   --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API_ID}/*/*/api/*" >/dev/null 2>&1 || true
-log "HTTP API 경로 2개(Cognito 토큰 검사), 초당 10·순간 20 제한"
+log "HTTP API 경로 3개(Cognito 토큰 검사), 초당 10·순간 20 제한"
 
 # Lambda가 임베드 그래프를 허용할 웹 주소 (CloudFront 주소를 처음 안 경우)
 CUR_DOMAINS=$(aws lambda get-function-configuration --function-name "$FUNCTION" --query Environment.Variables.ALLOWED_DOMAINS --output text)
@@ -304,6 +291,13 @@ upload_web "$CF_DOMAIN" "$AUTH_DOMAIN" "$CLIENT_ID" "$DIST_ID"
 
 # 7) 지도 버킷 정책
 aws s3api put-bucket-policy --bucket "$BUCKET_MAP" --policy "$(render "$HERE/s3/map-policy.json")"
-log "지도 버킷: CloudFront가 live/latest.json과 base/만 읽도록 허용"
+log "지도 버킷 정책: HTTPS 전용 (지도 파일은 조회 Lambda가 /api/map/으로만 내준다)"
+
+# 8) 예전 /map/* 경로 함수 정리 (배포에서 떼어 낸 설정이 전 세계에 반영된 뒤에야 지울 수 있다)
+if OLD_ETAG=$(aws cloudfront describe-function --name "$CF_FUNCTION" --query ETag --output text 2>/dev/null); then
+  aws cloudfront wait distribution-deployed --id "$DIST_ID"
+  aws cloudfront delete-function --name "$CF_FUNCTION" --if-match "$OLD_ETAG"
+  log "예전 지도 경로 함수를 지웠습니다: $CF_FUNCTION"
+fi
 
 log "완료: $SITE  (로그인 $AUTH_DOMAIN, 사용자 풀 $POOL_ID, API $API_ID, 배포 $DIST_ID)"

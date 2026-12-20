@@ -10,7 +10,7 @@ const fmt = (n, d = 0) => (n == null ? '–' : n.toLocaleString('ko-KR', { minim
 
 const [data, geo] = await Promise.all([
   // 숫자 칸·지도·순위 자료는 골드 작업이 게시할 때마다 지도 버킷 base/에 새로 쓴다 (Quick 그래프와 같은 마트)
-  getJson('/map/base/latest.json').then((l) => getJson(`/map/${l.files.usage}`)),
+  getJson('/api/map/base/latest.json').then((l) => getJson(`/api/map/${l.files.usage}`)),
   fetch('data/dongs.geojson').then((r) => r.json()),
 ]);
 const M = data.months;

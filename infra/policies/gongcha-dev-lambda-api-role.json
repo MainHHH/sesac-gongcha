@@ -73,6 +73,15 @@
       }
     },
     {
+      "Sid": "ReadMapFiles",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::__BUCKET_MAP__/live/latest.json",
+        "arn:aws:s3:::__BUCKET_MAP__/base/*"
+      ]
+    },
+    {
       "Sid": "AthenaResults",
       "Effect": "Allow",
       "Action": [
