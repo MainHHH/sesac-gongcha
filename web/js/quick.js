@@ -8,13 +8,17 @@
 // 12-17 로컬 시험: 5개로 하면 그래프가 5개뿐인 폐쇄 검토는 6번 모두 429 없이 약 3초 빨라졌다(다 뜨기까지 약 12초 → 9초).
 // 처음에 8개를 넣는 이용패턴은 5개로 해도 빨라지지 않았고, 429는 4개·5개 모두에서 가끔 났다(Quick이 스스로 다시 받아 그래프는 떴다).
 // 그래서 폐쇄 검토만 5로 두고 나머지는 4다.
+//
+// waitParams: 화면 자료를 받기 전에 mount해 주소 발급(0.5~2초)을 먼저 걸어 두고, 그래프는 첫 setParams 때 넣는다.
+// 매개변수 없이 먼저 넣으면 기본값으로 한 번 그린 뒤 다시 그리게 된다.
 import { authHeaders, onUnauthorized } from './auth.js';
 
 const LIMIT = 4;
 const LOAD_TIMEOUT = 25000;
 const MAX_RETRY = 2;
 
-export function createQuick({ sheet, endpoint = '/api/embed', limit = LIMIT }) {
+export function createQuick({ sheet, endpoint = '/api/embed', limit = LIMIT, waitParams = false }) {
+  let hold = waitParams;           // true면 첫 setParams까지 주소만 받아 두고 그래프는 넣지 않는다
   let ctxPromise = null;
   let params = {};                 // 지금 매개변수 {이름: 값}
   const mounted = new Map();       // 그래프 ID → {exp, loaded, sent: 불러올 때 넘긴 매개변수}
@@ -43,7 +47,7 @@ export function createQuick({ sheet, endpoint = '/api/embed', limit = LIMIT }) {
   }
 
   function pump() {
-    while (loading < limit && ready.length) load(ready.shift());
+    while (!hold && loading < limit && ready.length) load(ready.shift());
   }
 
   async function load(b) {
@@ -130,6 +134,7 @@ export function createQuick({ sheet, endpoint = '/api/embed', limit = LIMIT }) {
     const changed = {};
     for (const [k, v] of Object.entries(next)) if (JSON.stringify(params[k]) !== JSON.stringify(v)) changed[k] = v;
     params = { ...params, ...next };
+    if (hold) { hold = false; pump(); return; }   // 첫 매개변수: 받아 둔 주소로 그래프를 넣는다(이 값으로 불러온다)
     if (!Object.keys(changed).length) return;
     const list = toList(changed);
     // 아직 불러오는 그래프에 보내면 SET_PARAMETERS 시간 초과가 나므로, 다 뜬 그래프에만 보낸다

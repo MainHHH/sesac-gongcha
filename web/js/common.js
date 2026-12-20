@@ -65,7 +65,8 @@ export async function createMap(container, bounds) {
   map.keyboard.disableRotation();
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
   map.addControl(new maplibregl.AttributionControl({ compact: false }), 'bottom-right');
-  await new Promise((r) => map.once('load', r));
+  // 스타일만 준비되면 점·선을 얹을 수 있다. 배경 타일이 다 올 때까지('load') 기다리지 않아 점이 먼저 보인다
+  if (!map.isStyleLoaded()) await new Promise((r) => map.once('style.load', r));
   return map;
 }
 

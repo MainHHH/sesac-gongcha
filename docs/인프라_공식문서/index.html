@@ -3478,7 +3478,7 @@ GET /api/map/base/&lt;run_id&gt;/stations.json.gz   (neighbors, usage도 같은 
 <p class="crumb">9장 운영자 웹</p>
 <h1>요청·응답 흐름</h1>
 <p class="lead">먼저 요청이 지나는 곳 전체를 한 장으로 보고, 운영자가 재배치 화면을 처음 열 때 일어나는 일을 순서대로 본다. 화면 파일은 CloudFront가 웹 버킷에서 바로 내주고, 지도 파일·그래프 주소 발급·폐쇄 후보 조회는 모두 토큰을 붙여 Lambda를 거친다.</p>
-<div class="meta"><span>기준일 2026-12-20</span><span>근거: <code>web/js/auth.js</code>·<code>common.js</code>·<code>quick.js</code>·<code>relocation.js</code>·<code>closure.js</code>·<code>usage.js</code>, <code>src/lambda/api/</code>, CloudFront·HTTP API 설정</span></div>
+<div class="meta"><span>기준일 2026-12-21</span><span>근거: <code>web/js/auth.js</code>·<code>common.js</code>·<code>quick.js</code>·<code>relocation.js</code>·<code>closure.js</code>·<code>usage.js</code>, <code>src/lambda/api/</code>, CloudFront·HTTP API 설정</span></div>
 
 <h2 id="h-request-flow-overall">전체 그림</h2>
 <p>외부 스크립트·글꼴(unpkg, Google Fonts)을 빼면 브라우저가 직접 통신하는 곳은 CloudFront, Cognito(로그인 화면·토큰 교환), Quick, 배경 지도(VWorld) 네 곳이다. CloudFront 뒤에서 Lambda를 거치는 것은 <code>/api/*</code>뿐이다. 점선은 요청과 관계없이 자료를 미리 채우는 배경 작업이다.</p>
@@ -3486,19 +3486,19 @@ GET /api/map/base/&lt;run_id&gt;/stations.json.gz   (neighbors, usage도 같은 
 <figure><div class="dg wide"><svg id="svg-web-overall" viewBox="0 0 1130 620" role="img" aria-label="운영자 웹 전체 그림. 브라우저는 VWorld에서 배경 지도 타일을, Cognito에서 로그인과 토큰을 받고, CloudFront로 요청한다. CloudFront는 기본 경로를 웹 버킷, /api/*를 HTTP API로 보낸다. HTTP API는 조회 Lambda를 부르고, Lambda는 지도 버킷에서 지도 파일을 읽거나 Athena로 골드 마트를 조회하거나 Quick에서 그래프 주소를 발급받는다. 브라우저는 그 주소로 Quick 그래프를 직접 불러온다. Quick의 폐쇄 검토 그래프는 Athena로 골드 마트를 직접 조회하고, 나머지 그래프는 SPICE 복사본을 읽는다. 배경 작업으로 매일 배치(03:00 시작) 끝의 골드 작업이 03:30쯤 골드 마트와 지도 버킷 base를 쓰고, 지도 게시 Lambda가 5분마다 live를 쓰고, Quick SPICE가 05:00에 마트를 다시 읽는다"></svg></div><figcaption>초록 화살표는 요청 방향이고 응답은 같은 길로 돌아온다. 이 그림의 회색 점선 상자와 화살표는 웹 요청과 따로 도는 배경 작업이다(1장 구성도의 회색 점선은 실버 담당 영역이라 뜻이 다르다). Quick 데이터 세트 11개 중 9개는 SPICE, 폐쇄 검토용 2개는 Athena 직접 조회다(8장 <a href="#quick-datasets">데이터 세트</a>). VWorld 키가 없으면 배경 지도는 OpenStreetMap이다. 상자 왼쪽 아이콘은 AWS 공식 아키텍처 아이콘이다.</figcaption></figure>
 
 <h2 id="h-request-flow-seq">재배치 화면을 열 때</h2>
-<figure><div class="dg wide"><svg id="svg-web-flow" viewBox="0 0 1100 560" role="img" aria-label="재배치 화면을 열 때의 순서. 1 CloudFront에서 화면 파일과 config.json, 2 토큰이 없으면 Cognito 로그인 화면, 3 코드를 받아 돌아와 토큰으로 교환, 4 기준값, 5 최신 지도를 60초마다(둘 다 토큰을 붙여 조회 API로), 6 토큰을 붙여 그래프 주소 요청, 7 Lambda가 운영자 이름으로 Quick 주소 발급, 8 주소 목록을 돌려줌, 9 브라우저가 Quick 그래프를 iframe으로 불러옴, 10 폐쇄 검토 화면은 열 때와 조건을 바꿀 때 폐쇄 후보를 조회"></svg></div><figcaption>세로 점선은 각자의 시간 축이다. ④·⑤·⑥·⑩은 실제로는 CloudFront를 거쳐 HTTP API로 간다(그림에서는 생략). ⑩은 폐쇄 검토 화면에서 조건을 바꿀 때 일어난다.</figcaption></figure>
+<figure><div class="dg wide"><svg id="svg-web-flow" viewBox="0 0 1100 560" role="img" aria-label="재배치 화면을 열 때의 순서. 1 CloudFront에서 화면 파일과 config.json, 2 토큰이 없으면 Cognito 로그인 화면, 3 코드를 받아 돌아와 토큰으로 교환, 4 기준값, 5 최신 지도를 60초마다(둘 다 토큰을 붙여 조회 API로), 6 토큰을 붙여 그래프 주소 요청(4·5·6은 응답을 기다리지 않고 함께 보냄), 7 Lambda가 운영자 이름으로 Quick 주소 발급, 8 주소 목록을 돌려줌, 9 4·5로 처음 고를 대여소가 정해지면 브라우저가 Quick 그래프를 iframe으로 불러옴, 10 폐쇄 검토 화면은 열 때와 조건을 바꿀 때 폐쇄 후보를 조회"></svg></div><figcaption>세로 점선은 각자의 시간 축이다. ④·⑤·⑥은 화면을 열자마자 서로의 응답을 기다리지 않고 함께 보낸다(12-21부터, 그림에서는 위아래로 나눠 그림). ④·⑤·⑥·⑩은 실제로는 CloudFront를 거쳐 HTTP API로 간다(그림에서는 생략). ⑩은 폐쇄 검토 화면에서 조건을 바꿀 때 일어난다.</figcaption></figure>
 
 <h2 id="h-request-flow-steps">순서</h2>
 <ol class="steps">
-<li><b>화면 파일:</b> <code>relocation.html</code>, CSS, JavaScript 모듈, 외부 라이브러리를 받는다. 화면 코드는 그리기 전에 <code>/config.json</code>을 읽는다.</li>
+<li><b>화면 파일:</b> <code>relocation.html</code>, CSS, JavaScript 모듈, 외부 라이브러리를 받는다. 외부 라이브러리(MapLibre·Quick 임베딩 SDK)는 <code>defer</code>로 받아 화면을 막지 않고, 화면 코드가 부르는 모듈(<code>common.js</code>·<code>auth.js</code>·<code>quick.js</code>)은 미리 받는다. 화면 코드는 그리기 전에 <code>/config.json</code>을 읽는다.</li>
 <li><b>로그인:</b> 토큰이 없으면 Cognito 로그인 화면으로 간다(<a href="#login">로그인</a>).</li>
 <li><b>토큰:</b> 코드를 받아 돌아오면 토큰으로 바꿔 sessionStorage에 둔다.</li>
-<li><b>기준값:</b> 토큰을 붙여 <code>/api/map/base/latest.json</code>을 읽고, 거기 적힌 실행 폴더의 파일을 받는다. 재배치는 <code>stations.json.gz</code>, 폐쇄 검토는 <code>stations</code>와 <code>neighbors</code>, 이용패턴은 <code>usage.json.gz</code>만 받는다(이용패턴은 웹 버킷 <code>data/dongs.geojson</code>도).</li>
-<li><b>최신 지도:</b> <code>/api/map/live/latest.json</code>을 받아 지도와 순위를 그린다. 그 뒤 60초마다 다시 받아, 회차가 바뀌었을 때만 다시 그린다. 주기와 파일 내용은 <a href="#map-base-live">7장 기준값과 최신 지도</a>에 있다.</li>
+<li><b>기준값:</b> 토큰을 붙여 <code>/api/map/base/latest.json</code>을 읽고, 거기 적힌 실행 폴더의 파일을 받는다. 재배치는 <code>stations.json.gz</code>, 폐쇄 검토는 <code>stations</code>와 <code>neighbors</code>, 이용패턴은 <code>usage.json.gz</code>만 받는다(이용패턴은 웹 버킷 <code>data/dongs.geojson</code>도). 재배치 화면은 ④·⑤·⑥을 서로의 응답을 기다리지 않고 함께 보낸다(12-21부터).</li>
+<li><b>최신 지도:</b> <code>/api/map/live/latest.json</code>을 받아 지도와 순위를 그린다. 배경 지도 타일이 다 오기를 기다리지 않고 대여소 점부터 그린다(세 화면 공통, <code>common.js</code> <code>createMap</code>). 그 뒤 60초마다 다시 받아, 회차가 바뀌었을 때만 다시 그린다. 주기와 파일 내용은 <a href="#map-base-live">7장 기준값과 최신 지도</a>에 있다.</li>
 <li><b>그래프 주소:</b> 화면에 넣을 Quick 그래프를 모아 <code>/api/embed</code>를 부른다. 머리글에 <code>Authorization: Bearer &lt;액세스 토큰&gt;</code>을 붙인다.</li>
 <li><b>발급:</b> Lambda가 토큰의 이름으로 Quick 주소를 발급한다(<a href="#api">조회 API</a>).</li>
 <li><b>주소 목록:</b> 그래프 ID별 주소를 돌려준다. 주소로 연 그래프 세션은 60분 간다.</li>
-<li><b>그래프 넣기:</b> Quick 임베딩 SDK가 주소마다 iframe을 만든다. 웹이 고른 조건은 매개변수로 넘긴다.</li>
+<li><b>그래프 넣기:</b> ④·⑤를 받아 처음 고를 대여소가 정해지면 Quick 임베딩 SDK가 주소마다 iframe을 만들고, 그 조건을 매개변수로 넣어 불러온다. 주소를 먼저 받았어도 이때까지 기다린다. 매개변수 없이 먼저 넣으면 기본값으로 한 번 그린 뒤 다시 그리기 때문이다.</li>
 <li><b>폐쇄 후보:</b> 폐쇄 검토 화면은 처음 열 때와 필터 조건(기간·하위 %·0대 비율·반경)을 바꿀 때마다 <code>/api/closure</code>를 부른다. 근처 재고 기준 <code>k</code> 칩은 Quick 그래프만 바꾼다. 같은 조건이면 Lambda가 10분 동안 들고 있던 결과를 준다. Quick 그래프에는 이 응답을 기다리지 않고 고른 조건을 바로 넘긴다. 선택한 대여소는 직접 고른 대여소(없으면 ‘1위’)를 넘기고, 지금 조건의 후보가 아니면 1위로 바꾸는 규칙은 웹과 Quick SQL(<code>pick</code>)이 같다. 응답으로 값이 바뀌면 같은 그래프를 한 번 더 조회하기 때문이다(12-17에 고침: 열 때 Quick 조회 9번 → 5번).</li>
 </ol>
 
@@ -3527,6 +3527,7 @@ GET /api/map/base/&lt;run_id&gt;/stations.json.gz   (neighbors, usage도 같은 
 <tr><td>불러오기 기다림</td><td>25초</td><td>안 뜨면 새 주소를 받아 다시 넣는다. 최대 2번 더 한다</td></tr>
 <tr><td>매개변수 보내기</td><td>뜬 그래프에만</td><td>불러오는 중인 그래프에 보내면 “SET_PARAMETERS timed out”이 난다. 늦게 뜬 그래프에는 그때의 조건을 다시 보낸다</td></tr>
 <tr><td>주소 요청 묶기</td><td>같은 순간에 넣는 그래프는 한 번에</td><td>발급 API의 초당 제한</td></tr>
+<tr><td>주소 요청 시점(재배치)</td><td>화면을 열자마자, 그래프는 첫 조건이 정해진 뒤</td><td>발급(Lambda 안에서 중간값 0.58초, 새 실행 환경이면 2.17초)은 지도 자료와 상관없어 먼저 받아 둔다(<code>quick.js</code> <code>waitParams</code>). 12-21 로컬 6번 비교: 그래프가 다 보이기까지 중간값 1.89초 → 1.66초</td></tr>
 <tr><td>조건을 바꿀 때</td><td>매개변수만 보낸다</td><td>그래프는 이미 떠 있으니 바뀐 값만 넘긴다. <code>/api/embed</code>는 다시 부르지 않는다. 예외로 이용패턴 화면에서 칩으로 처음 보이는 그래프는 그때 주소를 받는다</td></tr>
 <tr><td>주소·세션이 끝났을 때</td><td>새 주소로 1번만</td><td>다 뜬 그래프에 Quick이 <code>Forbidden</code>·<code>Unauthorized</code> 오류를 보내면 새 주소를 받아 다시 넣는다. 1번으로 제한해 계속 실패해도 끝없이 돌지 않게 한다(<code>quick.js</code> 주석)</td></tr>
 </tbody></table></div>
@@ -5475,6 +5476,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <tr><td>12-17</td><td><b>인프라 변경(사용자 결정):</b> 재배치 짝을 ‘500m·1km 안 회수할 곳 중 예상 재고가 많은 순 3곳’에서 ‘1km·2km <b>이상</b> 떨어진 회수할 곳 중 가까운 3곳’으로 바꿈(피드백: 가까운 곳은 걸어가서 빌리면 되므로 옮길 필요가 없음). 지도 Lambda <code>PAIR_MIN_M</code>·<code>pair_up</code>, 1km 넘는 거리는 기준값 좌표로 계산(골드 그대로), 판정에 <code>judgment.pair_min_m</code>, <code>pairs</code> 값에서 곳 수를 뺌. 웹 칩 ‘1km 이상·2km 이상’, ‘[ ]곳 중 상위 3곳’ 표시 삭제, 고르거나 최소 거리 칩을 바꾸면 짝까지 들어오게 확대·축소. 15:55 Lambda 배포 → 16:00 정각 판정 → 16:00:42 웹 배포(칩 전환 확대는 16:23). 게시본 gzip 135KB → 233KB, 정각 판정 약 2.3초 → 11.4초. 운영비 산정 $35.52 → $35.75(+$0.23 <span class="est">추정</span>: 지도 Lambda +$0.13, CloudFront +$0.10)</td><td>7장 판정 규칙·예시·칸 사전, 9장 화면, 13장 비용, 부록 용어·설정값</td></tr>
 <tr><td>12-18</td><td><b>문서 점검:</b> 실제 AWS(읽기 전용 조회)와 저장소를 다시 대조함. 12-15 이후 실행 결과(골드 예약 실행 12-16~12-18 게시, 게시일 12-17, 기준값 폴더 3개), 배포 시각과 크기, 정책·버킷·테이블 개수, 코드 줄 번호, ‘아직 예약 실행에서 돈 적이 없다’ 같은 문장을 지금 상태로 고침. 문장 다듬기 79곳(Gemini가 찾고 사실·숫자는 그대로 둠)</td><td>0~14장, 부록</td></tr>
 <tr><td>12-20</td><td><b>인프라 변경(사용자 지시):</b> 지도 파일을 CloudFront <code>/map/*</code>(로그인 없이 열림)에서 조회 API <code>GET /api/map/{proxy+}</code>(JWT 검사) 뒤로 옮김. 조회 Lambda가 <code>MAP_KEYS</code>에 맞는 파일만 지도 버킷에서 읽어 gzip 그대로 보냄. 역할에 <code>ReadMapFiles</code>(<code>live/latest.json</code>, <code>base/*</code>) 추가, 지도 버킷 정책에서 CloudFront 읽기 삭제, CloudFront <code>/map/*</code> 동작·<code>map</code> 원본·함수 <code>gongcha-dev-map-path</code> 삭제, 화면 코드 주소 변경. 토큰 없이 <code>/api/map/…</code> 401, 옛 <code>/map/…</code> 403, 로그인한 세 화면 정상. 운영비 산정 $35.75 → $35.78(+$0.03 <span class="est">추정</span>)</td><td>1장 구성도·기획안과의 대응, 2장 S3 버킷·IAM 역할, 7장 기준값과 최신 지도, 8장 왜 Quick인가, 9장 전부, 10장 권한 지도·자료가 밖으로 나가는 길·알려진 위험, 13장 비용, 자주 묻는 질문, 용어, 부록</td></tr>
+<tr><td>12-21</td><td><b>웹 변경(사용자 지시):</b> 재배치 화면을 불러오는 순서를 바꿈. 지도 파일 3개를 차례로 받고 배경 타일까지 기다린 뒤에야 그래프 주소를 요청하던 것을, 그래프 주소·기준값·최신 지도를 함께 요청하고 배경 타일은 기다리지 않게 함(그래프는 첫 대여소가 정해진 뒤 넣음). 외부 스크립트 <code>defer</code>, 모듈 미리 받기, Quick 연결 미리 열기. 배경 타일을 기다리지 않는 것은 세 화면 공통. 로컬 비교로 그래프가 다 보이기까지 중간값 1.89초 → 1.66초. 배포 로그상 그래프 주소 요청이 첫 지도 요청보다 0.3~0.7초 늦게 나가던 몫이 줄어든다. 리소스·비용 변화 없음</td><td>9장 <a href="#request-flow">요청·응답 흐름</a></td></tr>
 </tbody></table></div>
 </article>
 </main>
@@ -5977,8 +5979,8 @@ B.map(box).join('')+A.map(a=>arrow('wp',a)).join('')}
 {const C=[['브라우저',110],['CloudFront · S3',330],['Cognito',550],['HTTP API · Lambda',770],['Quick',990]];
 const cx=n=>C[n][1];
 const M=[[0,1,'① 화면 파일 · config.json',100],[0,2,'② 토큰 없음 → 로그인(코드+PKCE)',148],[2,0,'③ code로 돌아온 뒤 토큰 교환',196],
-[0,3,'④ /api/map/base/latest.json → stations',244],[0,3,'⑤ /api/map/live/latest.json (60초마다)',292],[0,3,'⑥ /api/embed + Bearer 토큰',340],
-[3,4,'⑦ 운영자 이름으로 주소 발급',388],[3,0,'⑧ 그래프 ID별 주소(세션 60분)',436],[0,4,'⑨ iframe으로 그래프 불러오기(동시 4개)',484],[0,3,'⑩ /api/closure → Athena(캐시 10분)',532]];
+[0,3,'④ /api/map/base/latest.json → stations',244],[0,3,'⑤ /api/map/live/latest.json (60초마다)',292],[0,3,'⑥ /api/embed + Bearer 토큰 (④·⑤와 함께 보냄)',340],
+[3,4,'⑦ 운영자 이름으로 주소 발급',388],[3,0,'⑧ 그래프 ID별 주소(세션 60분)',436],[0,4,'⑨ ④·⑤로 첫 대여소가 정해지면 iframe으로 그래프 불러오기(동시 4개)',484],[0,3,'⑩ /api/closure → Athena(캐시 10분)',532]];
 const A=M.map(([f,t,l,y])=>{const r=t>f,x1=cx(f)+(r?2:-2),x2=cx(t)+(r?-2:2);return [`M${x1} ${y}H${x2}`,(t==0?'':'g'),l,Math.min(cx(f),cx(t))+14,y-8]});
 $('#svg-web-flow').innerHTML=defs('wf')+
 C.map(([n,x])=>`<line x1="${x}" y1="66" x2="${x}" y2="548" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="5 5"/>`).join('')+

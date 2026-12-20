@@ -8,8 +8,12 @@ const C = { supply: '#C62828', recover: '#2E7D32', other: '#9AA59E', ink: '#1D24
 const POLL_MS = 60000;
 
 let state = { ...DEFAULT, sel: null };
-const { latest: base, stations: ST } = await loadStations();
-let live = await getJson('/api/map/live/latest.json');
+// Quick 그래프 주소 발급(0.5~2초)은 지도 자료와 상관없으므로 맨 먼저 요청해 둔다. 그래프는 첫 매개변수가 정해지면 넣는다
+const quick = createQuick({ sheet: 'relocation', waitParams: true });
+document.querySelectorAll('[data-q]').forEach((el) => quick.mount(el, el.dataset.q, Number(el.dataset.h)));
+// 기준값(대여소 목록)과 실시간 회차는 서로 기다릴 필요가 없어 함께 받는다
+const [{ latest: base, stations: ST }, first] = await Promise.all([loadStations(), getJson('/api/map/live/latest.json')]);
+let live = first;
 
 // ---------------------------------------------------------------- 계산
 const J = () => live.judgment;
@@ -99,8 +103,6 @@ function paintRank(list) {
 $('#rank').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) select(tr.dataset.id); };
 
 // ---------------------------------------------------------------- 선택한 대여소
-const quick = createQuick({ sheet: 'relocation' });
-document.querySelectorAll('[data-q]').forEach((el) => quick.mount(el, el.dataset.q, Number(el.dataset.h)));
 
 function paintDetail(supplySet) {
   const id = state.sel, s = ST[id], j = judg(id), lv = liveOf(id), hh = hourOf();
