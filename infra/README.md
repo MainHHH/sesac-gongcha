@@ -27,7 +27,7 @@ AWS CLI 스크립트로 인프라를 만든다(Terraform 미사용). 이름과 �
 | 14 | `14_operators.sh add <이름>:<이메일> ... \| remove <이름> ...` | 운영자 `gongcha-op-<이름>`: IAM 사용자(권한 없음, Quick 신원용), Quick Reader(월 $3/명) + 운영 대시보드 보기 공유, Cognito 로그인 계정(임시 비밀번호 출력). 사람 계정을 만드는 유일한 스크립트다(권한은 붙이지 않는다). 실행하려면 그룹 `gongcha-web-deploy` 권한이 필요하다 | 스크립트만(운영자 미등록) |
 
 
-Quick 대시보드는 셸 스크립트가 아니라 `quick/build_dashboard.py`로 만든다(dev 폴더에서 `python infra/quick/build_dashboard.py all`). 데이터 세트 SQL은 `quick/sql/`, 이용패턴 지역 목록은 `quick/dong_labels.txt`(행정동이 바뀌면 다시 뽑는다). 만드는 것: 데이터 세트 `gongcha-dash-*` 11개(SPICE 10, 직접 조회 1), SPICE 새로고침 일정(매일 05:00 KST), 분석·대시보드 `gongcha-ops-dashboard`. 정의 JSON은 `quick/out/`에 남는다(커밋하지 않음). 2026-12-11 완료.
+Quick 대시보드는 셸 스크립트가 아니라 `quick/build_dashboard.py`로 만든다(dev 폴더에서 `python infra/quick/build_dashboard.py all`). 데이터 세트 SQL은 `quick/sql/`, 이용패턴 지역 목록은 `quick/dong_labels.txt`(행정동이 바뀌면 다시 뽑는다). 만드는 것: 데이터 세트 `gongcha-dash-*` 11개(모두 SPICE. 폐쇄 검토 2개 `closure`·`clssel`은 12-21에 직접 조회에서 바꿈), SPICE 새로고침 일정(매일 05:00 KST), 분석·대시보드 `gongcha-ops-dashboard`. 정의 JSON은 `quick/out/`에 남는다(커밋하지 않음). 2026-12-11 완료.
 
 예산 알림은 콘솔에서 만들었다.
 

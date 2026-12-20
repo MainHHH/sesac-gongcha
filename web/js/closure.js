@@ -1,11 +1,16 @@
 // 폐쇄 검토 화면: 필터·지도·후보 순위는 웹이 그리고, 선택한 후보의 그래프와 대안 표는 Quick에서 가져온다.
-// 후보 목록은 /api/closure 가 Quick 데이터 세트와 같은 SQL(closure_base.sql)로 Athena에서 조회한다.
+// 후보 목록은 /api/closure 가 closure_base.sql로 Athena에서 조회한다. Quick 그래프는 SPICE 자료라 후보를 계산하지 않으므로,
+// 웹이 정한 선택한 대여소·대안·기간을 매개변수로 넘긴다 (12-21 직접 조회 → SPICE).
 import { $, fmt, esc, getJson, chips, loadStations, shortName, createMap, boundsOf, pointsGeo, addStationLayer, hoverTip, circleGeo } from './common.js';
 import { createQuick } from './quick.js';
 
 const DEFAULT = { period: '최근 12개월', from: null, to: null, pct: 10, zero: 30, radius: 300, k: 2 };
 const C = { cand: '#C62828', sel: '#1D2420', alt: '#2E7D32', other: '#7E8A82' };
 let state = { ...DEFAULT, sel: null, pick: null };   // pick: 사용자가 지도·순위에서 직접 고른 대여소, sel: 지금 보이는 대여소
+
+// 그래프 주소는 자료를 받는 동안 미리 받아 두고, 그래프는 첫 조회 응답 뒤(선택한 대여소가 정해진 뒤)에 넣는다 (quick.js 머리 설명)
+const quick = createQuick({ sheet: 'closure', limit: 5, waitParams: true });
+document.querySelectorAll('[data-q]').forEach((el) => quick.mount(el, el.dataset.q, Number(el.dataset.h)));
 
 const [{ stations: ST, latest }, neighbors] = await Promise.all([
   loadStations(),
@@ -35,8 +40,7 @@ async function load() {
     cands = Object.values(R).filter((o) => o.cand === 1).sort((a, b) => a.cand_rank - b.cand_rank);
     // 실제로 조회한 기간 (최근 3·12개월이면 서버가 계산한 시작·끝)
     if (out.meta.period_from) { state.from = out.meta.period_from; state.to = out.meta.period_to; }
-    // 고른 대여소가 지금 조건의 후보면 그대로, 아니면 1위 (Quick SQL의 pick과 같은 규칙)
-    // 직접 고른 대여소가 지금 조건의 후보면 그대로, 아니면 1위. Quick SQL의 pick과 같은 규칙이라 Quick에는 고른 값만 넘기면 된다
+    // 직접 고른 대여소가 지금 조건의 후보면 그대로, 아니면 1위
     state.sel = state.pick && R[state.pick]?.cand === 1 ? state.pick : cands[0]?.station_id ?? null;
     $('#status').textContent = '';
   } catch (e) {
@@ -116,10 +120,6 @@ function scrollRankTo(tr) {
 $('#rank').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) { update({ pick: tr.dataset.id, sel: tr.dataset.id }); zoomSel(); } };
 
 // ---------------------------------------------------------------- 선택한 후보
-const quick = createQuick({ sheet: 'closure', limit: 5 });   // 그래프 5개를 한 번에 (quick.js 머리 설명)
-quick.setParams(quickParams());     // 처음 불러올 때부터 최종 값으로 (후보 목록 응답 뒤에 값이 바뀌어 다시 조회하지 않게)
-document.querySelectorAll('[data-q]').forEach((el) => quick.mount(el, el.dataset.q, Number(el.dataset.h)));
-
 function paintDetail() {
   const id = state.sel, o = R[id], s = ST[id];
   if (!o || !s) {
@@ -151,7 +151,7 @@ const paintPct = chips('#pct-chips', 'pct', (v) => update({ pct: Number(v) }, tr
 const paintR = chips('#r-chips', 'r', (v) => update({ radius: Number(v) }, true));
 const paintK = chips('#k-chips', 'k', (v) => {      // 아래 표 기준만 바뀌므로 지도·순위는 다시 그리지 않는다
   state.k = Number(v); paintK(state.k);
-  quick.setParams(quickParams());
+  sendQuick();
 });
 $('#c-from').onchange = (e) => update({ period: '직접 고름', from: e.target.value, to: e.target.value > state.to ? e.target.value : state.to }, true);
 $('#c-to').onchange = (e) => update({ period: '직접 고름', to: e.target.value, from: e.target.value < state.from ? e.target.value : state.from }, true);
@@ -192,24 +192,24 @@ function paintControls() {
 
 function paint() {
   paintControls(); paintMap(); paintRank(); paintDetail();
+  sendQuick();
 }
-// Quick에 넘기는 값은 사용자가 고른 조건만으로 정한다. 후보 목록 응답(/api/closure)을 기다리지 않고 바로 넘기므로
-// 두 조회가 함께 돌고, 응답으로 값이 바뀌어 같은 그래프를 한 번 더 조회하는 일도 없다.
-// 시작·끝 달은 직접 고름('전체' 포함)일 때만 SQL이 쓴다. 최근 N개월이면 늘 같은 값(Quick 매개변수 기본값)을 넘긴다.
-function quickParams() {
-  const custom = apiPeriod() === '직접 고름';
-  return {
-    clsPeriod: apiPeriod(), clsFrom: custom ? state.from : '2025-12', clsTo: custom ? state.to : '2026-11',
-    clsPct: String(state.pct), clsZeroMax: String(state.zero), clsRadius: String(state.radius),
-    clsStation: state.pick ?? '1위', clsK: String(state.k),
-  };
+// Quick 그래프에 넘기는 값: 조회 응답으로 정한 선택한 대여소, 지도에 칠한 대안(paintMap의 alts), 실제 조회 기간,
+// 0대 시간 비율 전체 중앙값. 조건을 바꾸면 응답이 온 뒤(paint)에 넘긴다. 첫 응답 전에는 넘기지 않는다
+// (첫 setParams가 그래프를 넣는 신호라서). 대여소·대안이 없으면 Quick 기본값과 같은 '-'(없는 ID)로 빈 그래프를 보인다
+function sendQuick() {
+  if (!res) return;
+  quick.setParams({
+    clsStation: state.sel ?? '-', clsAlts: alts.size ? [...alts] : ['-'],
+    clsFrom: state.from, clsTo: state.to, clsRadius: String(state.radius), clsK: String(state.k),
+    clsZeroMed: String(res.meta.zero_pct_median ?? 0),
+  });
 }
 
 function update(patch, reload = false) {
   clearTimeout(zeroTimer);
   state = { ...state, ...patch };
-  quick.setParams(quickParams());      // 바뀐 값이 있을 때만 그래프에 보낸다
-  if (reload) { paintControls(); load(); } else paint();
+  if (reload) { paintControls(); load(); } else paint();   // 그래프에는 paint가 넘긴다 (바뀐 값이 있을 때만)
 }
 
 await load();

@@ -8,8 +8,8 @@
   python infra/quick/build_dashboard.py dashboard  # 대시보드 만들기·고치기 + 새 버전 게시
   python infra/quick/build_dashboard.py all        # 위 순서대로 전부
 
-시트 3개: 재배치(골드 그래프 3개만, 웹이 매개변수로 대여소·조건을 넘김), 폐쇄 검토, 이용패턴.
-웹은 임베딩 SDK로 시트를 바꾸고 매개변수(rel*, cls*, pat*)를 넘긴다.
+시트 3개: 재배치(골드 그래프 3개만, 웹이 매개변수로 대여소·조건을 넘김), 폐쇄 검토(그래프 5개, 웹이 고른 대여소·대안을 넘김), 이용패턴.
+웹은 임베딩 SDK로 시트를 바꾸고 매개변수(rel*, cls*, pat*)를 넘긴다. 데이터 세트 11개는 모두 SPICE다(12-21부터).
 """
 import json
 import os
@@ -33,52 +33,45 @@ RED, GRAY, INK, INK2 = '#D94343', '#B4B8C0', '#18181B', '#6B7280'
 S, I, D, T = 'STRING', 'INTEGER', 'DECIMAL', 'DATETIME'
 
 # ---------------------------------------------------------------- 데이터 세트
-# key: (이름, SQL 파일, 가져오기 방식, 열, 위경도 열, 데이터 세트 매개변수)
+# key: (이름, SQL 파일, 가져오기 방식, 열, 위경도 열)
 DATASETS = {
-    'closure': ('폐쇄 검토 대여소 (직접 조회)', 'closure_station.sql', 'DIRECT_QUERY', [
-        ('station_id', S), ('station_name', S), ('gu_name', S), ('dong_name', S), ('station_label', S),
-        ('station_label_gu', S),
-        ('lat', D), ('lon', D), ('rack_count', I), ('open_label', S), ('period_from', S), ('period_to', S),
-        ('period_label', S), ('operating_days', I), ('use_day', D), ('rent_day', D), ('return_day', D), ('low_pct', D),
-        ('zero_pct', D), ('zero_pct_median', D), ('bikes_avg', D), ('obs_pct', D), ('alt_bikes_avg', D),
-        ('alt_rent_in_obs', I), ('alt_le0_pct', D), ('alt_le2_pct', D), ('alt_le5_pct', D), ('alt_count', I),
-        ('alt_min_m', D), ('alt_near_name', S), ('alt_walk_min', D), ('is_candidate', I), ('cand_rank', I),
-        ('cand_count', I), ('pct_use_max', D), ('is_selected', I), ('is_alt', I), ('sel_dist_m', D),
-        ('sel_walk_min', D), ('map_role', S)], ('lat', 'lon'), [
-        ('pPeriod', S, '최근 12개월'), ('pFrom', S, '2025-12'), ('pTo', S, '2026-11'), ('pPct', I, 10),
-        ('pZeroMax', I, 30), ('pRadius', I, 300), ('pStation', S, '1위')]),
-    'clssel': ('폐쇄 검토 선택한 대여소 그래프 (직접 조회)', 'closure_sel.sql', 'DIRECT_QUERY', [
-        ('part', S), ('month_start', T), ('hour', I), ('sel_use', D), ('all_use', D), ('sel_in', D), ('hour_use', D)], None, [
-        ('pPeriod', S, '최근 12개월'), ('pFrom', S, '2025-12'), ('pTo', S, '2026-11'), ('pPct', I, 10),
-        ('pZeroMax', I, 30), ('pRadius', I, 300), ('pStation', S, '1위')]),
+    # 폐쇄 검토 2개: 후보·선택한 대여소·대안은 웹(/api/closure)이 정해 매개변수로 넘긴다 (12-21 직접 조회 → SPICE)
+    'closure': ('폐쇄 검토 대여소와 이웃 (월별)', 'closure_station.sql', 'SPICE', [
+        ('station_id', S), ('nb_id', S), ('is_self', I), ('nb_label', S), ('nb_rack', I), ('dist_m', D), ('walk_min', D),
+        ('ym_n', I), ('od', I), ('rc', I), ('tc', I), ('soh', I), ('zh', I), ('bs', I),
+        ('a3_obs', I), ('a3_bikes', I), ('a3_rent', I), ('a3_le0', I), ('a3_le2', I), ('a3_le5', I),
+        ('a5_obs', I), ('a5_bikes', I), ('a5_rent', I), ('a5_le0', I), ('a5_le2', I), ('a5_le5', I)], None),
+    'clssel': ('폐쇄 검토 선택한 대여소 그래프', 'closure_sel.sql', 'SPICE', [
+        ('part', S), ('station_id', S), ('month_start', T), ('ym_n', I), ('hour', I), ('use_cnt', I), ('od', I),
+        ('a_use', I), ('a_od', I)], None),
     'slot': ('재배치 비슷한 날 시간대', 'relocation_slot.sql', 'SPICE', [
         ('station_id', S), ('day_type', S), ('hour', I), ('rain_label', S), ('temp_band', S), ('day_count', I),
         ('use_count', I), ('stock_obs_count', I), ('stock_zero_count', I), ('metro_avg_300', D),
-        ('metro_avg_500', D), ('metro_avg_1000', D)], None, None),
+        ('metro_avg_500', D), ('metro_avg_1000', D)], None),
     'week': ('재배치 지난 일주일 재고', 'relocation_week.sql', 'SPICE', [
-        ('station_id', S), ('obs_date', T), ('hour', I), ('bikes', I), ('is_zero', I), ('day_label', S)], None, None),
+        ('station_id', S), ('obs_date', T), ('hour', I), ('bikes', I), ('is_zero', I), ('day_label', S)], None),
     'station': ('대여소 기본 정보', 'station.sql', 'SPICE', [
         ('station_id', S), ('station_name', S), ('gu_name', S), ('dong_name', S), ('rack_count', I),
         ('nearest_metro_name', S), ('nearest_metro_m', D), ('metro_names_300', S), ('metro_names_500', S),
-        ('metro_names_1000', S)], None, None),
+        ('metro_names_1000', S)], None),
     'month': ('대여소 월 이용', 'month.sql', 'SPICE', [
         ('station_id', S), ('month_start', T), ('ym', S), ('months_back', I), ('operating_days', I),
         ('use_count', I), ('gu_name', S), ('dong_name', S), ('dong_label', S), ('dong_lat', D), ('dong_lon', D),
-        ('days_12', I), ('days_all', I)], ('dong_lat', 'dong_lon'), None),
+        ('days_12', I), ('days_all', I)], ('dong_lat', 'dong_lon')),
     'dist': ('역·정류소 거리 구간별 이용', 'distance_bin.sql', 'SPICE', [
         ('station_id', S), ('months_back', I), ('ym', S), ('dong_label', S), ('kind', S), ('bin_no', I), ('bin_label', S),
-        ('operating_days', I), ('use_count', I)], None, None),
+        ('operating_days', I), ('use_count', I)], None),
     'trip': ('사용시간·이동거리 분포', 'trip.sql', 'SPICE', [
         ('months_back', I), ('ym', S), ('dong_label', S), ('metric', S), ('bin_no', I), ('bin_label', S),
-        ('trip_count', I), ('value_sum', D)], None, None),
+        ('trip_count', I), ('value_sum', D)], None),
     'transit': ('따릉이·버스·지하철 시간대', 'transit.sql', 'SPICE', [
-        ('months_back', I), ('ym', S), ('dong_label', S), ('hour', I), ('kind', S), ('cnt', I)], None, None),
+        ('months_back', I), ('ym', S), ('dong_label', S), ('hour', I), ('kind', S), ('cnt', I)], None),
     'weather': ('기온·강수와 이용', 'weather.sql', 'SPICE', [
         ('month_start', T), ('months_back', I), ('ym', S), ('dong_label', S), ('day_count', I), ('use_count', I),
         ('ta_avg', D), ('rain_mm', D), ('seoul_ta_avg', D), ('seoul_rain_mm', D), ('d_ar', D), ('d_br', D),
-        ('d_r', D), ('s_ar', D), ('s_br', D), ('s_r', D)], None, None),
+        ('d_r', D), ('s_ar', D), ('s_br', D), ('s_r', D)], None),
     'log': ('분석 자료 기간', 'build_log.sql', 'SPICE', [
-        ('stock_to', S), ('slot_to', S), ('rent_to', S), ('weather_to', S), ('transit_to', S)], None, None),
+        ('stock_to', S), ('slot_to', S), ('rent_to', S), ('weather_to', S), ('transit_to', S)], None),
 }
 DS_ACTS = ['quicksight:DescribeDataSet', 'quicksight:DescribeDataSetPermissions', 'quicksight:PassDataSet',
            'quicksight:DescribeIngestion', 'quicksight:ListIngestions', 'quicksight:UpdateDataSet',
@@ -119,7 +112,7 @@ def aws(cmd, body, ok_exists=False):
 
 
 def sql_text(fname):
-    """'-- @include 파일' 줄은 그 파일 내용으로 바꾼다 (폐쇄 검토 두 데이터 세트가 같은 후보·선택 규칙을 씀)."""
+    """'-- @include 파일' 줄은 그 파일 내용으로 바꾼다."""
     out = []
     with open(os.path.join(HERE, 'sql', fname)) as f:
         for line in f:
@@ -131,7 +124,7 @@ def sql_text(fname):
 
 
 def dataset_body(k):
-    name, fname, mode, cols, geo, params = DATASETS[k]
+    name, fname, mode, cols, geo = DATASETS[k]
     body = {
         'AwsAccountId': A, 'DataSetId': ds_id(k), 'Name': f'대시보드 · {name}', 'ImportMode': mode,
         'PhysicalTableMap': {'p': {'CustomSql': {'DataSourceArn': DSRC, 'Name': k, 'SqlQuery': sql_text(fname),
@@ -142,13 +135,6 @@ def dataset_body(k):
         body['LogicalTableMap']['l']['DataTransforms'] = [
             {'TagColumnOperation': {'ColumnName': geo[0], 'Tags': [{'ColumnGeographicRole': 'LATITUDE'}]}},
             {'TagColumnOperation': {'ColumnName': geo[1], 'Tags': [{'ColumnGeographicRole': 'LONGITUDE'}]}}]
-    if params:
-        body['DatasetParameters'] = []
-        for pname, ptype, default in params:
-            key = 'StringDatasetParameter' if ptype == S else 'IntegerDatasetParameter'
-            body['DatasetParameters'].append({key: {'Id': f'dp-{pname.lower()}', 'Name': pname,
-                                                    'ValueType': 'SINGLE_VALUED',
-                                                    'DefaultValues': {'StaticValues': [default]}}})
     return body
 
 
@@ -300,6 +286,40 @@ def utable(vid, t, sub, ds, fields, sort=None, actions=None, cond=None, big=Fals
     return {'TableVisual': v}
 
 
+def afield(fid, ds, c, label, fmt=None, width=None, agg=None):
+    """집계 표의 값 열. agg가 없으면 집계식 계산 필드(cmeas), 있으면 열을 그 함수로 집계(meas)."""
+    m = meas(fid, ds, c, agg, fmt) if agg else cmeas(fid, ds, c, fmt)
+    opt = {'FieldId': fid, 'CustomLabel': label}
+    if width:
+        opt['Width'] = width
+    return m, opt
+
+
+def atable(vid, t, sub, values, group=None, sort=None, big=False, header_h=32):
+    """집계 표 (utable과 같은 모양). group: [(필드 id, 데이터 세트, 열, 이름, 폭, 숨김)], 없으면 합계 한 줄."""
+    groups, gopts = [], []
+    for fid, ds, c, label, width, hidden in group or []:
+        groups.append({'CategoricalDimensionField': {'FieldId': fid, 'Column': col(ds, c)}})
+        o = {'FieldId': fid, 'CustomLabel': label}
+        if width:
+            o['Width'] = width
+        if hidden:
+            o['Visibility'] = 'HIDDEN'
+        gopts.append(o)
+    wells, opts = zip(*values)
+    v = {'VisualId': vid, **title(t, sub), 'ChartConfiguration': {
+        'FieldWells': {'TableAggregatedFieldWells': {'GroupBy': groups, 'Values': list(wells)}},
+        'FieldOptions': {'SelectedFieldOptions': gopts + list(opts)},
+        'TableOptions': {'HeaderStyle': {'TextWrap': 'WRAP', 'Height': header_h}},
+        'PaginatedReportOptions': {'VerticalOverflowVisibility': 'HIDDEN', 'OverflowColumnHeaderVisibility': 'HIDDEN'}}}
+    if sort:
+        v['ChartConfiguration']['SortConfiguration'] = {'RowSort': [{'FieldSort': {'FieldId': f, 'Direction': d}} for f, d in sort]}
+    if big:
+        v['ChartConfiguration']['TableOptions']['CellStyle'] = {
+            'FontConfiguration': {'FontSize': {'Relative': 'LARGE'}, 'FontWeight': {'Name': 'BOLD'}}, 'Height': 44}
+    return {'TableVisual': v}
+
+
 def kpi(vid, t, value, sub=None, color=None, size='LARGE'):
     font = {'FontSize': {'Relative': size}}
     if color:
@@ -307,14 +327,6 @@ def kpi(vid, t, value, sub=None, color=None, size='LARGE'):
     return {'KPIVisual': {'VisualId': vid, **title(t, sub), 'ChartConfiguration': {
         'FieldWells': {'Values': [value]},
         'KPIOptions': {'PrimaryValueFontConfiguration': font}}}}
-
-
-def pick_action(aid, field_id, param, sheet):
-    # 매개변수 설정은 같은 시트로 이동하는 동작 뒤에 와야 한다 (Quick 규칙)
-    return {'CustomActionId': aid, 'Name': '대여소 고르기', 'Status': 'ENABLED', 'Trigger': 'DATA_POINT_CLICK',
-            'ActionOperations': [{'NavigationOperation': {'LocalNavigationConfiguration': {'TargetSheetId': sheet}}},
-                                 {'SetParametersOperation': {'ParameterValueConfigurations': [
-                {'DestinationParameterName': param, 'Value': {'SourceField': field_id}}]}}]}
 
 
 def flt_param(fid, ds, c, param):
@@ -378,19 +390,20 @@ def textfield(cid, t, param):
     return {'TextField': {'ParameterControlId': cid, 'Title': t, 'SourceParameterName': param}}
 
 
-def sparam(name, default, mapped=None, multi=False):
+def sparam(name, default, multi=False):
     p = {'ParameterValueType': 'MULTI_VALUED' if multi else 'SINGLE_VALUED', 'Name': name,
          'DefaultValues': {'StaticValues': default if multi else [default]}}
-    if mapped:
-        p['MappedDataSetParameters'] = [{'DataSetIdentifier': d, 'DataSetParameterName': mapped} for d in ('closure', 'clssel')]
     return {'StringParameterDeclaration': p}
 
 
-def iparam(name, default, mapped=None):
-    p = {'ParameterValueType': 'SINGLE_VALUED', 'Name': name, 'DefaultValues': {'StaticValues': [default]}}
-    if mapped:
-        p['MappedDataSetParameters'] = [{'DataSetIdentifier': d, 'DataSetParameterName': mapped} for d in ('closure', 'clssel')]
-    return {'IntegerParameterDeclaration': p}
+def iparam(name, default):
+    return {'IntegerParameterDeclaration': {'ParameterValueType': 'SINGLE_VALUED', 'Name': name,
+                                            'DefaultValues': {'StaticValues': [default]}}}
+
+
+def dparam(name, default):
+    return {'DecimalParameterDeclaration': {'ParameterValueType': 'SINGLE_VALUED', 'Name': name,
+                                            'DefaultValues': {'StaticValues': [default]}}}
 
 
 # ---------------------------------------------------------------- 정의
@@ -402,10 +415,10 @@ def definition():
         # 재배치 (웹이 넘김)
         sparam('relStation', 'ST-1197'), sparam('relDayType', '평일'), sparam('relRain', '비 안 옴'),
         sparam('relBands', ['5℃ 미만'], multi=True), iparam('relMetroDist', 500), iparam('relHour', 8),
-        # 폐쇄 검토 (cls* → 직접 조회 데이터 세트 매개변수)
-        sparam('clsPeriod', '최근 12개월', 'pPeriod'), sparam('clsFrom', '2025-12', 'pFrom'),
-        sparam('clsTo', '2026-11', 'pTo'), iparam('clsPct', 10, 'pPct'), iparam('clsZeroMax', 30, 'pZeroMax'),
-        iparam('clsRadius', 300, 'pRadius'), sparam('clsStation', '1위', 'pStation'), iparam('clsK', 2),
+        # 폐쇄 검토: 웹이 /api/closure 응답으로 정한 값 (선택한 대여소, 대안 목록, 실제 기간, 0대 비율 전체 중앙값)
+        # 대여소·대안 기본값 '-'는 없는 ID라 웹이 값을 넘기기 전에는 아무것도 보이지 않는다
+        sparam('clsStation', '-'), sparam('clsAlts', ['-'], multi=True), sparam('clsFrom', '2025-12'),
+        sparam('clsTo', '2026-11'), iparam('clsRadius', 300), iparam('clsK', 2), dparam('clsZeroMed', 0),
         # 이용패턴
         sparam('patPeriod', '전체'), sparam('patFrom', '2025-12'), sparam('patTo', '2026-11'),
         sparam('patScope', '서울 전체'), sparam('patGu', '강남구'), sparam('patDong', '강남구 역삼1동'),
@@ -430,6 +443,9 @@ def definition():
             before = cum(k - 1) if k else '0'
             parts.append(f"{cum(k)} >= {tot} / 2, {k * width} + ({tot} / 2 - {before}) / {cnt(k)} * {width}")
         return f"ifelse({tot} > 0, ifelse({', '.join(parts)}, {(nbins - 1) * width}), NULL)"
+    # 폐쇄 검토 고른 기간: 'YYYY-MM' 매개변수를 SQL의 ym_n(YYYYMM 정수)과 비교한다
+    ym_from, ym_to = "parseInt(replace(${clsFrom}, '-', ''))", "parseInt(replace(${clsTo}, '-', ''))"
+    in_range = f'{{ym_n}} >= {ym_from} AND {{ym_n}} <= {ym_to}'
     calc = [
         # 재배치
         ('slot', 'rel_use', 'ifelse(sum({day_count}) >= 5, sum({use_count}) / sum({day_count}), NULL)'),
@@ -440,12 +456,28 @@ def definition():
         ('slot', 'rel_zero', 'ifelse(sum({day_count}) >= 5 AND sum({stock_obs_count}) > 0, sum({stock_zero_count}) / sum({stock_obs_count}) * 100, NULL)'),
         ('slot', 'rel_mark', "ifelse({hour} = ${relHour} OR {hour} = mod(${relHour} + 1, 24), '순위 계산 시각', '그 외 시각')"),
         ('station', 'rel_metro_names', "coalesce(ifelse(${relMetroDist} = 300, {metro_names_300}, ${relMetroDist} = 500, {metro_names_500}, {metro_names_1000}), '역 없음')"),
-        # 폐쇄 검토
-        ('closure', 'cls_le_k', 'ifelse(${clsK} = 0, {alt_le0_pct}, ${clsK} = 2, {alt_le2_pct}, {alt_le5_pct})'),
-        ('closure', 'cls_role_size', 'ifelse({is_selected} = 1, 3, {is_alt} = 1, 2, 1)'),
-        # 선택한 대여소 그래프는 closure_sel.sql이 계산한다 (선택 규칙이 순위표와 같게)
-        ('clssel', 'cls_sel_use', 'max({sel_use})'), ('clssel', 'cls_all_use', 'max({all_use})'),
-        ('clssel', 'cls_sel_in', 'max({sel_in})'), ('clssel', 'cls_hour_use', 'max({hour_use})'),
+        # 폐쇄 검토 (SPICE 월별 줄을 고른 기간·반경으로 모아 closure_base.sql과 같은 식으로 나눈다)
+        ('closure', 'cls_in', f"ifelse(isNull({{ym_n}}), 1, {in_range}, 1, 0)"),
+        ('closure', 'cls_a_obs', 'ifelse(${clsRadius} = 300, {a3_obs}, {a5_obs})'),
+        ('closure', 'cls_a_bikes', 'ifelse(${clsRadius} = 300, {a3_bikes}, {a5_bikes})'),
+        ('closure', 'cls_a_rent', 'ifelse(${clsRadius} = 300, {a3_rent}, {a5_rent})'),
+        ('closure', 'cls_a_lek', 'ifelse(${clsRadius} = 300, ifelse(${clsK} = 0, {a3_le0}, ${clsK} = 2, {a3_le2}, {a3_le5}), '
+                                 'ifelse(${clsK} = 0, {a5_le0}, ${clsK} = 2, {a5_le2}, {a5_le5}))'),
+        ('closure', 'cls_alt_bikes', 'ifelse(sum({cls_a_obs}) > 0, sum({cls_a_bikes}) / sum({cls_a_obs}), NULL)'),
+        ('closure', 'cls_le_k', 'ifelse(sum({cls_a_rent}) > 0, 100 * sum({cls_a_lek}) / sum({cls_a_rent}), NULL)'),
+        ('closure', 'cls_use_day', 'ifelse(sum({od}) > 0, (sum({rc}) + sum({tc})) / sum({od}), NULL)'),
+        ('closure', 'cls_rent_day', 'ifelse(sum({od}) > 0, sum({rc}) / sum({od}), NULL)'),
+        ('closure', 'cls_zero_pct', 'ifelse(sum({od}) > 0 AND sum({soh}) > 0, 100 * sum({zh}) / sum({soh}), NULL)'),
+        ('closure', 'cls_bikes_avg', 'ifelse(sum({od}) > 0 AND sum({soh}) > 0, sum({bs}) / sum({soh}), NULL)'),
+        ('closure', 'cls_obs_pct', 'ifelse(sum({od}) > 0 AND sum({soh}) > 0, 100 * sum({soh}) / (sum({od}) * 24), NULL)'),
+        ('closure', 'cls_zero_med', '${clsZeroMed}'),
+        # 선택한 대여소 그래프: 추이는 전체 달, 24시간은 고른 기간 (closure_sel.sql 머리말)
+        ('clssel', 'cls_hin', f'ifelse({in_range}, 1, 0)'),
+        ('clssel', 'cls_sel_use', 'ifelse(sum({od}) > 0, sum({use_cnt}) / sum({od}), NULL)'),
+        ('clssel', 'cls_all_use', 'ifelse(max({a_od}) > 0, max({a_use}) / max({a_od}), NULL)'),
+        ('clssel', 'cls_sel_in', f"ifelse(sum({{od}}) > 0 AND min({{ym_n}}) >= {ym_from} AND max({{ym_n}}) <= {ym_to}, "
+                                 "sum({use_cnt}) / sum({od}), NULL)"),
+        ('clssel', 'cls_hour_use', 'ifelse(sum({od}) > 0, sum({use_cnt}) / sum({od}), NULL)'),
         # 이용패턴
         ('month', 'pat_period', period), ('month', 'pat_keep', keep),
         ('month', 'pat_month_avg', 'sum({use_count}) / distinct_count({ym})'),
@@ -549,49 +581,12 @@ def definition():
     rel_sheet = {'SheetId': 'relocation', 'Name': '재배치', 'Visuals': sv, 'ParameterControls': rel_controls,
                  'Layouts': rel_layout, 'ContentType': 'INTERACTIVE'}
 
-    # ---------------- 폐쇄 검토 (목업 Closure.dc.html 배치: 왼쪽 필터 · 가운데 지도 · 오른쪽 순위, 아래 선택한 대여소 상세)
-    ROLE = {'폐쇄 후보': RED, '대안 대여소 (선택한 후보)': BIKE, '선택한 후보': INK}
+    # ---------------- 폐쇄 검토 (웹 임베드용 그래프 5개)
+    # 12-21 데이터 세트를 SPICE로 바꾸면서, 폐쇄 후보 계산이 필요한 지도·순위·후보 수·경계·선택한 대여소 표를 뺐다.
+    # 후보·선택한 대여소·대안은 웹(/api/closure)이 정해 매개변수(clsStation, clsAlts)로 넘긴다
     cv = []
     cv.append(utable('cls_log', '분석 자료', None, 'log', [ufield('cls_log_r', 'log', 'rent_to', '분석 자료: 대여 (다 찬 달)까지', width='230px')]))
     cv[-1]['TableVisual']['Title'] = {'Visibility': 'HIDDEN'}  # 왼쪽 칸 높이 2에 맞추려고 제목 대신 열 이름에 적음
-    cv.append(kpi('cls_cnt', '폐쇄 후보', meas('cls_cnt_v', 'closure', 'cand_count', 'MAX', nfmt(0, '곳')), color=RED, size='MEDIUM'))
-    cv.append(kpi('cls_th', '이 % 경계의 하루 평균 이용', meas('cls_th_v', 'closure', 'pct_use_max', 'MAX', nfmt(1, '건 이하')), size='MEDIUM'))
-    cv.append({'GeospatialMapVisual': {'VisualId': 'cls_map', **title('지도', '서울 지도 · 폐쇄 후보, 선택한 후보와 그 대안 · 순위 줄을 누르면 선택 · 대안 위치는 확대해서 보세요'),
-        'ChartConfiguration': {
-            'FieldWells': {'GeospatialMapAggregatedFieldWells': {
-                'Geospatial': [num_dim('cls_map_lat', 'closure', 'lat'), num_dim('cls_map_lon', 'closure', 'lon')],
-                'Values': [meas('cls_map_size', 'closure', 'cls_role_size', 'MAX')],
-                'Colors': [cat('cls_map_role', 'closure', 'map_role')]}},
-            'VisualPalette': palette_by_value('cls_map_role', ROLE),
-            'Legend': legend(), 'MapStyleOptions': {'BaseMapStyle': 'LIGHT_GRAY'},
-            'PointStyleOptions': {'SelectedPointStyle': 'POINT'},
-            'WindowOptions': {'Bounds': {'North': 37.70, 'South': 37.42, 'West': 126.76, 'East': 127.19}, 'MapZoomMode': 'AUTO'}}}})
-    # 선택한 후보 주변 확대 지도는 뺐다 (12-11 사용자 결정): 서울 지도 하나를 크게 두고, 대안 위치는 직접 확대해서 본다
-    cv.append(utable('cls_rank', '폐쇄 후보 순위', '하루 이용이 적은 순 · 줄을 누르면 선택', 'closure', [
-        ufield('cls_rank_n', 'closure', 'cand_rank', '순위', nfmt(0, sep=False), '50px'),
-        ufield('cls_rank_id', 'closure', 'station_id', 'ID', hidden=True),
-        ufield('cls_rank_name', 'closure', 'station_label_gu', '대여소', None, '222px'),
-        ufield('cls_rank_use', 'closure', 'use_day', '하루 이용 (건)', nfmt(1), '66px'),
-        ufield('cls_rank_low', 'closure', 'low_pct', '하위 %', nfmt(1, '%'), '58px'),
-        ufield('cls_rank_zero', 'closure', 'zero_pct', '0대 비율', nfmt(1, '%'), '62px'),
-        ufield('cls_rank_alt', 'closure', 'alt_min_m', '가까운 대안 (m)', nfmt(0), '82px'),
-        ufield('cls_rank_altn', 'closure', 'alt_count', '대안 (곳)', nfmt(0), '54px')],
-        sort=[('cls_rank_n', 'ASC')], actions=[pick_action('cls_rank_pick', 'cls_rank_id', 'clsStation', 'closure')],
-        cond={'ConditionalFormattingOptions': [{'Row': {'BackgroundColor': {'Solid': {
-            'Expression': '{is_selected} = 1', 'Color': '#FBEFEF'}}}}]}, header_h=46))
-    cv.append(utable('cls_sel', '선택한 대여소', '하루 이용 = 고른 기간 (대여 + 반납) ÷ 운영 일수 · 걸어서 = 직선거리로 추정', 'closure', [
-        ufield('cls_sel_name', 'closure', 'station_label_gu', '대여소', None, '290px'),
-        ufield('cls_sel_period', 'closure', 'period_label', '고른 기간', None, '170px'),
-        ufield('cls_sel_rank', 'closure', 'cand_rank', '폐쇄 후보', nfmt(0, '위', sep=False), '80px'),
-        ufield('cls_sel_rack', 'closure', 'rack_count', '거치대', nfmt(0, '개'), '70px'),
-        ufield('cls_sel_open', 'closure', 'open_label', '문 연 날', None, '110px'),
-        ufield('cls_sel_useday', 'closure', 'use_day', '하루 평균 이용 (건)', nfmt(1)),
-        ufield('cls_sel_low', 'closure', 'low_pct', '하위 %', nfmt(1, '%'), '70px'),
-        ufield('cls_sel_rent', 'closure', 'rent_day', '대여 (하루 평균)', nfmt(1)),
-        ufield('cls_sel_ret', 'closure', 'return_day', '반납 (하루 평균)', nfmt(1)),
-        ufield('cls_sel_alt', 'closure', 'alt_near_name', '가장 가까운 대안', None, '190px'),
-        ufield('cls_sel_altm', 'closure', 'alt_min_m', '거리 (m)', nfmt(0), '70px'),
-        ufield('cls_sel_walk', 'closure', 'alt_walk_min', '걸어서 (분)', nfmt(0), '80px')], big=True, header_h=46))
     cv.append({'LineChartVisual': {'VisualId': 'cls_trend', **title('이용량 추이: 전체 대여소와 비교 (전체 기간)', '하루 평균 이용 (건)'),
         'ChartConfiguration': {
             'FieldWells': {'LineChartAggregatedFieldWells': {
@@ -620,59 +615,55 @@ def definition():
             'Orientation': 'VERTICAL', 'VisualPalette': {'ChartColor': BIKE}, 'CategoryAxis': no_scroll(),
             'CategoryLabelOptions': axis_label('cls_hour_h', 'clssel', 'hour', '시'),
             'ValueLabelOptions': axis_label('cls_hour_v', 'clssel', 'cls_hour_use', '하루 평균 (건)')}}})
-    cv.append(utable('cls_near', '근처 대여소가 풍족한가 (고른 반경 안 모든 대여소, 고른 기간)', '이 비율이 클수록 닫으면 근처에서 대신 빌리기 어렵습니다', 'closure', [
-        ufield('cls_near_b', 'closure', 'alt_bikes_avg', '반경 안 재고 합계 (평균, 대)', nfmt(1), '150px'),
-        ufield('cls_near_r', 'closure', 'rent_day', '이 대여소 하루 평균 대여 (건)', nfmt(1), '150px'),
-        ufield('cls_near_k', 'closure', 'cls_le_k', '빌리기 직전 정시 근처 재고가 고른 기준 이하 (%)', nfmt(1, '%', null='대여 없음'), '200px')], big=True, header_h=46))
+    cv.append(atable('cls_near', '근처 대여소가 풍족한가 (고른 반경 안 모든 대여소, 고른 기간)', '이 비율이 클수록 닫으면 근처에서 대신 빌리기 어렵습니다', [
+        afield('cls_near_b', 'closure', 'cls_alt_bikes', '반경 안 재고 합계 (평균, 대)', nfmt(1), '150px'),
+        afield('cls_near_r', 'closure', 'cls_rent_day', '이 대여소 하루 평균 대여 (건)', nfmt(1), '150px'),
+        afield('cls_near_k', 'closure', 'cls_le_k', '빌리기 직전 정시 근처 재고가 고른 기준 이하 (%)', nfmt(1, '%', null='대여 없음'), '200px')],
+        big=True, header_h=46))
     # 목업의 가로 막대는 못 넣는다: Quick 표 안 막대(DataBars)는 행 단위 표에서 시각물 오류가 난다 (12-11 확인)
-    cv.append(utable('cls_zero', '0대였던 적이 있나 (고른 기간)', '0대가 잦으면 이용이 적은 게 자전거가 없어서일 수 있습니다', 'closure', [
-        ufield('cls_zero_p', 'closure', 'zero_pct', '0대 시간 비율', nfmt(1, '%', null='자료 없음'), '110px'),
-        ufield('cls_zero_m', 'closure', 'zero_pct_median', '전체 중앙값', nfmt(1, '%'), '90px'),
-        ufield('cls_zero_b', 'closure', 'bikes_avg', '평균 재고 (대)', nfmt(1, null='자료 없음'), '100px'),
-        ufield('cls_zero_r', 'closure', 'rack_count', '거치대 (개)', nfmt(0), '80px'),
-        ufield('cls_zero_o', 'closure', 'obs_pct', '재고 관측 (고른 기간 정시 중)', nfmt(0, '%', null='자료 없음'), '120px')], big=True, header_h=46))
-    cv.append(utable('cls_alts', '주위에서 대신 빌릴 수 있는가 (고른 반경 안 대안)', '가까운 순 · 이용이 적은 곳(폐쇄 후보 포함)은 대안에서 뺌 · 걸어서 = 직선거리로 추정', 'closure', [
-        ufield('cls_alts_name', 'closure', 'station_label', '대안 대여소 (행정동)', None, '300px'),
-        ufield('cls_alts_m', 'closure', 'sel_dist_m', '거리 (m)', nfmt(0)),
-        ufield('cls_alts_w', 'closure', 'sel_walk_min', '걸어서 (분)', nfmt(0)),
-        ufield('cls_alts_use', 'closure', 'use_day', '하루 평균 이용 (건)', nfmt(1)),
-        ufield('cls_alts_b', 'closure', 'bikes_avg', '평균 재고 (대)', nfmt(1)),
-        ufield('cls_alts_r', 'closure', 'rack_count', '거치대 (개)', nfmt(0)),
-        ufield('cls_alts_z', 'closure', 'zero_pct', '0대 시간 비율', nfmt(1, '%'))], sort=[('cls_alts_m', 'ASC')]))
-    # 필터는 위쪽 막대가 아니라 목업처럼 왼쪽 칸에 둔다 (선택한 대여소 ID 입력 칸은 목업에 없어 뺐다: 순위 줄로 고름)
+    cv.append(atable('cls_zero', '0대였던 적이 있나 (고른 기간)', '0대가 잦으면 이용이 적은 게 자전거가 없어서일 수 있습니다', [
+        afield('cls_zero_p', 'closure', 'cls_zero_pct', '0대 시간 비율', nfmt(1, '%', null='자료 없음'), '110px'),
+        afield('cls_zero_m', 'closure', 'cls_zero_med', '전체 중앙값', nfmt(1, '%'), '90px', agg='MAX'),
+        afield('cls_zero_b', 'closure', 'cls_bikes_avg', '평균 재고 (대)', nfmt(1, null='자료 없음'), '100px'),
+        afield('cls_zero_r', 'closure', 'nb_rack', '거치대 (개)', nfmt(0), '80px', agg='MAX'),
+        afield('cls_zero_o', 'closure', 'cls_obs_pct', '재고 관측 (고른 기간 정시 중)', nfmt(0, '%', null='자료 없음'), '120px')],
+        big=True, header_h=46))
+    cv.append(atable('cls_alts', '주위에서 대신 빌릴 수 있는가 (고른 반경 안 대안)', '가까운 순 · 이용이 적은 곳(폐쇄 후보 포함)은 대안에서 뺌 · 걸어서 = 직선거리로 추정', [
+        afield('cls_alts_m', 'closure', 'dist_m', '거리 (m)', nfmt(0), agg='MAX'),
+        afield('cls_alts_w', 'closure', 'walk_min', '걸어서 (분)', nfmt(0), agg='MAX'),
+        afield('cls_alts_use', 'closure', 'cls_use_day', '하루 평균 이용 (건)', nfmt(1)),
+        afield('cls_alts_b', 'closure', 'cls_bikes_avg', '평균 재고 (대)', nfmt(1)),
+        afield('cls_alts_r', 'closure', 'nb_rack', '거치대 (개)', nfmt(0), agg='MAX'),
+        afield('cls_alts_z', 'closure', 'cls_zero_pct', '0대 시간 비율', nfmt(1, '%'))],
+        group=[('cls_alts_id', 'closure', 'nb_id', 'ID', None, True),
+               ('cls_alts_name', 'closure', 'nb_label', '대안 대여소 (행정동)', '300px', False)],
+        sort=[('cls_alts_m', 'ASC')]))
+    # 이 시트를 Quick에서 바로 열 때 쓰는 고르기. 대안 목록(clsAlts)과 0대 비율 중앙값(clsZeroMed)은 웹만 넘긴다
     cls_controls = [
-        dropdown('c_cls_period', '기간', 'clsPeriod', ['최근 3개월', '최근 12개월', '직접 고름']),
-        dropdown('c_cls_from', '시작 (직접 고름)', 'clsFrom', link=col('month', 'ym')),
-        dropdown('c_cls_to', '끝 (직접 고름)', 'clsTo', link=col('month', 'ym')),
-        dropdown('c_cls_pct', '이용량 하위 몇 %', 'clsPct', ['5', '10', '20']),
-        {'Slider': {'ParameterControlId': 'c_cls_zero', 'Title': '0대 시간 비율이 낮은 곳 (% 이하)', 'SourceParameterName': 'clsZeroMax',
-                    'MinimumValue': 0, 'MaximumValue': 100, 'StepSize': 5}},
-        dropdown('c_cls_radius', '근처 대체 대여소 (m 안, 대안 1곳 이상)', 'clsRadius', ['300', '500']),
+        textfield('c_cls_station', '대여소 ID', 'clsStation'),
+        dropdown('c_cls_from', '시작', 'clsFrom', link=col('month', 'ym')),
+        dropdown('c_cls_to', '끝', 'clsTo', link=col('month', 'ym')),
+        dropdown('c_cls_radius', '근처 대체 대여소 (m 안)', 'clsRadius', ['300', '500']),
         dropdown('c_cls_k', '근처 재고 기준 (대 이하)', 'clsK', ['0', '2', '5']),
     ]
     V, C, T = 'VISUAL', 'PARAMETER_CONTROL', 'TEXT_BOX'
     els = [
         # 왼쪽 필터 (7칸)
-        ('cls_tb_filter', T, 0, 0, 7, 1), ('c_cls_period', C, 0, 1, 7, 2), ('c_cls_from', C, 0, 3, 7, 2),
-        ('c_cls_to', C, 0, 5, 7, 2), ('c_cls_pct', C, 0, 7, 7, 2), ('cls_th', V, 0, 9, 7, 3),
-        ('c_cls_zero', C, 0, 12, 7, 3), ('c_cls_radius', C, 0, 15, 7, 2), ('c_cls_k', C, 0, 17, 7, 2),
-        ('cls_log', V, 0, 19, 7, 2),
-        # 가운데 지도 (15칸): 폐쇄 후보 수 · 서울 지도
-        ('cls_cnt', V, 7, 0, 15, 3), ('cls_map', V, 7, 3, 15, 18),
-        # 오른쪽 순위 (14칸)
-        ('cls_rank', V, 22, 0, 14, 21),
-        # 아래: 선택한 대여소 상세
-        ('cls_sel', V, 0, 21, 36, 4),
-        ('cls_trend', V, 0, 25, 20, 8), ('cls_hour', V, 20, 25, 16, 8),
-        ('cls_near', V, 0, 33, 18, 4), ('cls_zero', V, 18, 33, 18, 4),
-        ('cls_alts', V, 0, 37, 36, 7),
+        ('cls_tb_filter', T, 0, 0, 7, 3), ('c_cls_station', C, 0, 3, 7, 2), ('c_cls_from', C, 0, 5, 7, 2),
+        ('c_cls_to', C, 0, 7, 7, 2), ('c_cls_radius', C, 0, 9, 7, 2), ('c_cls_k', C, 0, 11, 7, 2),
+        ('cls_log', V, 0, 13, 7, 2),
+        # 오른쪽 그래프 (29칸)
+        ('cls_trend', V, 7, 0, 16, 8), ('cls_hour', V, 23, 0, 13, 8),
+        ('cls_near', V, 7, 8, 14, 4), ('cls_zero', V, 21, 8, 15, 4),
+        ('cls_alts', V, 7, 12, 29, 7),
     ]
     cls_layout = [{'Configuration': {'GridLayout': {'Elements': [
         {'ElementId': e, 'ElementType': t, 'ColumnIndex': c, 'RowIndex': r, 'ColumnSpan': w, 'RowSpan': h}
         for e, t, c, r, w, h in els], 'CanvasSizeOptions': {
         'ScreenCanvasSizeOptions': {'ResizeOption': 'FIXED', 'OptimizedViewPortWidth': '1600px'}}}}}]
     cls_sheet = {'SheetId': 'closure', 'Name': '폐쇄 검토', 'Visuals': cv, 'ParameterControls': cls_controls,
-                 'TextBoxes': [tb('cls_tb_filter', blk('필터', '16px', b=True))],
+                 'TextBoxes': [tb('cls_tb_filter', blk('필터', '16px', b=True)
+                                  + blk('폐쇄 후보와 대안은 웹 화면이 정합니다. 여기서는 대여소 ID를 넣으면 그 대여소의 그래프만 봅니다.', '12px', INK2))],
                  'Layouts': cls_layout, 'ContentType': 'INTERACTIVE'}
 
     # ---------------- 이용패턴 (목업 Usage.dc.html 배치: 왼쪽 보기 조건 · 오른쪽 숫자 칸, 월별, 분포|시간대·거리, 기온·강수, 행정동 지도|순위)
@@ -885,12 +876,16 @@ def definition():
         fgroup('fg_rel_slot_band', [flt_param('f_rel_band', 'slot', 'temp_band', 'relBands')], 'relocation'),
         fgroup('fg_rel_week', [flt_param('f_rel_wst', 'week', 'station_id', 'relStation')], 'relocation'),
         fgroup('fg_rel_station', [flt_param('f_rel_sst', 'station', 'station_id', 'relStation')], 'relocation'),
-        fgroup('fg_cls_rank', [flt_eq_num('f_cls_cand', 'closure', 'is_candidate', 1)], 'closure', ['cls_rank']),
-        fgroup('fg_cls_map', [flt_in('f_cls_role', 'closure', 'map_role', ['폐쇄 후보', '대안 대여소 (선택한 후보)', '선택한 후보'])], 'closure', ['cls_map']),
-        fgroup('fg_cls_sel', [flt_eq_num('f_cls_sel', 'closure', 'is_selected', 1)], 'closure', ['cls_sel', 'cls_near', 'cls_zero']),
-        fgroup('fg_cls_alts', [flt_eq_num('f_cls_alt', 'closure', 'is_alt', 1)], 'closure', ['cls_alts']),
+        # 폐쇄 검토: 선택한 대여소(clsStation)의 고른 기간 줄만. 근처·0대 표는 자기 자신 줄, 대안 표는 웹이 넘긴 대안(clsAlts) 줄
+        fgroup('fg_cls_st', [flt_param('f_cls_st', 'closure', 'station_id', 'clsStation')], 'closure', ['cls_near', 'cls_zero', 'cls_alts']),
+        fgroup('fg_cls_in', [flt_eq_num('f_cls_in', 'closure', 'cls_in', 1)], 'closure', ['cls_near', 'cls_zero', 'cls_alts']),
+        fgroup('fg_cls_self', [flt_eq_num('f_cls_self', 'closure', 'is_self', 1)], 'closure', ['cls_near', 'cls_zero']),
+        fgroup('fg_cls_alts', [flt_param('f_cls_alt', 'closure', 'nb_id', 'clsAlts')], 'closure', ['cls_alts']),
+        fgroup('fg_cls_sst', [flt_param('f_cls_sst', 'clssel', 'station_id', 'clsStation')], 'closure', ['cls_trend', 'cls_hour']),
         fgroup('fg_cls_trend', [flt_in('f_cls_trend', 'clssel', 'part', ['trend'])], 'closure', ['cls_trend']),
         fgroup('fg_cls_hour', [flt_in('f_cls_hour', 'clssel', 'part', ['hour'])], 'closure', ['cls_hour']),
+        # 한 필터 그룹 안의 필터들은 '또는'으로 묶이므로(12-21 확인) 조건마다 그룹을 따로 둔다 (그룹끼리는 '그리고')
+        fgroup('fg_cls_hin', [flt_eq_num('f_cls_hin', 'clssel', 'cls_hin', 1)], 'closure', ['cls_hour']),
         fgroup('fg_pat_month', [flt_eq_num('f_pat_mk', 'month', 'pat_keep', 1)], 'pattern', ['pat_k_total', 'pat_k_month', 'pat_k_st', 'pat_month']),
         fgroup('fg_pat_dong', [flt_eq_num('f_pat_mp', 'month', 'pat_period', 1)], 'pattern', ['pat_rank']),
         fgroup('fg_pat_dist', [flt_eq_num('f_pat_dk', 'dist', 'pat_keep', 1)], 'pattern'),

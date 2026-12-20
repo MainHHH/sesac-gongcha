@@ -34,7 +34,7 @@ WORKGROUP = os.environ.get('ATHENA_WORKGROUP', 'gongcha-dev')
 MART_DB = os.environ.get('MART_DB', 'gongcha_dev_mart')
 MAP_BUCKET = os.environ.get('MAP_BUCKET', f'gongcha-dev-map-{ACCOUNT}')
 HERE = os.path.dirname(os.path.abspath(__file__))
-# 폐쇄 검토 공통 SQL은 Quick 데이터 세트와 같은 파일을 쓴다 (Lambda로 묶을 때 함께 복사하고 QUICK_SQL_DIR로 위치를 준다)
+# 폐쇄 검토 후보 SQL은 infra/quick/sql/closure_base.sql (Lambda로 묶을 때 함께 복사하고 QUICK_SQL_DIR로 위치를 준다)
 QUICK_SQL = os.environ.get('QUICK_SQL_DIR', os.path.join(HERE, '..', '..', '..', 'infra', 'quick', 'sql'))
 if not re.fullmatch(r'[a-z_][a-z0-9_]*', MART_DB):
     raise RuntimeError('MART_DB는 영문 소문자·숫자·밑줄만')

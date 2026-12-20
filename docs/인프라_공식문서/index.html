@@ -279,7 +279,7 @@ dialog#zd svg{min-width:1000px;max-height:calc(100vh - 110px)}
 <div class="tile"><b>288</b><span>하루 실시간 회차</span></div>
 <div class="tile"><b>$35</b><span>파이프라인 운영비(월) <span class="est">추정</span>, 그중 실버 정제 약 $26. 실제 청구는 Quick 요금이 더해져 훨씬 크다</span></div>
 </div>
-<p>월 비용 $35.78은 측정한 사용량과 운영자 웹 사용량 가정을 서울 정가로 계산한 <span class="est">추정</span>이고, 무료 사용량은 빼지 않았다. 가장 큰 항목은 실버 정제 Spark 작업(약 $25.64, 워커 10개)이고 나머지 전부가 약 $10.1다. 실버 작업이 워커 40개로 돌던 12-10 밤~12-11 오전 기준으로는 월 약 $111이었다. 이 산정에는 Quick 계정 요금(월 $250)과 Quick 사용자 6명 요금(1명 월 $24), 세금이 들어 있지 않다. 그래서 실제 청구는 훨씬 크다. 12-14 Cost Explorer로 본 12-01~12-13 청구는 $256.28이고, 그중 QuickSight가 $153.64다(13장 표는 12-14 일부까지 넣은 누계 $258.90, QuickSight $155.23). 자세한 내역과 둘의 차이는 13장 <a href="#cost-breakdown">서비스별 비용</a>에 있다.</p>
+<p>월 비용 $36.00은 측정한 사용량과 운영자 웹 사용량 가정을 서울 정가로 계산한 <span class="est">추정</span>이고, 무료 사용량은 빼지 않았다. 가장 큰 항목은 실버 정제 Spark 작업(약 $25.64, 워커 10개)이고 나머지 전부가 약 $10.4다. 실버 작업이 워커 40개로 돌던 12-10 밤~12-11 오전 기준으로는 월 약 $111이었다. 이 산정에는 Quick 계정 요금(월 $250)과 Quick 사용자 6명 요금(1명 월 $24), 세금이 들어 있지 않다. 그래서 실제 청구는 훨씬 크다. 12-14 Cost Explorer로 본 12-01~12-13 청구는 $256.28이고, 그중 QuickSight가 $153.64다(13장 표는 12-14 일부까지 넣은 누계 $258.90, QuickSight $155.23). 자세한 내역과 둘의 차이는 13장 <a href="#cost-breakdown">서비스별 비용</a>에 있다.</p>
 
 <h2 id="h-services">쓰는 서비스</h2>
 <div class="scroll"><table class="stack">
@@ -293,7 +293,7 @@ dialog#zd svg{min-width:1000px;max-height:calc(100vh - 110px)}
 <tr><td>조회</td><td>Glue Data Catalog, Athena</td><td>원본과 골드를 SQL 테이블로 조회</td><td><code>gongcha_dev_raw</code>, <code>gongcha_dev_mart</code>, 작업 그룹 <code>gongcha-dev</code></td></tr>
 <tr><td>골드</td><td>Glue Python Shell + Athena</td><td>골드 테이블 12개 생성·검증·교체, 지도 기준값 내보내기</td><td><code>gongcha-dev-etl-mart</code></td></tr>
 <tr><td>지도 판정</td><td>Lambda (S3 알림)</td><td>회차마다 부족·회수 대여소와 재배치 짝 계산</td><td><code>gongcha-dev-map-publisher</code></td></tr>
-<tr><td>그래프</td><td>Amazon Quick (QuickSight)</td><td>시트 3개 대시보드. 데이터 세트 11개 중 9개는 SPICE(Quick 안의 메모리 저장소)로 매일 05:00 새로고침, 폐쇄 검토용 2개는 Athena 직접 조회</td><td><code>gongcha-ops-dashboard</code></td></tr>
+<tr><td>그래프</td><td>Amazon Quick (QuickSight)</td><td>시트 3개 대시보드. 데이터 세트 11개 모두 SPICE(Quick 안의 메모리 저장소)로 매일 05:00 새로고침(폐쇄 검토용 2개는 12-21에 Athena 직접 조회에서 바꿈)</td><td><code>gongcha-ops-dashboard</code></td></tr>
 <tr><td>웹</td><td>CloudFront, S3, Cognito, HTTP API, Lambda</td><td>화면 파일 제공, 로그인, 그래프 임베드 주소·폐쇄 후보 조회</td><td><code>gongcha-dev-web</code>, <code>gongcha-dev-operators</code>, <code>gongcha-dev-api</code></td></tr>
 <tr><td>운영</td><td>EventBridge 규칙, CloudWatch, SNS</td><td>실패 알림 메일, 로그 보관(우리 스크립트가 만든 그룹은 14일)</td><td><code>gongcha-dev-alerts</code>, <code>gongcha-dev-silver-alerts</code></td></tr>
 </tbody></table></div>
@@ -322,7 +322,7 @@ dialog#zd svg{min-width:1000px;max-height:calc(100vh - 110px)}
 <h3>골드 · 마트</h3>
 <p>골드 작업 <code>gongcha-dev-etl-mart</code>는 실버 테이블을 읽어 Glue Python Shell 안에서 Athena에 SQL을 순서대로 보내 테이블 12개를 만든다. 검증을 통과한 결과는 같은 분석 버킷의 <code>mart/</code>(그림의 <b>S3 골드</b>)에 놓인다. 실버와 골드는 버킷 하나를 경로로 나눠 쓰지만, 그림에서는 단계가 보이도록 따로 그렸다. Spark를 쓰지 않는 이유는 6장에 있다. 실시간 쪽(가운데 줄)은 실버·골드를 거치지 않는다. 원본 버킷의 S3 알림이 Lambda <code>gongcha-dev-map-publisher</code>를 깨워 판정한다. 골드 칸 아래 청록 점선 상자 <b>SageMaker</b>는 실버 테이블을 Athena로 뽑아 재배치 예측 모델(대여소별 1~4시간 순유출)을 학습해 본 실험이다. 워크플로가 돌리지 않고 사람이 직접 학습 작업을 실행하며, 코드·실험·모델·결과는 분석 버킷 <code>ml/rebalancing/</code>에 둔다. 지도 판정은 이 모델이 아니라 비슷한 날 평균 규칙을 쓰므로 서빙 칸으로 가는 화살표가 없다.</p>
 <h3>서빙</h3>
-<p>화면이 바로 읽어 갈 수 있게 결과를 내놓는 칸이다. 골드 테이블은 검증을 통과해야 분석 버킷의 <code>mart/</code>로 복사되고 Catalog 테이블 위치가 바뀐다. 같은 작업이 지도용 기준값을 지도 버킷 <code>base/</code>에 쓴다. 실시간 판정 결과는 지도 버킷 <code>live/latest.json</code> 하나에 덮어쓴다. Quick은 재배치·이용패턴용 골드 테이블을 매일 05:00 SPICE로 읽어 들이고, 폐쇄 검토 시트는 조건을 바꿀 때마다 Athena로 골드 테이블을 직접 조회한다. S3 웹 버킷도 브라우저에 파일을 내주지만 서빙 칸에 두지 않았다. 서빙 칸은 파이프라인이 매일 또는 5분마다 새로 채우는 결과물이고, 웹 버킷의 화면 파일(html · js · css)은 배포할 때(<code>13_web.sh</code>)만 바뀌는 화면 코드라서 화면 칸에 둔다.</p>
+<p>화면이 바로 읽어 갈 수 있게 결과를 내놓는 칸이다. 골드 테이블은 검증을 통과해야 분석 버킷의 <code>mart/</code>로 복사되고 Catalog 테이블 위치가 바뀐다. 같은 작업이 지도용 기준값을 지도 버킷 <code>base/</code>에 쓴다. 실시간 판정 결과는 지도 버킷 <code>live/latest.json</code> 하나에 덮어쓴다. Quick은 세 시트가 쓰는 골드 테이블을 매일 05:00 SPICE로 읽어 들인다(폐쇄 검토 2개는 12-21부터. 그 전에는 조건을 바꿀 때마다 Athena로 직접 조회했다). S3 웹 버킷도 브라우저에 파일을 내주지만 서빙 칸에 두지 않았다. 서빙 칸은 파이프라인이 매일 또는 5분마다 새로 채우는 결과물이고, 웹 버킷의 화면 파일(html · js · css)은 배포할 때(<code>13_web.sh</code>)만 바뀌는 화면 코드라서 화면 칸에 둔다.</p>
 <h3>화면</h3>
 <p>운영자 브라우저는 <b>CloudFront</b> 주소 하나만 안다. CloudFront가 경로를 보고 화면 파일(웹 버킷)과 API(<code>/api/*</code> → HTTP API → Lambda)로 나눠 보낸다. 지도 파일도 API(<code>/api/map/…</code>)로 받고, Lambda가 지도 버킷에서 읽어 준다(12-20부터). 로그인은 <b>Cognito</b> 화면에서 하고, 받은 토큰을 API가 확인한다. 그래프는 API가 발급한 Quick 임베드 주소를 브라우저가 iframe으로 연다.</p>
 
@@ -359,12 +359,12 @@ dialog#zd svg{min-width:1000px;max-height:calc(100vh - 110px)}
 <li><b>03:01~03:04</b> 수집 태스크 세 개는 서로 기다리지 않고 동시에 돈다. 대여 이력(<code>rent</code>)이 가장 길다(2분 44초). 하나가 실패하면 5분 뒤 한 번 다시 한다.</li>
 <li><b>03:05~03:21</b> 실버 태스크가 대여, 재고 이력 순으로 정제·게시·카탈로그 등록을 한다. 단계별 설명은 5장에 있다.</li>
 <li><b>03:22~03:30</b> 골드 <code>build_mart</code>(439초). 실버 마지막 태스크가 성공해야만 시작한다. 실패하면 다시 하지 않고(재시도 0) 어제 마트가 그대로 남는다.</li>
-<li><b>05:00</b> Quick SPICE 9개가 05:00:01~05:00:43 사이에 엇갈려 전체 새로고침을 시작한다(각 44~56초, 05:01:30쯤 끝). 골드가 늦어져도 1시간 반 여유가 있다. 폐쇄 검토 시트의 직접 조회 데이터 세트 2개(<code>closure</code>, <code>clssel</code>)는 새로고침 없이 볼 때마다 골드 테이블을 읽는다.</li>
+<li><b>05:00</b> Quick SPICE 11개가 전체 새로고침을 한다. 12-14에는 9개가 05:00:01~05:00:43 사이에 엇갈려 시작해 각 44~56초 걸렸다(05:01:30쯤 끝). 12-21에 SPICE로 바꾼 폐쇄 검토 2개(<code>closure</code>, <code>clssel</code>)는 첫 적재가 각 56초였다. 골드가 늦어져도 1시간 반 여유가 있다.</li>
 </ul>
 <div class="scroll"><table>
 <thead><tr><th>SPICE 데이터 세트</th><th class="n">12-14 05:00 적재 행</th><th>무엇</th></tr></thead>
 <tbody id="spice-rows"></tbody></table></div>
-<p class="note">이 행 수는 12-14 05:00 예약 새로고침(03:00 골드 기준, 대여소 2,746곳) 값이다. 같은 날 오후 골드를 손으로 다시 돌리고 새로고침한 뒤로는 대여소 2,745곳이었고, 2026-12-18 05:00 새로고침은 대여소 2,735곳 기준이다(8장 <a href="#quick-datasets">데이터 세트</a>).</p>
+<p class="note">이 행 수는 12-14 05:00 예약 새로고침(03:00 골드 기준, 대여소 2,746곳) 값이다. 같은 날 오후 골드를 손으로 다시 돌리고 새로고침한 뒤로는 대여소 2,745곳이었고, 2026-12-18 05:00 새로고침은 대여소 2,735곳 기준이다(8장 <a href="#quick-datasets">데이터 세트</a>). 폐쇄 검토 2개(<code>closure</code>, <code>clssel</code>)는 12-21에 SPICE로 바꾸며 처음 적재한 행이다(대여소 2,735곳).</p>
 
 <h2 id="h-live">5분마다 (실시간)</h2>
 <p>EventBridge Scheduler가 5분마다(00분, 05분, …) 수집 Lambda를 원천별로 따로 부른다. 회차 이름은 예약 시각을 5분 단위로 내린 값이다. 12-14 17:10 회차를 예로 들면 이렇다.</p>
@@ -389,8 +389,7 @@ dialog#zd svg{min-width:1000px;max-height:calc(100vh - 110px)}
 <tr><td>대여소 정보, 이웃, 조건별 기준값</td><td>매일 03:30쯤(골드 게시 직후)</td><td><code>base/{run_id}/</code></td></tr>
 <tr><td>웹 이용패턴 지도·순위</td><td>매일 03:30쯤 파일이 바뀌지만, 숫자는 달 단위라 달이 끝나야 늘어난다</td><td><code>base/{run_id}/usage.json.gz</code></td></tr>
 <tr><td>폐쇄 후보 목록(웹)</td><td>골드 교체 직후. 같은 조건은 10분 동안 캐시</td><td><code>/api/closure</code> → Athena</td></tr>
-<tr><td>Quick 재배치·이용패턴 그래프</td><td>매일 05:00 SPICE 새로고침 뒤</td><td>SPICE 9개</td></tr>
-<tr><td>Quick 폐쇄 검토 그래프</td><td>골드 교체 직후(조건을 바꿀 때마다 직접 조회)</td><td>직접 조회 데이터 세트 <code>closure</code>, <code>clssel</code> → Athena</td></tr>
+<tr><td>Quick 그래프(세 시트)</td><td>매일 05:00 SPICE 새로고침 뒤</td><td>SPICE 11개(폐쇄 검토 2개는 12-21부터. 그 전에는 조건을 바꿀 때마다 Athena 직접 조회)</td></tr>
 <tr><td>월 단위 그래프(월별 이용량 등)</td><td>달이 끝난 다음 날 실행부터. 12월은 2027-01-01 05:00</td><td>골드의 다 끝난 달(<code>full_ym</code>) 기준</td></tr>
 </tbody></table></div>
 </article>
@@ -1503,7 +1502,7 @@ FROM gongcha_dev_raw.batch_status GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
 <div class="tiles">
 <div class="tile"><b>$2.58</b><span>골드 월 비용 <span class="est">추정</span></span></div>
 <div class="tile"><b>$25.64</b><span>실버 Spark 월 비용 <span class="est">추정</span></span></div>
-<div class="tile"><b>$35.78</b><span>파이프라인 운영비(월) <span class="est">추정</span>. Quick 사용자 요금·세금 제외</span></div>
+<div class="tile"><b>$36.00</b><span>파이프라인 운영비(월) <span class="est">추정</span>. Quick 사용자 요금·세금 제외</span></div>
 </div>
 
 <h2 id="h-gold-why-size">한 번 실행의 크기</h2>
@@ -1538,7 +1537,7 @@ FROM gongcha_dev_raw.batch_status GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
 <tbody>
 <tr><td>골드 실행 시간</td><td>7.1분 = Athena 실행 4.4분(계산·검증·행 수 쿼리 92개의 실행 시간 합) + 약 2.7분(쿼리를 차례로 보내고 당시 2초 간격으로 끝났는지 묻는 대기, 테이블 교체·정리, 지도 기준값 내보내기)</td><td>12-14 03:00 실행 로그(위 표)</td></tr>
 <tr><td>지도 기준값이 바뀌는 때</td><td>골드가 끝나는 03:30쯤</td><td>1장 <a href="#daily-timeline">하루의 흐름</a></td></tr>
-<tr><td>Quick 그래프가 바뀌는 때</td><td>SPICE 그래프(데이터 세트 9개)는 05:00 새로고침. 골드가 더 일찍 끝나도 이때를 기다린다. 폐쇄 검토 그래프(직접 조회 2개)는 골드 교체 직후 바뀌지만 새벽이라 체감 차이는 없다</td><td>8장 <a href="#quick-datasets">데이터 세트</a></td></tr>
+<tr><td>Quick 그래프가 바뀌는 때</td><td>데이터 세트 11개 모두 SPICE라 05:00 새로고침 뒤에 바뀐다. 골드가 더 일찍 끝나도 이때를 기다린다(폐쇄 검토 2개는 12-20까지 직접 조회라 골드 교체 직후 바뀌었다)</td><td>8장 <a href="#quick-datasets">데이터 세트</a></td></tr>
 <tr><td>Spark로 바꿀 때</td><td>작업 시작에 수십 초, 11GB 읽기·집계는 작업자 수에 따라 1~3분으로, 전체 2~4분 정도. 실버처럼 G.1X 10개면 Spark 계산비만 2~4분에 월 약 $4.4~$8.8, 검증·내보내기까지 5분이면 월 약 $11이다. 워크플로·S3 몫을 더하면 지금 골드 실행 몫($2.48, 경보 $0.10 제외)의 약 2~4.6배다. SQL 16개를 PySpark로 다시 쓰고 검증해야 한다</td><td><span class="est">추정</span> 측정하지 않았다. 단가는 13장 <a href="#cost-basis">산정 방법</a>의 $0.44/DPU-시간</td></tr>
 </tbody></table>
 <p>시간을 줄여야 할 때 먼저 볼 것은 Spark가 아니라 쿼리를 나란히 보내는 것이다. 지금은 쿼리 92개(지금 코드는 98개)를 모두 차례로 보낸다. 서로 기다릴 필요가 없는 테이블(예: <code>trip_length_hist</code>와 <code>dong_transit_month</code>)의 쿼리를 Athena에 동시에 보내면 비용은 그대로 두고 시간을 줄일 수 있다. 다만 지금은 위 이유로 줄일 필요가 크지 않아 하지 않았다. 자료가 커져 골드 실행이 제한 시간 60분(Glue 작업과 워크플로 태스크 모두 3,600초)에 가까워지거나 쿼리 하나가 읽기 한도 10GB에 다가가면 다시 본다.</p>
@@ -2179,7 +2178,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <div class="tile"><b>61,064 → 61,055</b><span>대여 이력 12-13 하루, 원본 → 실버 행</span></div>
 <div class="tile"><b>77,160 → 69,912</b><span>정시 재고 12-13 하루, 원본 → 실버 행</span></div>
 <div class="tile"><b>약 16분</b><span>매일 실버 6단계(12-14 03:05~03:21), 그중 Glue 실행 581초</span></div>
-<div class="tile"><b>$25.64</b><span>실버 월 비용 <span class="est">추정</span>, 파이프라인 운영비 약 $35.78 중</span></div>
+<div class="tile"><b>$25.64</b><span>실버 월 비용 <span class="est">추정</span>, 파이프라인 운영비 약 $36.00 중</span></div>
 </div>
 <p>월 비용은 예약 실행의 DPU-초를 서울 단가 $0.44/DPU-시간으로 계산한 값이다. 매일 실행 6단계는 12-13에 6,420 DPU-초, 12-14에 5,841 DPU-초였다. 이 둘의 평균(6,130.5)에 30일을 곱하면 51.1 DPU-시간이다. 매월 실행 9단계는 12-10에 25,893 DPU-초(7.2 DPU-시간)였다. 이틀 평균으로 계산했으므로 <span class="est">추정</span>이다. 계산 방법은 <a href="#cost-basis">13장</a>에 있다.</p>
 <div class="note"><b>작업자 수가 바뀌었다.</b> 이 작업은 12-07~12-10 오전에 G.1X 2개, 12-10 낮(매월 실행 포함)에 10개로 돌다가, 12-10 23:12(재고 전 기간 재작성)부터 12-11 오전 실행까지 40개로 돌았다. 12-12 03:00 실행부터는 다시 10개로 돈다(<code>get-job-runs</code>의 <code>NumberOfWorkers</code>). 작업 설정은 2026-12-11 14:19에 고쳐졌고, 그 뒤 2026-12-15 09:27에 진입점 <code>batch.py</code> 위치가 새 판으로 바뀌었다(작업자 수는 10개 그대로). 누가 어떤 이유로 바꿨는지는 기록에서 찾지 못했다. 작업 하나에 걸린 시간은 40개일 때와 큰 차이가 없다. 예를 들어 대여 준비 단계(prepare, 정제 결과를 임시 위치에 만드는 단계)는 12-11에 153초, 12-14에 134초 걸렸다.</div>
@@ -2877,7 +2876,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <p class="crumb">8장 Quick 대시보드</p>
 <h1>왜 Quick인가</h1>
 <p class="lead">운영자 화면의 그래프와 표는 Amazon Quick(옛 이름 QuickSight) 대시보드 하나 <code>gongcha-ops-dashboard</code>(이름 ‘따릉이 운영지원’)가 그린다. 기획안이 그래프 도구로 QuickSight를 정했고, 지금도 그대로다. 웹은 조건 고르기·지도·순위를 직접 그리고, 그 조건으로 바뀌는 그래프는 Quick에서 하나씩 가져다 붙인다.</p>
-<div class="meta"><span>기준일 2026-12-14</span><span>근거: 기획안 4·6·7·8장, <code>web/README.md</code>, <code>infra/quick/build_dashboard.py</code>, <code>aws quicksight describe-*</code> 조회, <code>docs/AI_참고/인프라_구성현황.md</code> 3.11·6장</span></div>
+<div class="meta"><span>기준일 2026-12-21</span><span>근거: 기획안 4·6·7·8장, <code>web/README.md</code>, <code>infra/quick/build_dashboard.py</code>, <code>aws quicksight describe-*</code> 조회, <code>docs/AI_참고/인프라_구성현황.md</code> 3.11·6장</span></div>
 
 <h2 id="h-quick-why-plan">기획안이 정한 것</h2>
 <p>기획안에 이 도구로 적혀 있을 뿐, Quick을 고른 이유를 따로 비교한 기록은 없다. 기획안이 정한 내용은 다음과 같다.</p>
@@ -2885,14 +2884,14 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <thead><tr><th>기획안</th><th>정한 내용</th><th>지금</th></tr></thead>
 <tbody>
 <tr><td>4장 구성 표 ‘운영자 화면과 인증’</td><td>“조회 Lambda가 지도·후보 JSON과 등록 사용자용 QuickSight 임베딩 URL을 제공합니다. QuickSight 그래프는 지정한 운영자 한 명이 자신의 QuickSight 계정으로 보며…”</td><td>그대로다. 지도 JSON은 12-19까지 CloudFront가 지도 버킷에서 바로 내주다가 12-20부터 기획대로 조회 Lambda가 준다. 조회 Lambda가 로그인한 사람의 Quick 사용자로 그래프 주소를 발급한다(9장 <a href="#api">조회 API</a>).</td></tr>
-<tr><td>4장 ‘그래프 응답 속도’</td><td>“QuickSight 그래프는 SPICE에 적재한 데이터를 읽습니다.”</td><td>재배치·이용패턴 그래프는 SPICE(Quick 안에 복사해 두는 저장소)를 읽는다. 폐쇄 검토 그래프는 SPICE가 아니라 Athena 직접 조회다(아래 ‘기획과 다른 점’).</td></tr>
+<tr><td>4장 ‘그래프 응답 속도’</td><td>“QuickSight 그래프는 SPICE에 적재한 데이터를 읽습니다.”</td><td>그대로다. 세 시트 모두 SPICE(Quick 안에 복사해 두는 저장소)를 읽는다. 폐쇄 검토 그래프는 12-20까지 Athena 직접 조회였다가 12-21에 SPICE로 바꿨다(아래 ‘기획과 다른 점’).</td></tr>
 <tr><td>6장 역할 분담</td><td>관리용 Admin 1명과 그래프를 만들고 보는 운영자 Author 1명을 기본으로 둔다(요약, 이름 뺌).</td><td>Admin 1명(<code>sesac20</code>)과 팀원 Author 5명이 있다(<a href="#quick-users">사용자와 공유</a>).</td></tr>
 <tr><td>7장 리스크 ‘QuickSight 운영자 수’</td><td>“계정 하나를 여러 사람이 함께 쓰지 않습니다. 운영자가 늘어나면 사람마다 Reader 계정을 추가하고 비용을 다시 산정합니다.”</td><td>운영자마다 Reader를 만드는 스크립트는 있지만, 12-14 결정으로 지금은 등록하지 않는다(Reader 0명).</td></tr>
 </tbody></table>
 <p><b>SPICE</b>는 Quick 안에 있는 메모리 저장소다. 데이터 세트를 SPICE로 두면 Quick이 정해진 때에 원본(여기서는 Athena)을 한 번 읽어 복사본을 들고 있고, 그래프는 그 복사본을 읽는다. 그래프를 열 때마다 Athena를 부르지 않으므로 빠르고, 조회 요금도 새로고침 때만 난다. <b>직접 조회</b>(Direct Query)는 그래프를 그릴 때마다 원본에 쿼리를 보내는 방식이다.</p>
 
 <h2 id="h-quick-why-split">웹과 Quick이 나눠 그리는 것</h2>
-<p>세 화면 모두 “고르는 것과 바로 보는 것은 웹, 그 결과로 바뀌는 그래프와 표는 Quick”으로 나눴다(<code>web/README.md</code>). 웹은 Quick 대시보드를 통째로 넣지 않고 그래프 하나씩 넣는다(그래프 단위 임베드). 대시보드에는 그래프·표가 34개 있고, 그중 웹이 가져다 쓰는 것은 19개다.</p>
+<p>세 화면 모두 “고르는 것과 바로 보는 것은 웹, 그 결과로 바뀌는 그래프와 표는 Quick”으로 나눴다(<code>web/README.md</code>). 웹은 Quick 대시보드를 통째로 넣지 않고 그래프 하나씩 넣는다(그래프 단위 임베드). 대시보드에는 그래프·표가 29개 있고, 그중 웹이 가져다 쓰는 것은 19개다(12-21에 폐쇄 검토 시트에서 웹이 쓰지 않던 5개를 뺐다).</p>
 <table>
 <thead><tr><th>화면</th><th>웹이 그리는 것</th><th>Quick에서 가져오는 그래프</th></tr></thead>
 <tbody>
@@ -2907,25 +2906,25 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <thead><tr><th>항목</th><th>기획</th><th>지금</th></tr></thead>
 <tbody>
 <tr><td>SPICE 새로고침</td><td>워크플로가 마트 교체 뒤 SPICE를 다시 적재(4장 ⑤)</td><td>Quick 자체 예약으로 매일 05:00 전체 새로고침. 워크플로 단계가 아니다(1장 <a href="#plan-trace">기획안과의 대응</a>).</td></tr>
-<tr><td>폐쇄 검토 그래프</td><td>SPICE를 읽음</td><td>데이터 세트 2개(<code>closure</code>, <code>clssel</code>)를 Athena 직접 조회로 둔다. 고른 조건을 SQL에 넣어 그때그때 후보를 계산하기 때문이다(<a href="#quick-datasets">데이터 세트</a>).</td></tr>
+<tr><td>폐쇄 검토 그래프</td><td>SPICE를 읽음</td><td>12-21부터 기획대로 SPICE를 읽는다. 12-11~12-20에는 데이터 세트 2개(<code>closure</code>, <code>clssel</code>)를 Athena 직접 조회로 두고 고른 조건을 SQL에 넣어 Quick이 후보를 계산했다. 지금은 웹이 <code>/api/closure</code>로 후보를 정해 선택한 대여소와 대안을 매개변수로 넘긴다(<a href="#quick-datasets">데이터 세트</a>).</td></tr>
 <tr><td>그래프 보는 사람</td><td>지정한 운영자 한 명이 자기 Quick 계정으로</td><td>팀원 5명이 각자 Author 계정으로. 운영자 Reader는 0명(<a href="#quick-users">사용자와 공유</a>).</td></tr>
 </tbody></table>
 
 <h2 id="h-quick-why-cost">비용</h2>
 <div class="tiles">
-<div class="tile"><b>$0.31</b><span>Quick 몫 월 비용 <span class="est">추정</span></span></div>
-<div class="tile"><b>0.67GB</b><span>대시보드 SPICE 9개</span></div>
-<div class="tile"><b>$35.78</b><span>파이프라인 운영비(월) <span class="est">추정</span>. Quick 사용자 요금·세금 제외</span></div>
+<div class="tile"><b>$0.53</b><span>Quick 몫 월 비용 <span class="est">추정</span></span></div>
+<div class="tile"><b>1.34GB</b><span>대시보드 SPICE 11개</span></div>
+<div class="tile"><b>$36.00</b><span>파이프라인 운영비(월) <span class="est">추정</span>. Quick 사용자 요금·세금 제외</span></div>
 </div>
-<p>구성현황 비용표의 Quick 몫은 두 줄이다. SPICE 용량 0.67GB × $0.38/GB = 월 $0.25, Athena 조회(SPICE 새로고침 하루 9쿼리, 폐쇄 검토 직접 조회는 월 100번 조작 <b>가정</b>) 월 $0.06이다. Quick 사용자 요금은 넣지 않았다. 팀원 Author와 Admin은 이 대시보드 전부터 계정에 있던 사용자라서다. 실제 청구에는 Quick 계정 요금(<code>Amazon-Q-QS-Fee</code>, 월 $250)과 사용자 6명 요금(1명 월 $24)이 붙어, 12월 청구의 약 6할을 차지한다(13장). 기획안 8장은 Admin 1명·Author 1명·SPICE 20GB로 월 $48을 잡았다. 운영자 Reader를 등록하면 1명당 월 $3이 더해진다. 서비스별 내역은 13장 <a href="#cost-breakdown">서비스별 비용</a>에 있다.</p>
+<p>구성현황 비용표의 Quick 몫은 두 줄이다. SPICE 용량 1.344GB × $0.38/GB = 월 $0.51, Athena 조회(SPICE 새로고침 하루 11쿼리, 쿼리당 최소 과금 10MB) 월 $0.02다. 12-21에 폐쇄 검토 2개를 SPICE로 바꿔 SPICE가 0.67GB에서 1.344GB로 늘고 화면 조작마다 돌던 직접 조회가 없어졌다(+$0.22). Quick 사용자 요금은 넣지 않았다. 팀원 Author와 Admin은 이 대시보드 전부터 계정에 있던 사용자라서다. 실제 청구에는 Quick 계정 요금(<code>Amazon-Q-QS-Fee</code>, 월 $250)과 사용자 6명 요금(1명 월 $24)이 붙어, 12월 청구의 약 6할을 차지한다(13장). 기획안 8장은 Admin 1명·Author 1명·SPICE 20GB로 월 $48을 잡았다. 운영자 Reader를 등록하면 1명당 월 $3이 더해진다. 서비스별 내역은 13장 <a href="#cost-breakdown">서비스별 비용</a>에 있다.</p>
 <p class="note">계정에는 대시보드 데이터 세트 말고도 팀원 EDA와 초기 확인용(<code>gongcha-mart-station-info</code> 등) SPICE 데이터 세트가 104개 있다(합계 약 0.72GB, 새로고침 일정 없음, 12-18 조회). 이 용량은 위 비용 산정에 들어 있지 않다.</p>
 </article>
 
 <article data-page="quick-datasets">
 <p class="crumb">8장 Quick 대시보드</p>
 <h1>데이터 세트</h1>
-<p class="lead">대시보드는 데이터 세트 11개를 읽는다. 모두 Athena 데이터 원본에 사용자 지정 SQL을 붙인 것이고, 읽는 곳은 골드 DB <code>gongcha_dev_mart</code> 하나다. 9개는 SPICE로 매일 05:00 새로고침하고, 폐쇄 검토용 2개는 조건이 바뀔 때마다 Athena에 직접 묻는다.</p>
-<div class="meta"><span>기준일 2026-12-14</span><span>근거: <code>infra/quick/build_dashboard.py</code>의 <code>DATASETS</code>, <code>infra/quick/sql/*.sql</code>, <code>aws quicksight list-data-sets/list-ingestions/list-refresh-schedules/describe-data-source</code></span></div>
+<p class="lead">대시보드는 데이터 세트 11개를 읽는다. 모두 Athena 데이터 원본에 사용자 지정 SQL을 붙인 것이고, 읽는 곳은 골드 DB <code>gongcha_dev_mart</code> 하나다. 11개 모두 SPICE로 매일 05:00 새로고침한다. 폐쇄 검토용 2개는 12-20까지 조건이 바뀔 때마다 Athena에 직접 물었고, 12-21에 SPICE로 바꿨다.</p>
+<div class="meta"><span>기준일 2026-12-21</span><span>근거: <code>infra/quick/build_dashboard.py</code>의 <code>DATASETS</code>, <code>infra/quick/sql/*.sql</code>, <code>aws quicksight list-data-sets/list-ingestions/list-refresh-schedules/describe-data-source</code></span></div>
 
 <h2 id="h-quick-datasets-source">데이터 원본과 권한</h2>
 <p><b>데이터 원본</b>은 Quick이 바깥 자료에 붙는 연결 정보다. 하나만 쓴다.</p>
@@ -2939,8 +2938,8 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 
 <h2 id="h-quick-datasets-list">11개 데이터 세트</h2>
 <p>데이터 세트 ID는 <code>gongcha-dash-&lt;키&gt;</code>이고 Quick 화면의 이름은 ‘대시보드 · …’로 시작한다. 그림은 어느 시트가 어떤 데이터 세트를 읽는지 보여 준다.</p>
-<figure><div class="dg wide"><svg id="svg-quick-datasets" viewBox="0 0 1100 480" role="img" aria-label="골드 마트에서 Quick 데이터 세트 11개, 시트 3개, 운영자 웹으로 가는 흐름. 재배치는 slot·week·station, 폐쇄 검토는 직접 조회 closure·clssel, 이용패턴은 month·dist·trip·transit·weather를 읽고, log는 세 시트가 함께 쓴다"></svg></div>
-<figcaption>가운데 줄 묶음이 데이터 세트다. 파란 줄은 Athena 직접 조회, 나머지는 SPICE다. <code>log</code>는 세 시트 머리의 ‘분석 자료 ○○까지’ 칸에 함께 쓴다. 폐쇄 검토의 기간 고르기 목록(시작·끝 달)은 <code>month</code>의 <code>ym</code> 열에서 값을 가져온다.</figcaption></figure>
+<figure><div class="dg wide"><svg id="svg-quick-datasets" viewBox="0 0 1100 480" role="img" aria-label="골드 마트에서 Quick 데이터 세트 11개, 시트 3개, 운영자 웹으로 가는 흐름. 재배치는 slot·week·station, 폐쇄 검토는 closure·clssel, 이용패턴은 month·dist·trip·transit·weather를 읽고, log는 세 시트가 함께 쓴다"></svg></div>
+<figcaption>가운데 줄 묶음이 데이터 세트다. 모두 SPICE다(폐쇄 검토 2개는 12-21부터). 폐쇄 검토 그래프는 웹이 고른 대여소와 대안을 매개변수로 받는다. <code>log</code>는 세 시트 머리의 ‘분석 자료 ○○까지’ 칸에 함께 쓴다. 폐쇄 검토의 기간 고르기 목록(시작·끝 달)은 <code>month</code>의 <code>ym</code> 열에서 값을 가져온다.</figcaption></figure>
 <div class="scroll"><table style="min-width:860px">
 <thead><tr><th>키</th><th>이름</th><th>방식</th><th>SQL 파일</th><th>읽는 골드 테이블</th><th class="n">크기(MB)</th></tr></thead>
 <tbody>
@@ -2953,17 +2952,17 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <tr><td><code>transit</code></td><td>따릉이·버스·지하철 시간대</td><td>SPICE</td><td><code>transit.sql</code></td><td><code>dong_transit_month</code>, <code>station_month</code>, <code>dong_info</code></td><td class="n">192.6</td></tr>
 <tr><td><code>weather</code></td><td>기온·강수와 이용</td><td>SPICE</td><td><code>weather.sql</code></td><td><code>weather_month_usage</code>, <code>station_month</code>, <code>dong_info</code></td><td class="n">4.1</td></tr>
 <tr><td><code>log</code></td><td>분석 자료 기간</td><td>SPICE</td><td><code>build_log.sql</code></td><td><code>mart_build_log</code>(<code>published</code> 기록만)</td><td class="n">0.0</td></tr>
-<tr><td><code>closure</code></td><td>폐쇄 검토 대여소</td><td>직접 조회</td><td><code>closure_station.sql</code></td><td><code>station_month</code>, <code>station_neighbor</code>, <code>station_info</code>, <code>dong_info</code></td><td class="n">–</td></tr>
-<tr><td><code>clssel</code></td><td>폐쇄 검토 선택한 대여소 그래프</td><td>직접 조회</td><td><code>closure_sel.sql</code></td><td><code>station_month</code>, <code>station_month_hour</code>, <code>station_neighbor</code></td><td class="n">–</td></tr>
+<tr><td><code>closure</code></td><td>폐쇄 검토 대여소와 이웃 (월별)</td><td>SPICE</td><td><code>closure_station.sql</code></td><td><code>station_month</code>, <code>station_neighbor</code>, <code>station_info</code>, <code>dong_info</code></td><td class="n">289.6</td></tr>
+<tr><td><code>clssel</code></td><td>폐쇄 검토 선택한 대여소 그래프</td><td>SPICE</td><td><code>closure_sel.sql</code></td><td><code>station_month</code>, <code>station_month_hour</code>, <code>station_info</code></td><td class="n">387.4</td></tr>
 </tbody></table></div>
-<p>크기는 12-14 05:00 예약 새로고침 때 SPICE에 들어간 양이다. 9개 합계는 668.7MB(1MB = 10⁶바이트, 약 0.67GB)이고 이 값이 비용 산정의 SPICE 용량이다. 행 수는 1장 <a href="#daily-timeline">하루의 흐름</a>의 SPICE 표에 있다. 월 단위 데이터 세트에는 <code>months_back</code>(다 찬 마지막 달에서 몇 달 전인지)과 <code>ym</code> 열이 있다. 시트가 이 열로 ‘최근 12개월’, ‘전체’, ‘직접 고름’ 기간을 거른다. SQL 파일은 <code>-- @include 파일</code> 줄로 다른 파일을 끼워 넣을 수 있다. 폐쇄 검토 두 데이터 세트가 이 방법으로 <code>closure_base.sql</code>을 함께 쓴다.</p>
+<p>크기는 12-14 05:00 예약 새로고침 때 SPICE에 들어간 양이고(1MB = 10⁶바이트, 9개 합 668.7MB), 폐쇄 검토 2개는 12-21 첫 적재 값이다. 비용 산정의 SPICE 용량은 12-21에 11개의 마지막 적재 크기를 더한 1,344MB(약 1.34GB)다. 행 수는 1장 <a href="#daily-timeline">하루의 흐름</a>의 SPICE 표에 있다. 월 단위 데이터 세트에는 <code>months_back</code>(다 찬 마지막 달에서 몇 달 전인지)과 <code>ym</code> 열이 있다. 시트가 이 열로 ‘최근 12개월’, ‘전체’, ‘직접 고름’ 기간을 거른다. SQL 파일은 <code>-- @include 파일</code> 줄로 다른 파일을 끼워 넣을 수 있다. 12-20까지 폐쇄 검토 두 데이터 세트가 이 방법으로 <code>closure_base.sql</code>을 함께 썼고, 지금은 쓰는 파일이 없다.</p>
 
 <h2 id="h-quick-datasets-refresh">SPICE 새로고침</h2>
 <table class="stack">
 <thead><tr><th>항목</th><th>값</th></tr></thead>
 <tbody>
-<tr><td>일정</td><td>SPICE 9개 모두 일정 ID <code>daily-0500-kst</code>: 매일 05:00(Asia/Seoul), 전체 새로고침(<code>FULL_REFRESH</code>, 기존 복사본을 통째로 바꿈). 2026-12-11에 만들었다. 직접 조회 2개는 일정이 없다.</td></tr>
-<tr><td>걸리는 시간</td><td>9개가 05:00:01~05:00:43 사이에 엇갈려 시작해 서로 겹쳐 돌고, 각각 44~56초 걸린다. 용량이 가장 큰 <code>slot</code>(233.7MB, 약 105만 행)이 56초다. 행 수는 <code>transit</code>(약 126만 행)이 가장 많다.</td></tr>
+<tr><td>일정</td><td>SPICE 11개 모두 일정 ID <code>daily-0500-kst</code>: 매일 05:00(Asia/Seoul), 전체 새로고침(<code>FULL_REFRESH</code>, 기존 복사본을 통째로 바꿈). 2026-12-11에 만들었다(폐쇄 검토 2개는 12-21).</td></tr>
+<tr><td>걸리는 시간</td><td>12-14에는 9개가 05:00:01~05:00:43 사이에 엇갈려 시작해 서로 겹쳐 돌고, 각각 44~56초 걸렸다. 그중 용량이 가장 큰 <code>slot</code>(233.7MB, 약 105만 행)이 56초다. 12-21에 더한 폐쇄 검토 2개는 첫 적재가 각 56초였고, <code>clssel</code>(387.4MB, 약 271만 행)이 지금 용량과 행 수가 가장 크다.</td></tr>
 <tr><td>지금까지 결과</td><td>12-11 첫 적재부터 12-14까지 데이터 세트마다 예약 4번, 예약 밖(처음 만들 때·정의를 고칠 때 <code>EDIT</code>·손 새로고침) 2~4번 돌았고 실패는 없다(<code>list-ingestions</code>).</td></tr>
 <tr><td>12-14 오후 손 새로고침</td><td>16:07:57~16:08:08에 <code>build_dashboard.py ingest</code>로 9개를 한 번 더 읽었다(적재 ID <code>manual-20261214T160757</code>~<code>160808</code>). 15:59~16:07 골드 수동 실행(<code>20261214T065944</code>) 뒤라서, 그때 SPICE 행 수는 그 마트와 같았다(예: <code>station</code> 2,745행, <code>week</code> 461,160행). 1장 표의 05:00 값(2,746행, 461,328행)과 조금 다른 이유다.</td></tr>
 </tbody></table>
@@ -2971,38 +2970,42 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <div class="warn">SPICE 새로고침이 실패해도 알림이 오지 않는다. 새로고침 실패를 잡는 EventBridge 규칙이나 CloudWatch 경보가 계정에 없다(12-14 확인). 확인하려면 아래 명령으로 적재 기록을 본다.</div>
 <pre><code># 데이터 세트 하나의 최근 적재(상태, 행 수, 걸린 시간)
 aws quicksight list-ingestions --aws-account-id 786221173318 --data-set-id gongcha-dash-slot --max-results 5
-# 지금 한 번 새로고침(9개 전부)
+# 지금 한 번 새로고침(11개 전부)
 python infra/quick/build_dashboard.py ingest</code></pre>
 
-<h2 id="h-quick-datasets-direct">직접 조회 2개와 데이터 세트 매개변수</h2>
-<p>폐쇄 후보는 사용자가 고른 기간·하위 %·0대 시간 비율·반경에 따라 달라진다. 그래서 <code>closure</code>와 <code>clssel</code>은 결과를 미리 저장하지 않고, 조건을 SQL에 넣어 그때마다 Athena로 계산한다. 이때 쓰는 것이 <b>데이터 세트 매개변수</b>다. SQL 안의 <code>&lt;&lt;$pPeriod&gt;&gt;</code> 같은 자리에 시트에서 고른 값이 들어간다. 문자열 매개변수도 따옴표 없이 쓰고, 값은 Quick이 넣는다(구성현황 3.11 확인 기록).</p>
-<table>
-<thead><tr><th>데이터 세트 매개변수</th><th>뜻</th><th>기본값</th><th>시트 매개변수</th></tr></thead>
+<h2 id="h-quick-datasets-direct">폐쇄 검토 2개: 후보는 웹이, 기간·반경은 계산 필드가</h2>
+<p>폐쇄 후보는 사용자가 고른 기간·하위 %·0대 시간 비율·반경에 따라 달라진다. 12-20까지는 <code>closure</code>와 <code>clssel</code>을 Athena 직접 조회로 두고, <b>데이터 세트 매개변수</b> 7개(<code>pPeriod</code>, <code>pFrom</code>, <code>pTo</code>, <code>pPct</code>, <code>pZeroMax</code>, <code>pRadius</code>, <code>pStation</code>)를 SQL에 넣어 Quick이 그때마다 후보를 계산했다. 그래프 하나하나가 각자 쿼리를 보내, 웹 폐쇄 검토 화면의 그래프가 다 뜨기까지 7~10초 걸렸다. 12-21(사용자 지시)에 두 데이터 세트를 SPICE로 바꿨다. SPICE는 미리 담아 둔 복사본이라 조건을 SQL에 넣을 수 없어, 일을 이렇게 나눴다.</p>
+<table class="stack">
+<thead><tr><th>맡는 곳</th><th>하는 일</th></tr></thead>
 <tbody>
-<tr><td><code>pPeriod</code></td><td>기간: 최근 3개월·최근 12개월·직접 고름</td><td>최근 12개월</td><td><code>clsPeriod</code></td></tr>
-<tr><td><code>pFrom</code>, <code>pTo</code></td><td>직접 고름일 때 시작·끝 달(YYYY-MM)</td><td>2025-12, 2026-11</td><td><code>clsFrom</code>, <code>clsTo</code></td></tr>
-<tr><td><code>pPct</code></td><td>이용량 하위 몇 %</td><td>10</td><td><code>clsPct</code></td></tr>
-<tr><td><code>pZeroMax</code></td><td>0대 시간 비율이 이 % 이하인 곳만</td><td>30</td><td><code>clsZeroMax</code></td></tr>
-<tr><td><code>pRadius</code></td><td>대체 대여소를 찾는 반경(m)</td><td>300</td><td><code>clsRadius</code></td></tr>
-<tr><td><code>pStation</code></td><td>순위 줄에서 고른 대여소</td><td>1위</td><td><code>clsStation</code></td></tr>
+<tr><td>웹(<code>/api/closure</code>, <code>closure_base.sql</code>)</td><td>고른 조건으로 폐쇄 후보와 순위를 계산하고(아래 규칙), 선택한 후보와 그 대안을 정한다(<code>web/js/closure.js</code>).</td></tr>
+<tr><td>Quick 매개변수</td><td>웹이 정한 값을 받는다. <code>clsStation</code>(선택한 후보), <code>clsAlts</code>(대안 목록, 여러 값), <code>clsFrom</code>·<code>clsTo</code>(실제 조회 기간 YYYY-MM), <code>clsRadius</code>(300·500), <code>clsK</code>(근처 재고 기준), <code>clsZeroMed</code>(0대 시간 비율 전체 중앙값).</td></tr>
+<tr><td>Quick 계산 필드</td><td>월별 줄 중 고른 기간의 달만 고르고(<code>cls_in</code>, <code>cls_hin</code>), 반경 300·500m 값 중 하나를 골라(<code>cls_a_*</code>) 더한 뒤 <code>closure_base.sql</code>과 같은 식으로 나눈다. 하루 평균 이용, 0대 시간 비율, 평균 재고, 재고 관측 비율, 근처 재고가 기준 이하인 비율(<code>cls_le_k</code>) 등이다.</td></tr>
+<tr><td>Quick 필터</td><td>선택한 대여소의 줄만 쓴다. 근처·0대 표는 자기 자신 줄, 대안 표는 <code>clsAlts</code>에 든 이웃 줄, 24시간 그래프는 고른 기간의 달만 쓴다. 필터 그룹 하나에 필터 하나씩 둔다(한 그룹에 둘을 넣으면 ‘또는’으로 묶여 버전 27에서 24시간 그래프가 틀렸다).</td></tr>
 </tbody></table>
-<p>시트 매개변수 <code>cls*</code> 7개가 두 데이터 세트의 같은 매개변수에 연결돼 있어, 하나를 바꾸면 두 데이터 세트가 함께 다시 조회된다. <code>closure_base.sql</code>의 규칙은 이렇다.</p>
+<table>
+<thead><tr><th>데이터 세트</th><th>줄 하나</th><th class="n">행(12-21)</th></tr></thead>
+<tbody>
+<tr><td><code>closure</code></td><td>대여소 × (자기 자신과 500m 안 이웃) × 이웃의 달. 이웃마다 달이 없는 줄을 하나 더 둬서, 고른 기간에 운영하지 않은 대안도 대안 표에 ‘–’로 남는다. 반경 안 재고·대여(300·500m)는 자기 자신 줄에만 넣는다.</td><td class="n">713,197</td></tr>
+<tr><td><code>clssel</code></td><td><code>trend</code> 줄: 대여소 × 자료의 모든 달(자료 없는 달은 빈 값)과 그 달 전체 대여소 합. <code>hour</code> 줄: 대여소 × 달 × 24시간(이용 없는 시간은 0)과 그 달 운영 일수.</td><td class="n">2,714,767</td></tr>
+</tbody></table>
+<p><code>closure_base.sql</code>의 규칙은 이렇다(웹 API가 쓴다).</p>
 <ol class="steps">
 <li><span class="what">기간 정하기</span>골드 <code>station_month</code>의 마지막 달에서 거꾸로 3개월 또는 12개월, 아니면 고른 시작~끝 달.</li>
 <li><span class="what">대여소별 지표</span>그 기간의 운영 일수, 하루 평균 이용(대여+반납), 0대 시간 비율, 반경 안 대여소 전체의 재고(골드가 미리 센 값이라 아래 대안 규칙과 달리 이용이 적은 곳도 들어간다). 운영 일수가 0인 대여소는 뺀다.</li>
 <li><span class="what">이용이 적은 곳</span>하루 평균 이용이 하위 <code>pPct</code>% 안이고, 0대 시간 비율이 <code>pZeroMax</code>% 이하인 곳(<code>low</code>). 폐쇄 후보는 이 안에서만 나온다.</li>
 <li><span class="what">대안</span>반경 안의 지금 운영 대여소 중 이용이 적은 곳이 아닌 곳. 그래서 폐쇄 후보와 대안은 겹치지 않는다(12-17 사용자 결정. 전에는 다른 후보도 대안으로 세어, 서로를 대안 삼아 둘 다 후보가 되는 곳이 기본 조건에서 36곳 있었다).</li>
 <li><span class="what">폐쇄 후보</span>이용이 적은 곳 중 대안이 1곳 이상인 곳. 이용이 적은 순으로 순위를 매긴다. 기본 조건(최근 12개월·10%·30%·300m)에서 126곳이다(12-17, 전 규칙 162곳).</li>
-<li><span class="what">선택한 대여소</span>고른 대여소가 지금 조건의 후보면 그곳, 아니면 순위 1위(SQL의 <code>pick</code>).</li>
+<li><span class="what">선택한 대여소</span>직접 고른 대여소가 지금 조건의 후보면 그곳, 아니면 순위 1위. 웹이 정해 <code>clsStation</code>으로 넘기고, 대안은 지도에 칠한 대안(<code>clsAlts</code>)을 넘긴다.</li>
 </ol>
-<p>웹의 폐쇄 후보 목록(<code>/api/closure</code>)도 같은 <code>closure_base.sql</code> 파일에 조건을 넣어 Athena로 조회한다(9장 <a href="#api">조회 API</a>). 그래서 웹 순위와 Quick 그래프의 선택 규칙이 같다. Quick에서 폐쇄 검토 시트 전체를 열면 조건을 한 번 바꿀 때 직접 조회 그래프·표 10개가 각자 쿼리를 보낸다. 웹 화면은 그중 5개만 임베드하고, 후보 목록은 <code>/api/closure</code> 쿼리 1개로 읽는다. 쿼리마다 실제 읽는 양은 작지만 Athena는 쿼리당 최소 10MB를 과금한다(구성현황 6장).</p>
+<p>확인(12-21): 조건 4개(기본, 직접 고른 2024-03~08·하위 20%·500m, 최근 3개월·하위 5%, 대안이 13곳인 후보 ST-1432)에서 새 SQL과 계산 필드 식으로 낸 값이 옛 직접 조회 값과 모두 같았다(표 값, 대안 목록, 그래프 값 147개씩). 화면도 기본 조건과 ST-1432에서 옛 값과 같았다. 로컬에서 그래프 5개가 다 뜨기까지 후보 목록 캐시가 없을 때 7.1~9.9초 → 5.1초, 있을 때 5.2~9.2초 → 2.5~3.2초다. 이제 Quick 쪽 Athena 조회는 05:00 새로고침 때만 돈다. 웹 후보 목록은 여전히 <code>/api/closure</code> 쿼리 1개로 읽는다(쿼리당 최소 10MB 과금, 구성현황 6장).</p>
 </article>
 
 <article data-page="quick-sheets">
 <p class="crumb">8장 Quick 대시보드</p>
 <h1>시트 3개</h1>
-<p class="lead">대시보드에는 시트가 세 개 있다. 재배치, 폐쇄 검토, 이용패턴이다. 그래프·표 34개, 매개변수 22개, 계산 필드 41개, 필터 그룹 20개로 이뤄져 있고, 지금 게시된 판은 버전 26(2026-12-17 15:33, 대안 규칙 변경)이다.</p>
-<div class="meta"><span>기준일 2026-12-14</span><span>근거: <code>infra/quick/build_dashboard.py</code>의 <code>definition()</code>, <code>aws quicksight describe-dashboard-definition</code>(버전 25), <code>web/README.md</code>, 구성현황 3.11</span></div>
+<p class="lead">대시보드에는 시트가 세 개 있다. 재배치, 폐쇄 검토, 이용패턴이다. 그래프·표 29개, 매개변수 21개, 계산 필드 53개, 필터 그룹 22개로 이뤄져 있고, 지금 게시된 판은 버전 28(2026-12-21 01:43, 폐쇄 검토 SPICE 전환)이다.</p>
+<div class="meta"><span>기준일 2026-12-21</span><span>근거: <code>infra/quick/build_dashboard.py</code>의 <code>definition()</code>, <code>aws quicksight describe-dashboard</code>(버전 28), <code>web/README.md</code>, 구성현황 3.11</span></div>
 
 <h2 id="h-quick-sheets-terms">먼저 알아 둘 말</h2>
 <ul>
@@ -3026,14 +3029,14 @@ python infra/quick/build_dashboard.py ingest</code></pre>
 <p>매개변수는 <code>relStation</code>(기본 ST-1197), <code>relDayType</code>(평일·주말), <code>relRain</code>(비 옴·비 안 옴), <code>relBands</code>(기온 구간, 여러 개), <code>relMetroDist</code>(300·500·1000m), <code>relHour</code>(순위 계산 시각)다. 비슷한 날이 5일보다 적은 칸은 값을 비운다(<code>rel_use</code> 등의 <code>day_count &gt;= 5</code> 조건).</p>
 
 <h2 id="h-quick-sheets-cls">폐쇄 검토</h2>
-<p>목업 <code>docs/프로젝트/대시보드_목업/project/Closure.dc.html</code>의 배치를 따른다. 왼쪽에 조건, 가운데에 폐쇄 후보 수와 서울 지도, 오른쪽에 순위, 아래에 선택한 대여소의 상세가 온다. 격자 배치(36칸)이고 화면 폭 1600px에 맞춰 고정했다.</p>
-<figure><div class="dg wide"><svg id="svg-quick-closure" viewBox="0 0 1100 670" role="img" aria-label="폐쇄 검토 시트의 배치. 왼쪽에 기간·시작·끝·하위 %·경계 이용·0대 시간 비율·반경·재고 기준·분석 자료, 가운데에 폐쇄 후보 수와 서울 지도, 오른쪽에 폐쇄 후보 순위, 아래에 선택한 대여소, 이용량 추이와 24시간 이용량, 근처 대여소와 0대 시간, 대안 대여소"></svg></div>
-<figcaption>실제 격자 좌표(<code>build_dashboard.py</code>의 <code>els</code>)를 줄여 그렸다. 초록 테두리 5개가 웹 폐쇄 검토 화면이 가져다 쓰는 그래프다. 옅게 채운 칸은 고르기 칸이고, 왼쪽 맨 위 한 줄은 ‘필터’ 제목 글이다.</figcaption></figure>
+<p>12-21에 데이터 세트를 SPICE로 바꾸면서 이 시트에는 웹에 넣는 그래프 5개만 남았다. 폐쇄 후보 수, 경계 이용, 서울 지도, 후보 순위, 선택한 대여소 표, 기간·하위 %·0대 비율 고르기는 후보 계산이 필요해 뺐다. 같은 내용은 웹 화면이 그린다. 12-20까지는 목업 <code>docs/프로젝트/대시보드_목업/project/Closure.dc.html</code>의 배치(왼쪽 조건, 가운데 후보 수와 서울 지도, 오른쪽 순위, 아래 상세)였다. 격자 배치(36칸)이고 화면 폭 1600px에 맞춰 고정했다.</p>
+<figure><div class="dg wide"><svg id="svg-quick-closure" viewBox="0 0 1100 320" role="img" aria-label="폐쇄 검토 시트의 배치. 왼쪽에 필터 안내 글, 대여소 ID·시작·끝·반경·재고 기준 고르기, 분석 자료. 오른쪽에 이용량 추이와 24시간 이용량, 근처 대여소와 0대 시간, 대안 대여소"></svg></div>
+<figcaption>실제 격자 좌표(<code>build_dashboard.py</code>의 <code>els</code>)를 줄여 그렸다. 초록 테두리 5개가 웹 폐쇄 검토 화면이 가져다 쓰는 그래프다. 옅게 채운 칸은 고르기 칸이다.</figcaption></figure>
 <ul>
-<li><b>지도 색:</b> 빨강 폐쇄 후보, 검정 선택한 후보, 초록 그 대안(<code>closure_station.sql</code>의 <code>map_role</code>). 12-17부터 폐쇄 후보와 대안은 겹치지 않아, 반경 안의 다른 후보는 빨강으로 남는다. 이용이 적지만 대안이 없어 후보가 아닌 곳은 회색이고 대안도 아니다. 대안 목록의 ‘폐쇄 후보’ 칸(<code>alt_tag</code>)은 늘 비어 있어 없앴다.</li>
-<li><b>근처 재고 기준(<code>clsK</code>):</b> 0·2·5대 이하. 직접 조회 매개변수가 아니라 계산 필드 <code>cls_le_k</code>가 이 값에 따라 보여 줄 비율 열을 고른다.</li>
-<li><b>고르는 법:</b> 순위 줄을 누르면 <code>clsStation</code>이 바뀌고 아래 상세가 그 대여소로 바뀐다(사용자 지정 동작 ‘대여소 고르기’).</li>
-<li><b>목업과 다른 점(구성현황 3.11):</b> 칩 대신 드롭다운, 조건 초기화는 Quick 왼쪽 위 되돌리기 단추, 근처 재고 비율은 막대 없이 숫자, 지도 점을 눌러 고르기는 안 된다. Quick 지도는 반경 원을 그리지 못한다. 서울 지도 아래에 두었던 ‘선택한 후보 주변’ 확대 지도는 12-11 결정으로 지웠다(버전 20).</li>
+<li><b>값을 받는 법:</b> 웹이 <code>clsStation</code>(선택한 후보), <code>clsAlts</code>(대안 목록), <code>clsFrom</code>·<code>clsTo</code>, <code>clsRadius</code>, <code>clsK</code>, <code>clsZeroMed</code>를 넘긴다(<a href="#quick-datasets">데이터 세트</a>). 대여소와 대안의 기본값은 없는 ID <code>-</code>라 웹이 넘기기 전에는 비어 있다. Quick에서 이 시트를 바로 열면 대여소 ID를 넣어 그 대여소의 그래프와 근처·0대 표를 볼 수 있지만, 대안 목록은 웹만 넘기므로 대안 표는 비어 있다.</li>
+<li><b>근처 재고 기준(<code>clsK</code>):</b> 0·2·5대 이하. 계산 필드 <code>cls_a_lek</code>가 반경과 이 값에 맞는 열을 골라, 근처 재고가 기준 이하였던 비율(<code>cls_le_k</code>)을 낸다.</li>
+<li><b>표:</b> 근처·0대·대안 표는 달마다 있는 줄을 모아 나누는 집계 표다(12-20까지는 줄 하나를 그대로 보이는 표). 대안 표는 대안 대여소마다 한 줄이고 가까운 순이다.</li>
+<li><b>목업과 다른 점(구성현황 3.11):</b> 목업의 조건·지도·순위는 웹 화면에 있다. 근처 재고 비율은 막대 없이 숫자다.</li>
 </ul>
 
 <h2 id="h-quick-sheets-pat">이용패턴</h2>
@@ -3218,7 +3221,7 @@ uv run --with 'boto3[crt]' python web/dev_server.py     # http://localhost:8765/
 <p><code>dev_server.py</code>는 화면 파일과 같은 이름의 API(<code>/api/embed</code>, <code>/api/closure</code>, <code>/api/map/…</code>)를 로컬에서 내준다. 처리는 배포된 Lambda와 같은 <code>src/lambda/api/core.py</code>를 부른다. 로컬 <code>config.json</code>에는 로그인 설정이 없어 로그인 없이 돈다. AWS 자격증명으로 Athena 조회, 지도 버킷 읽기, 임베드 주소 발급만 한다. 임베드 주소는 기본으로 <code>jmlee-user</code>로 발급하므로, 다른 팀원이 돌릴 때는 <code>QUICK_USER=&lt;자기 Quick 이름&gt;</code>을 함께 넘긴다.</p>
 
 <h2 id="h-web-screens-cost">비용</h2>
-<p>웹 몫은 월 약 $0.69로 <span class="est">추정</span>한다. 운영자 5명이 근무일마다 화면을 20번 열고, 재배치 화면을 하루 1시간 켜 두는 가정이다. CloudFront $0.42(12-17 지도 파일 233KB), HTTP API와 조회 Lambda $0.16(12-17 메모리 1024MB, 12-20 지도 파일 요청 추가), 폐쇄 후보 Athena $0.05, Cognito $0.03(무료 구간을 빼지 않은 정가), 웹 버킷과 원본 요청 $0.03이다. 운영자 Quick Reader를 등록하면 1명당 월 $3이 더해진다. 파이프라인 운영비(월 약 $35.78, Quick 사용자 요금·세금 제외) 안에서의 몫은 <a href="#cost-breakdown">13장 서비스별 비용</a>에 있다.</p>
+<p>웹 몫은 월 약 $0.69로 <span class="est">추정</span>한다. 운영자 5명이 근무일마다 화면을 20번 열고, 재배치 화면을 하루 1시간 켜 두는 가정이다. CloudFront $0.42(12-17 지도 파일 233KB), HTTP API와 조회 Lambda $0.16(12-17 메모리 1024MB, 12-20 지도 파일 요청 추가), 폐쇄 후보 Athena $0.05, Cognito $0.03(무료 구간을 빼지 않은 정가), 웹 버킷과 원본 요청 $0.03이다. 운영자 Quick Reader를 등록하면 1명당 월 $3이 더해진다. 파이프라인 운영비(월 약 $36.00, Quick 사용자 요금·세금 제외) 안에서의 몫은 <a href="#cost-breakdown">13장 서비스별 비용</a>에 있다.</p>
 </article>
 
 <article data-page="cloudfront">
@@ -3483,7 +3486,7 @@ GET /api/map/base/&lt;run_id&gt;/stations.json.gz   (neighbors, usage도 같은 
 <h2 id="h-request-flow-overall">전체 그림</h2>
 <p>외부 스크립트·글꼴(unpkg, Google Fonts)을 빼면 브라우저가 직접 통신하는 곳은 CloudFront, Cognito(로그인 화면·토큰 교환), Quick, 배경 지도(VWorld) 네 곳이다. CloudFront 뒤에서 Lambda를 거치는 것은 <code>/api/*</code>뿐이다. 점선은 요청과 관계없이 자료를 미리 채우는 배경 작업이다.</p>
 <button class="zoom" data-z="svg-web-overall">크게 보기</button>
-<figure><div class="dg wide"><svg id="svg-web-overall" viewBox="0 0 1130 620" role="img" aria-label="운영자 웹 전체 그림. 브라우저는 VWorld에서 배경 지도 타일을, Cognito에서 로그인과 토큰을 받고, CloudFront로 요청한다. CloudFront는 기본 경로를 웹 버킷, /api/*를 HTTP API로 보낸다. HTTP API는 조회 Lambda를 부르고, Lambda는 지도 버킷에서 지도 파일을 읽거나 Athena로 골드 마트를 조회하거나 Quick에서 그래프 주소를 발급받는다. 브라우저는 그 주소로 Quick 그래프를 직접 불러온다. Quick의 폐쇄 검토 그래프는 Athena로 골드 마트를 직접 조회하고, 나머지 그래프는 SPICE 복사본을 읽는다. 배경 작업으로 매일 배치(03:00 시작) 끝의 골드 작업이 03:30쯤 골드 마트와 지도 버킷 base를 쓰고, 지도 게시 Lambda가 5분마다 live를 쓰고, Quick SPICE가 05:00에 마트를 다시 읽는다"></svg></div><figcaption>초록 화살표는 요청 방향이고 응답은 같은 길로 돌아온다. 이 그림의 회색 점선 상자와 화살표는 웹 요청과 따로 도는 배경 작업이다(1장 구성도의 회색 점선은 실버 담당 영역이라 뜻이 다르다). Quick 데이터 세트 11개 중 9개는 SPICE, 폐쇄 검토용 2개는 Athena 직접 조회다(8장 <a href="#quick-datasets">데이터 세트</a>). VWorld 키가 없으면 배경 지도는 OpenStreetMap이다. 상자 왼쪽 아이콘은 AWS 공식 아키텍처 아이콘이다.</figcaption></figure>
+<figure><div class="dg wide"><svg id="svg-web-overall" viewBox="0 0 1130 620" role="img" aria-label="운영자 웹 전체 그림. 브라우저는 VWorld에서 배경 지도 타일을, Cognito에서 로그인과 토큰을 받고, CloudFront로 요청한다. CloudFront는 기본 경로를 웹 버킷, /api/*를 HTTP API로 보낸다. HTTP API는 조회 Lambda를 부르고, Lambda는 지도 버킷에서 지도 파일을 읽거나 Athena로 골드 마트를 조회하거나 Quick에서 그래프 주소를 발급받는다. 브라우저는 그 주소로 Quick 그래프를 직접 불러온다. Quick 그래프는 모두 SPICE 복사본을 읽는다. 배경 작업으로 매일 배치(03:00 시작) 끝의 골드 작업이 03:30쯤 골드 마트와 지도 버킷 base를 쓰고, 지도 게시 Lambda가 5분마다 live를 쓰고, Quick SPICE가 05:00에 마트를 다시 읽는다"></svg></div><figcaption>초록 화살표는 요청 방향이고 응답은 같은 길로 돌아온다. 이 그림의 회색 점선 상자와 화살표는 웹 요청과 따로 도는 배경 작업이다(1장 구성도의 회색 점선은 실버 담당 영역이라 뜻이 다르다). Quick 데이터 세트 11개는 모두 SPICE다(폐쇄 검토용 2개는 12-21부터, 8장 <a href="#quick-datasets">데이터 세트</a>). VWorld 키가 없으면 배경 지도는 OpenStreetMap이다. 상자 왼쪽 아이콘은 AWS 공식 아키텍처 아이콘이다.</figcaption></figure>
 
 <h2 id="h-request-flow-seq">재배치 화면을 열 때</h2>
 <figure><div class="dg wide"><svg id="svg-web-flow" viewBox="0 0 1100 560" role="img" aria-label="재배치 화면을 열 때의 순서. 1 CloudFront에서 화면 파일과 config.json, 2 토큰이 없으면 Cognito 로그인 화면, 3 코드를 받아 돌아와 토큰으로 교환, 4 기준값, 5 최신 지도를 60초마다(둘 다 토큰을 붙여 조회 API로), 6 토큰을 붙여 그래프 주소 요청(4·5·6은 응답을 기다리지 않고 함께 보냄), 7 Lambda가 운영자 이름으로 Quick 주소 발급, 8 주소 목록을 돌려줌, 9 4·5로 처음 고를 대여소가 정해지면 브라우저가 Quick 그래프를 iframe으로 불러옴, 10 폐쇄 검토 화면은 열 때와 조건을 바꿀 때 폐쇄 후보를 조회"></svg></div><figcaption>세로 점선은 각자의 시간 축이다. ④·⑤·⑥은 화면을 열자마자 서로의 응답을 기다리지 않고 함께 보낸다(12-21부터, 그림에서는 위아래로 나눠 그림). ④·⑤·⑥·⑩은 실제로는 CloudFront를 거쳐 HTTP API로 간다(그림에서는 생략). ⑩은 폐쇄 검토 화면에서 조건을 바꿀 때 일어난다.</figcaption></figure>
@@ -3499,7 +3502,7 @@ GET /api/map/base/&lt;run_id&gt;/stations.json.gz   (neighbors, usage도 같은 
 <li><b>발급:</b> Lambda가 토큰의 이름으로 Quick 주소를 발급한다(<a href="#api">조회 API</a>).</li>
 <li><b>주소 목록:</b> 그래프 ID별 주소를 돌려준다. 주소로 연 그래프 세션은 60분 간다.</li>
 <li><b>그래프 넣기:</b> ④·⑤를 받아 처음 고를 대여소가 정해지면 Quick 임베딩 SDK가 주소마다 iframe을 만들고, 그 조건을 매개변수로 넣어 불러온다. 주소를 먼저 받았어도 이때까지 기다린다. 매개변수 없이 먼저 넣으면 기본값으로 한 번 그린 뒤 다시 그리기 때문이다.</li>
-<li><b>폐쇄 후보:</b> 폐쇄 검토 화면은 처음 열 때와 필터 조건(기간·하위 %·0대 비율·반경)을 바꿀 때마다 <code>/api/closure</code>를 부른다. 근처 재고 기준 <code>k</code> 칩은 Quick 그래프만 바꾼다. 같은 조건이면 Lambda가 10분 동안 들고 있던 결과를 준다. Quick 그래프에는 이 응답을 기다리지 않고 고른 조건을 바로 넘긴다. 선택한 대여소는 직접 고른 대여소(없으면 ‘1위’)를 넘기고, 지금 조건의 후보가 아니면 1위로 바꾸는 규칙은 웹과 Quick SQL(<code>pick</code>)이 같다. 응답으로 값이 바뀌면 같은 그래프를 한 번 더 조회하기 때문이다(12-17에 고침: 열 때 Quick 조회 9번 → 5번).</li>
+<li><b>폐쇄 후보:</b> 폐쇄 검토 화면은 처음 열 때와 필터 조건(기간·하위 %·0대 비율·반경)을 바꿀 때마다 <code>/api/closure</code>를 부른다. 같은 조건이면 Lambda가 10분 동안 들고 있던 결과를 준다. 응답이 오면 웹이 선택한 후보(직접 고른 대여소가 아직 후보면 그곳, 아니면 1위)와 그 대안을 정해 Quick 그래프에 매개변수로 넘긴다. 그래프 주소는 화면을 열자마자 받아 두고, 그래프는 첫 응답 뒤에 넣는다(12-21부터. 그 전에는 Quick 직접 조회 SQL이 후보를 따로 계산해 응답을 기다리지 않았다). 근처 재고 기준 <code>k</code> 칩은 Quick 그래프만 바꾼다.</li>
 </ol>
 
 <h2 id="h-request-flow-screens">화면별 요청</h2>
@@ -3527,7 +3530,7 @@ GET /api/map/base/&lt;run_id&gt;/stations.json.gz   (neighbors, usage도 같은 
 <tr><td>불러오기 기다림</td><td>25초</td><td>안 뜨면 새 주소를 받아 다시 넣는다. 최대 2번 더 한다</td></tr>
 <tr><td>매개변수 보내기</td><td>뜬 그래프에만</td><td>불러오는 중인 그래프에 보내면 “SET_PARAMETERS timed out”이 난다. 늦게 뜬 그래프에는 그때의 조건을 다시 보낸다</td></tr>
 <tr><td>주소 요청 묶기</td><td>같은 순간에 넣는 그래프는 한 번에</td><td>발급 API의 초당 제한</td></tr>
-<tr><td>주소 요청 시점(재배치)</td><td>화면을 열자마자, 그래프는 첫 조건이 정해진 뒤</td><td>발급(Lambda 안에서 중간값 0.58초, 새 실행 환경이면 2.17초)은 지도 자료와 상관없어 먼저 받아 둔다(<code>quick.js</code> <code>waitParams</code>). 12-21 로컬 6번 비교: 그래프가 다 보이기까지 중간값 1.89초 → 1.66초</td></tr>
+<tr><td>주소 요청 시점(재배치·폐쇄 검토)</td><td>화면을 열자마자, 그래프는 첫 조건이 정해진 뒤</td><td>발급(Lambda 안에서 중간값 0.58초, 새 실행 환경이면 2.17초)은 지도 자료와 상관없어 먼저 받아 둔다(<code>quick.js</code> <code>waitParams</code>). 12-21 로컬 6번 비교: 그래프가 다 보이기까지 중간값 1.89초 → 1.66초. 폐쇄 검토는 첫 후보 목록 응답 뒤에 넣는다(12-21 SPICE 전환 때부터)</td></tr>
 <tr><td>조건을 바꿀 때</td><td>매개변수만 보낸다</td><td>그래프는 이미 떠 있으니 바뀐 값만 넘긴다. <code>/api/embed</code>는 다시 부르지 않는다. 예외로 이용패턴 화면에서 칩으로 처음 보이는 그래프는 그때 주소를 받는다</td></tr>
 <tr><td>주소·세션이 끝났을 때</td><td>새 주소로 1번만</td><td>다 뜬 그래프에 Quick이 <code>Forbidden</code>·<code>Unauthorized</code> 오류를 보내면 새 주소를 받아 다시 넣는다. 1번으로 제한해 계속 실패해도 끝없이 돌지 않게 한다(<code>quick.js</code> 주석)</td></tr>
 </tbody></table></div>
@@ -3935,7 +3938,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 </tbody></table>
 
 <h2 id="h-alerts-budget">비용 알림</h2>
-<p>AWS Budgets에 월 $100 예산이 있다고 구성현황 3.9가 적었다(콘솔에서 만듦). 이 문서를 쓴 계정(<code>jmlee-user</code>)은 <code>budgets:ViewBudget</code> 권한이 없어 예산의 받는 곳과 기준(실제·예측)을 확인하지 못했다. 이 프로젝트가 산정한 계정 월 비용은 약 $35.78이다 <span class="est">추정</span>. 산정에서 뺀 Quick 사용자 요금 같은 실제 청구는 <a href="#runbook">대응 절차</a>의 ‘비용이 튈 때’에서 Cost Explorer로 본다.</p>
+<p>AWS Budgets에 월 $100 예산이 있다고 구성현황 3.9가 적었다(콘솔에서 만듦). 이 문서를 쓴 계정(<code>jmlee-user</code>)은 <code>budgets:ViewBudget</code> 권한이 없어 예산의 받는 곳과 기준(실제·예측)을 확인하지 못했다. 이 프로젝트가 산정한 계정 월 비용은 약 $36.00이다 <span class="est">추정</span>. 산정에서 뺀 Quick 사용자 요금 같은 실제 청구는 <a href="#runbook">대응 절차</a>의 ‘비용이 튈 때’에서 Cost Explorer로 본다.</p>
 
 <h2 id="h-alerts-gaps">알림이 없는 것</h2>
 <p>아래는 실패해도 메일이 오지 않는다. 계정에 이를 보는 규칙이나 경보가 없다(12-15 조회). <a href="#routine-checks">정기 점검</a>에서 눈으로 본다.</p>
@@ -4249,7 +4252,7 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <ol class="steps">
 <li><span class="what">서비스별 청구 보기</span><code>jmlee-user</code>는 Cost Explorer 조회 권한이 있다(<code>ce:GetCostAndUsage</code>). 호출마다 $0.01이 든다. 예산(Budgets)과 결제 콘솔은 권한이 없어 콘솔에서 권한 있는 사람이 본다.<pre><code>aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-14 --granularity MONTHLY \
   --metrics UnblendedCost --group-by Type=DIMENSION,Key=SERVICE</code></pre><code>End</code> 날짜는 빠진다(위는 12-01~12-13). 한 달 전체는 다음 달 1일을 넣는다. <code>UnblendedCost</code>는 할인·크레딧을 나누기 전 그 항목에 실제 붙은 금액이다.</li>
-<li><span class="what">산정과 비교</span>이 프로젝트의 산정(월 약 $35.78 <span class="est">추정</span>, 13장 <a href="#cost-breakdown">서비스별 비용</a>)은 Quick 몫으로 SPICE 용량과 조회만 넣었고 Quick 사용자 요금은 넣지 않았다(8장 <a href="#quick-why">왜 Quick인가</a>). 12-14에 12-01~12-13 청구를 보면 $256.28(세금 $23.55 포함)이다(13장 표는 12-14 일부까지 넣어 $258.90이다). 서비스별로 Quick $153.64, Glue $57.88, S3 $8.75, Athena $8.65, CloudWatch $2.96이다. Quick은 사용 유형별로 <code>Amazon-Q-QS-Fee</code> $95.77, Enterprise 사용자 월 요금 $50.16, Author Pro $7.69 등이고, Glue는 대부분 DPU 시간($56.19)이다. 서비스별·사용 유형별로 산정과 차이가 큰 줄을 찾는다(<code>--group-by Type=DIMENSION,Key=USAGE_TYPE</code>).</li>
+<li><span class="what">산정과 비교</span>이 프로젝트의 산정(월 약 $36.00 <span class="est">추정</span>, 13장 <a href="#cost-breakdown">서비스별 비용</a>)은 Quick 몫으로 SPICE 용량과 조회만 넣었고 Quick 사용자 요금은 넣지 않았다(8장 <a href="#quick-why">왜 Quick인가</a>). 12-14에 12-01~12-13 청구를 보면 $256.28(세금 $23.55 포함)이다(13장 표는 12-14 일부까지 넣어 $258.90이다). 서비스별로 Quick $153.64, Glue $57.88, S3 $8.75, Athena $8.65, CloudWatch $2.96이다. Quick은 사용 유형별로 <code>Amazon-Q-QS-Fee</code> $95.77, Enterprise 사용자 월 요금 $50.16, Author Pro $7.69 등이고, Glue는 대부분 DPU 시간($56.19)이다. 서비스별·사용 유형별로 산정과 차이가 큰 줄을 찾는다(<code>--group-by Type=DIMENSION,Key=USAGE_TYPE</code>).</li>
 <li><span class="what">Glue가 크면</span>어느 실행이 컸는지 실행 시간과 작업자 수로 본다. 실버 작업은 12-10 23:12~12-11 오전에 G.1X 40개로 돌았고 지금은 10개다(5장 <a href="#silver-failure">실버가 실패하면</a>). 많이 돌린 날은 Spark 로그도 크게 쌓인다(<a href="#logs">로그</a>).<pre><code>aws glue get-job-runs --job-name gongcha-dev-silver-batch --max-results 20 \
   --query 'JobRuns[].[StartedOn,NumberOfWorkers,ExecutionTime,JobRunState]' --output table</code></pre></li>
 <li><span class="what">줄이기</span>작업자 수, 로그 보존 기간, Quick 사용자는 모두 설정 변경이다. 실버 작업은 실버 담당과, Quick 사용자는 팀과 정한다. <span class="tag no">사람이 판단해서 실행</span></li>
@@ -4270,7 +4273,7 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <tr><td>메일함</td><td>밤사이 “[공차]” 메일이 없거나, 온 메일이 OK·재시도 성공뿐</td><td>–</td></tr>
 <tr><td>매일 워크플로</td><td>오늘 03:00 <code>SCHEDULED</code> 실행이 <code>SUCCESS</code></td><td><code>aws mwaa-serverless list-workflow-runs --workflow-arn $DAILY --query 'sort_by(WorkflowRuns,&amp;RunDetailSummary.CreatedOn)[-1].[RunType,RunDetailSummary.Status,RunDetailSummary.StartedAt]'</code>(시각은 UTC, 03:00 KST = 전날 18:00 UTC)</td></tr>
 <tr><td>골드 게시</td><td><code>mart_build_log</code>의 마지막 <code>published</code>가 오늘이고 자료 끝 날이 어제. Quick 시트의 ‘분석 자료 ○○까지’ 칸으로도 본다</td><td>6장 <a href="#gold-validation">검증</a>의 조회</td></tr>
-<tr><td>SPICE 새로고침</td><td>오늘 05:00쯤 적재가 <code>COMPLETED</code></td><td>9개를 한 번에 본다(대응 절차의 명령은 <code>slot</code> 하나만 본다)<pre><code>for k in slot week station month dist trip transit weather log; do echo -n "$k: "
+<tr><td>SPICE 새로고침</td><td>오늘 05:00쯤 적재가 <code>COMPLETED</code></td><td>11개를 한 번에 본다(대응 절차의 명령은 <code>slot</code> 하나만 본다)<pre><code>for k in slot week station month dist trip transit weather log closure clssel; do echo -n "$k: "
   aws quicksight list-ingestions --aws-account-id 786221173318 --data-set-id gongcha-dash-$k \
     --max-results 1 --query 'Ingestions[0].[CreatedTime,IngestionStatus]' --output text; done</code></pre></td></tr>
 <tr><td>경보 상태</td><td>다섯 경보 모두 OK</td><td><code>aws cloudwatch describe-alarms --query 'MetricAlarms[].[AlarmName,StateValue,StateUpdatedTimestamp]'</code></td></tr>
@@ -4485,13 +4488,13 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <article data-page="cost-breakdown">
 <p class="crumb">13장 비용</p>
 <h1>서비스별 비용</h1>
-<p class="lead">비용은 두 가지로 따로 본다. 하나는 계정에 실제로 청구된 금액(Cost Explorer)이고, 다른 하나는 우리 파이프라인을 돌리는 데 드는 운영비 산정(월 약 $35.78, <code>인프라_구성현황.md</code> 6장)이다. 둘은 범위가 다르다. 12월 실제 청구의 약 6할은 Quick 계정·사용자 요금이고, 운영비 산정은 이 요금을 넣지 않았다. Quick을 빼고 보면 청구와 산정은 월 $35 안팎으로 비슷하다.</p>
+<p class="lead">비용은 두 가지로 따로 본다. 하나는 계정에 실제로 청구된 금액(Cost Explorer)이고, 다른 하나는 우리 파이프라인을 돌리는 데 드는 운영비 산정(월 약 $36.00, <code>인프라_구성현황.md</code> 6장)이다. 둘은 범위가 다르다. 12월 실제 청구의 약 6할은 Quick 계정·사용자 요금이고, 운영비 산정은 이 요금을 넣지 않았다. Quick을 빼고 보면 청구와 산정은 월 $35 안팎으로 비슷하다.</p>
 <div class="meta"><span>기준일 2026-12-14</span><span>근거: <code>aws ce get-cost-and-usage</code>(12-14 조회), <code>aws glue get-job-runs</code>, <code>aws s3 ls --summarize</code>, <code>docs/AI_참고/인프라_구성현황.md</code> 6장, 기획안 8장</span></div>
 
 <div class="tiles">
 <div class="tile"><b>$258.90</b><span>12월 청구 누계(12-01~12-14, 세금 $23.55 포함)</span></div>
 <div class="tile"><b>$12.71</b><span>Quick 하루 청구(12-12·12-13)</span></div>
-<div class="tile"><b>$35.78</b><span>파이프라인 운영비 산정, 월 <span class="est">추정</span></span></div>
+<div class="tile"><b>$36.00</b><span>파이프라인 운영비 산정, 월 <span class="est">추정</span></span></div>
 <div class="tile"><b>$31.82</b><span>Quick 뺀 하루 청구 × 30, 매월 실행 몫 제외 <span class="est">추정</span></span></div>
 </div>
 
@@ -4529,12 +4532,12 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <tr><td>그 밖(Payment Cryptography)</td><td class="n">0.0004</td><td class="n">0.0004</td><td class="n">0.01</td><td>우리 구성에 없는 서비스</td></tr>
 <tr><td><b>합계</b></td><td class="n"><b>13.7918</b></td><td class="n"><b>13.7490</b></td><td class="n"><b>413.11</b></td><td>Quick을 빼면 하루 1.08·1.04, 30일 $31.82</td></tr>
 </tbody></table></div>
-<p>하루 값 × 30에는 매월 실행이 빠져 있다. 매월 실버 실행은 12-10에 25,893 DPU-초(약 $3.16)였고 매월 워크플로 태스크 시간 합은 51.8분(약 $0.09, 재시도 대기를 넣은 전체 경과는 약 61분)이다. 이것을 더하면 Quick을 뺀 월 청구는 약 $35로 <span class="est">추정</span>되어, 운영비 산정 $35.78과 비슷하다. 세금 10%는 따로 붙는다.</p>
+<p>하루 값 × 30에는 매월 실행이 빠져 있다. 매월 실버 실행은 12-10에 25,893 DPU-초(약 $3.16)였고 매월 워크플로 태스크 시간 합은 51.8분(약 $0.09, 재시도 대기를 넣은 전체 경과는 약 61분)이다. 이것을 더하면 Quick을 뺀 월 청구는 약 $35로 <span class="est">추정</span>되어, 운영비 산정 $36.00과 비슷하다. 세금 10%는 따로 붙는다.</p>
 
 <h2 id="h-cost-compare">산정과 청구 비교</h2>
 <p>운영비 산정은 계정에 만든 자원의 사용량을 재서 서울 리전 정가를 곱했고, 무료 사용량은 빼지 않았다(<a href="#cost-basis">산정 방법</a>). 그림은 산정 표의 22줄을 AWS 서비스별로 묶은 값과 평상시 하루 청구 × 30을 나란히 놓았다.</p>
 <figure><div class="dg wide"><svg id="svg-cost-compare" viewBox="0 0 1100 610" role="img" aria-label="서비스별 월 비용 산정과 청구 비교 막대그림. Glue 산정 25.84달러, 청구 23.77달러. Athena 2.08, 1.85. S3 1.73, 3.41. Lambda와 HTTP API 2.00, 0. MWAA 1.45, 1.33. CloudWatch 1.47, 1.05. Secrets Manager 0.49, 0.39. CloudFront 0.42, 0. Quick SPICE 0.25, 0. Cognito와 Scheduler 0.05, 0. Quick 계정·사용자 요금은 산정 0, 청구 381.29달러로 막대에서 뺐다."></svg></div>
-<figcaption>단위 USD/월. 초록은 산정(구성현황 6장, 합 $35.78), 회색은 12-12·12-13 하루 청구 평균 × 30(합 $31.80. 우리 구성에 없는 Payment Cryptography $0.01을 빼고 막대마다 반올림해 위 표의 $31.82와 조금 다르다)이다. 회색에는 매월 실행 몫이 빠져 있다. Quick 계정·사용자 요금은 크기가 달라 막대에서 뺐다.</figcaption></figure>
+<figcaption>단위 USD/월. 초록은 산정(구성현황 6장, 합 $36.00), 회색은 12-12·12-13 하루 청구 평균 × 30(합 $31.80. 우리 구성에 없는 Payment Cryptography $0.01을 빼고 막대마다 반올림해 위 표의 $31.82와 조금 다르다)이다. 회색에는 매월 실행 몫이 빠져 있다. Quick 계정·사용자 요금은 크기가 달라 막대에서 뺐다.</figcaption></figure>
 <table>
 <thead><tr><th>차이</th><th>까닭</th></tr></thead>
 <tbody>
@@ -4569,7 +4572,7 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <p>Quick 청구는 11-11부터 11-16까지 있었고, 11-17부터 12-01까지는 없었으며, 12-02부터 다시 이어진다. 기획안 8장은 QuickSight를 Admin 1명과 Author 1명, 월 $48로 잡았다. 지금은 사용자 6명과 계정 요금이 있어 월 약 $394다. 운영자 Reader를 등록하면 1명당 월 $3이 더해진다(11월 청구 단가로 확인, 지금 0명). 운영자 웹 쪽 계획은 8장 <a href="#quick-users">사용자와 공유</a>에 있다.</p>
 
 <h2 id="h-cost-purpose">목적별로 묶으면</h2>
-<p>운영비 산정 $35.78을 쓰임새로 나누면 다음과 같다. 구성현황 6장의 ‘늘어나는 부분’에 적힌 묶음 값을 썼고, 나머지는 합계에서 뺀 값이다.</p>
+<p>운영비 산정 $36.00을 쓰임새로 나누면 다음과 같다. 구성현황 6장의 ‘늘어나는 부분’에 적힌 묶음 값을 썼고, 나머지는 합계에서 뺀 값이다.</p>
 <table>
 <thead><tr><th>묶음</th><th class="n">월(USD)</th><th>들어간 것</th></tr></thead>
 <tbody>
@@ -4577,9 +4580,9 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <tr><td>골드 마트 매일 실행</td><td class="n">2.58</td><td>Athena 1.71, 워크플로 시간 0.45, S3 요청 0.17, Glue 0.12, 저장 0.03(6장), 무성공 경보 0.10(11장)</td></tr>
 <tr><td>운영자 웹</td><td class="n">0.69</td><td>CloudFront 0.42, API·Lambda 0.16, Athena 0.05, Cognito 0.03, S3 0.03(9장)</td></tr>
 <tr><td>실시간 지도</td><td class="n">0.59</td><td>Lambda 0.26(12-17 짝 규칙 변경으로 정각 판정이 길어짐), S3 요청 0.10, 경보 0.20(지도 갱신 지연 경보, 지표 2개), 내보내기 약 0.02, 저장 약 0.01(반올림 전 합 0.59, <code>인프라_구성현황.md</code> 6장)</td></tr>
-<tr><td>Quick 대시보드</td><td class="n">0.31</td><td>SPICE 0.25, Athena 0.06(8장)</td></tr>
+<tr><td>Quick 대시보드</td><td class="n">0.53</td><td>SPICE 0.51, Athena 0.02(8장, 12-21 폐쇄 검토 SPICE 전환)</td></tr>
 <tr><td>수집·원본·공통</td><td class="n">5.76</td><td>합계에서 위 다섯 줄을 뺀 값. 실시간 수집 Lambda 1.58, 원본 저장, 지표, 경보 3개(매일 무성공, 대여소, 기상청), 시크릿, 수집 태스크 시간 등</td></tr>
-<tr><td><b>합계</b></td><td class="n"><b>35.78</b></td><td></td></tr>
+<tr><td><b>합계</b></td><td class="n"><b>36.00</b></td><td></td></tr>
 </tbody></table>
 </article>
 
@@ -4594,7 +4597,7 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <li>계정에 만든 자원 전체를 넣었다. 사용자 임시 버킷과 임시 테이블은 뺐다.</li>
 <li>예약 실행만 넣었다. 개발·시험용 수동 실행은 뺐다(구성현황에 따르면 12-07 하루 시험 실행만 약 14,800 DPU-초였다).</li>
 <li>Quick 계정 요금과 이미 있던 사용자 요금은 넣지 않았다. 대시보드로 늘어난 SPICE와 조회만 넣었다.</li>
-<li>값이 바뀌면 구성현황 6장 ‘산정 방식’ 목록에 날짜와 차이를 적는다. 12-03 $2.75에서 시작해 12-11 실버 워커 40개 때 약 $111, 12-14 워커 10개 실측으로 $35.14, 12-15 알림 개편(경보 지표 +2개)으로 $35.34, 같은 날 회수 기준 N 변경(지도 파일이 커져 CloudFront 전송 증가)으로 $35.36, 같은 날 골드 무성공 경보(경보 지표 +1개)로 $35.46, 12-17 조회 Lambda 메모리를 256MB에서 1024MB로 늘려 $35.52, 같은 날 재배치 짝을 최소 거리 규칙으로 바꿔(지도 파일이 커지고 정각 판정이 길어짐) $35.75, 12-20 지도 파일을 조회 API 뒤로 옮겨(HTTP API 요청과 조회 Lambda 실행이 늘어남) $35.78이 됐다.</li>
+<li>값이 바뀌면 구성현황 6장 ‘산정 방식’ 목록에 날짜와 차이를 적는다. 12-03 $2.75에서 시작해 12-11 실버 워커 40개 때 약 $111, 12-14 워커 10개 실측으로 $35.14, 12-15 알림 개편(경보 지표 +2개)으로 $35.34, 같은 날 회수 기준 N 변경(지도 파일이 커져 CloudFront 전송 증가)으로 $35.36, 같은 날 골드 무성공 경보(경보 지표 +1개)로 $35.46, 12-17 조회 Lambda 메모리를 256MB에서 1024MB로 늘려 $35.52, 같은 날 재배치 짝을 최소 거리 규칙으로 바꿔(지도 파일이 커지고 정각 판정이 길어짐) $35.75, 12-20 지도 파일을 조회 API 뒤로 옮겨(HTTP API 요청과 조회 Lambda 실행이 늘어남) $35.78, 12-21 Quick 폐쇄 검토 데이터 세트 2개를 SPICE로 바꿔(SPICE 용량이 늘고 직접 조회가 없어짐) $36.00이 됐다.</li>
 </ul>
 
 <h2 id="h-cost-prices">단가와 확인 방법</h2>
@@ -4619,7 +4622,7 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 </tbody></table></div>
 
 <h2 id="h-cost-rows">항목별 산정식</h2>
-<p>구성현황 6장 표의 줄을 그대로 옮기고, 12-14에 다시 잰 값을 옆에 적었다. 22줄의 합은 $35.78로 맞는다. 경보 줄은 12-15 알림 개편과 같은 날 골드 무성공 경보로, CloudFront 줄은 같은 날 회수 기준 N 변경으로, 조회 Lambda 줄은 12-17 메모리 변경으로, 지도 갱신 Lambda 줄과 CloudFront 줄은 같은 날 짝 규칙 변경으로, HTTP API·조회 Lambda 줄은 12-20 지도 파일 경로 변경으로 바꿨다.</p>
+<p>구성현황 6장 표의 줄을 그대로 옮기고, 12-14에 다시 잰 값을 옆에 적었다. 22줄의 합은 $36.00으로 맞는다. 경보 줄은 12-15 알림 개편과 같은 날 골드 무성공 경보로, CloudFront 줄은 같은 날 회수 기준 N 변경으로, 조회 Lambda 줄은 12-17 메모리 변경으로, 지도 갱신 Lambda 줄과 CloudFront 줄은 같은 날 짝 규칙 변경으로, HTTP API·조회 Lambda 줄은 12-20 지도 파일 경로 변경으로, Quick SPICE 줄과 Athena(Quick) 줄은 12-21 폐쇄 검토 SPICE 전환으로 바꿨다.</p>
 <div class="scroll"><table class="stack">
 <thead><tr><th>항목</th><th>산정식(측정일)</th><th class="n">월(USD)</th><th>12-14 다시 잰 값</th></tr></thead>
 <tbody>
@@ -4638,14 +4641,14 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <tr><td>EventBridge Scheduler</td><td>17,280회 × $1.15/백만(구성현황은 $1/백만으로 계산, 반올림하면 같은 $0.02)</td><td class="n">0.02</td><td>청구 없음</td></tr>
 <tr><td>Athena(일반)</td><td>월 50GB 가정</td><td class="n">0.25</td><td>—</td></tr>
 <tr><td>Athena(골드)</td><td>1회 11.4GB × $5/TB × 30($1.71) + 지도 기준값 내보내기 쿼리 하루 약 0.1GB × 30(약 $0.01)</td><td class="n">1.72</td><td>12-14 03:00 실행 쿼리 92개, 11.44GB(Glue 로그)</td></tr>
-<tr><td>Quick SPICE</td><td>0.67GB × $0.38</td><td class="n">0.25</td><td>12-14 05:00 9개 합 668.7MB. 청구 줄 없음</td></tr>
-<tr><td>Athena(Quick)</td><td>새로고침 하루 9쿼리 × 10MB × 30 + 폐쇄 검토 월 100번 조작 가정, 약 12.7GB</td><td class="n">0.06</td><td>—</td></tr>
+<tr><td>Quick SPICE</td><td>1.344GB × $0.38</td><td class="n">0.51</td><td>12-21 11개 합 1,344MB(폐쇄 검토 2개 677MB). 청구 줄 없음</td></tr>
+<tr><td>Athena(Quick)</td><td>새로고침 하루 11쿼리 × 10MB × 30 = 3.3GB(12-21부터 직접 조회 없음)</td><td class="n">0.02</td><td>—</td></tr>
 <tr><td>CloudFront(웹)</td><td>전송 약 3.0GB(12-17 지도 파일 233KB) + HTTPS 약 5만 건(12-20부터 CloudFront 함수 없음), 운영자 5명 사용 가정 <span class="est">추정</span></td><td class="n">0.42</td><td>12-14 배포, 청구 없음</td></tr>
 <tr><td>HTTP API·조회 Lambda</td><td>요청 약 1.8만 건(12-20부터 지도 파일 약 1.2만 건 포함) + Lambda 약 7,400 GB-초(그래프·폐쇄 후보 6천 회 × 평균 약 1.1초 + 지도 파일 1.2만 회 × 약 0.05초, 1GB) + 로그 <span class="est">추정</span></td><td class="n">0.16</td><td>청구 없음</td></tr>
 <tr><td>Athena(웹 폐쇄 후보)</td><td>월 1,000번 × 10MB 가정</td><td class="n">0.05</td><td>—</td></tr>
 <tr><td>Cognito</td><td>월 활성 5명 × $0.0055</td><td class="n">0.03</td><td>청구 없음</td></tr>
 <tr><td>S3(웹)</td><td>약 1.5MB 저장 + 원본 GET 약 6만 건(정밀 계산 $0.021, 구성현황은 $0.03으로 올림)</td><td class="n">0.03</td><td>웹 버킷 520,241바이트</td></tr>
-<tr><td><b>합계</b></td><td></td><td class="n"><b>35.78</b></td><td></td></tr>
+<tr><td><b>합계</b></td><td></td><td class="n"><b>36.00</b></td><td></td></tr>
 </tbody></table></div>
 
 <h2 id="h-cost-ce">Cost Explorer로 다시 보는 법</h2>
@@ -4670,7 +4673,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <tr><td>원본 버킷 S3 저장</td><td>실시간 대여소 하루 28.1MB(12-13, 파일 288개) → 월 약 0.84GB, 기상청 매분 하루 1.08MB → 월 약 0.03GB, 배치 증분 월 약 0.3GB(구성현황)</td><td>월 약 1.2GB씩 쌓여 저장 비용이 달마다 약 $0.03 오른다</td></tr>
 <tr><td>Athena 결과 <code>athena-results/</code></td><td>운영 버킷 수명 주기 규칙으로 7일 뒤 지운다. 12-14 14.75GB</td><td>쿼리를 많이 돌린 주에는 커지고 그렇지 않으면 줄어든다. 14.75GB면 월 약 $0.37</td></tr>
 <tr><td>실버 오류 로그 <code>/aws-glue/jobs/error</code></td><td>보존 기간 없음. 1.99GB(12-14). 12-11부터 하루 약 6MB 적재</td><td>저장 $0.0314/GB-월이라 지금 속도면 한 해에 최대 약 2.2GB 더 쌓여 월 약 $0.07 늘어난다. 하루 6MB는 압축 전 원문 크기라 실제 저장 증가는 이보다 작다 <span class="est">추정</span>. 개발 실행이 많던 12-07·12-08처럼 하루 수 GB가 찍히면 그만큼 커진다</td></tr>
-<tr><td>Quick SPICE</td><td>매일 전체 교체라 자료 기간이 늘어난 만큼(대여소 × 월 행) 조금씩 커진다. 12-14 9개 합 668.7MB</td><td>정가 $0.38/GB. 12월 청구에는 SPICE 줄이 없다</td></tr>
+<tr><td>Quick SPICE</td><td>매일 전체 교체라 자료 기간이 늘어난 만큼(대여소 × 월 행) 조금씩 커진다. 12-21 11개 합 1,344MB. 폐쇄 검토 2개가 달마다 약 16MB로 가장 빨리 는다(<span class="est">추정</span>)</td><td>정가 $0.38/GB. 12월 청구에는 SPICE 줄이 없다</td></tr>
 <tr><td>골드 Athena 스캔</td><td>1회 11.44GB(12-14). 실버 정제본이 늘면 같이 는다</td><td>늘어나는 폭은 재지 않았다</td></tr>
 <tr><td>늘지 않는 것</td><td>골드 실행본은 최신 3개, 지도 회차 게시본은 7일, 기준값은 최근 3회분만 남긴다(6·7장). 실시간 회차는 하루 288회 고정</td><td>—</td></tr>
 </tbody></table></div>
@@ -4753,7 +4756,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <tr><td>12-11</td><td>비 온 날은 일강수 1mm 이상으로 본다</td><td>인프라 담당 결정</td><td>진행현황 12-11</td><td><a href="#gold-tables">6장</a></td></tr>
 <tr><td>12-11</td><td>마트 교체는 테이블을 지우지 않고 Glue UpdateTable로 위치·열만 바꾼다</td><td>교체 중에도 Quick이 읽을 수 있다</td><td>진행현황 12-11</td><td><a href="#gold-publish">6장</a></td></tr>
 <tr><td>12-11</td><td>실시간 지도는 원본 버킷 S3 알림이 지도 Lambda를 부른다</td><td>기획안 4장이 정한 방식이다</td><td>기획안 4장, 7장</td><td><a href="#map-why">7장</a></td></tr>
-<tr><td>12-11</td><td>Quick은 대시보드 하나에 시트 3개. 폐쇄 검토의 2개만 Athena 직접 조회, 나머지 9개는 SPICE</td><td>시트 구성은 목업을 따랐다. 폐쇄 후보는 고른 조건을 SQL에 넣어 그때마다 계산해야 해서 2개만 직접 조회로 뒀다(8장)</td><td>진행현황 12-11, 구성현황 3.11</td><td><a href="#quick-sheets">8장 시트</a>, <a href="#quick-datasets">데이터 세트</a></td></tr>
+<tr><td>12-11</td><td>Quick은 대시보드 하나에 시트 3개. 폐쇄 검토의 2개만 Athena 직접 조회, 나머지 9개는 SPICE</td><td>시트 구성은 목업을 따랐다. 폐쇄 후보는 고른 조건을 SQL에 넣어 그때마다 계산해야 해서 2개만 직접 조회로 뒀다(8장). 12-21에 이 2개도 SPICE로 바꿨다(부록 <a href="#changelog">바뀐 기록</a>)</td><td>진행현황 12-11, 구성현황 3.11</td><td><a href="#quick-sheets">8장 시트</a>, <a href="#quick-datasets">데이터 세트</a></td></tr>
 <tr><td>12-11</td><td>SPICE 새로고침은 워크플로 단계가 아니라 Quick 자체 예약 05:00으로 한다</td><td>골드가 03:30쯤 끝나므로 1시간 반 여유를 둔다</td><td>1장</td><td><a href="#plan-trace">기획안과의 대응</a></td></tr>
 <tr><td>12-11</td><td>폐쇄 검토의 ‘선택한 대여소 주변’ 확대 지도와 이용패턴의 행정동 지도를 지운다</td><td>인프라 담당 결정</td><td>8장</td><td><a href="#quick-sheets">8장</a></td></tr>
 </tbody></table></div>
@@ -4782,7 +4785,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <h3>지도가 5분이 지나도 안 바뀐다</h3>
 <p>지도 버킷 <code>live/latest.json</code>의 마지막 수정 시각을 먼저 본다. 원본 버킷에 새 회차 파일이 없으면 수집 쪽, 있으면 지도 판정 쪽 문제다. 원천이 같은 응답을 되풀이하면 지도 Lambda가 오류 없이 건너뛰므로 메일이 오지 않는다. → <a href="#runbook">대응 절차</a> ‘지도가 멈췄을 때’</p>
 <h3>Quick 그래프가 어제 자료가 아니다</h3>
-<p>시트의 ‘분석 자료 ○○까지’ 칸을 본다. 골드가 실패했으면 어제 마트가 그대로 남는다. 골드는 성공했는데 그래프만 오래됐으면 05:00 SPICE 새로고침을 본다. 새로고침 실패는 메일이 오지 않는다. 월 단위 그래프는 지난달 말까지가 정상이고, 폐쇄 검토의 직접 조회 그래프는 SPICE를 거치지 않는다. → <a href="#runbook">대응 절차</a> ‘Quick 그래프가 안 보이거나 오래됐을 때’</p>
+<p>시트의 ‘분석 자료 ○○까지’ 칸을 본다. 골드가 실패했으면 어제 마트가 그대로 남는다. 골드는 성공했는데 그래프만 오래됐으면 05:00 SPICE 새로고침을 본다. 새로고침 실패는 메일이 오지 않는다. 월 단위 그래프는 지난달 말까지가 정상이다. → <a href="#runbook">대응 절차</a> ‘Quick 그래프가 안 보이거나 오래됐을 때’</p>
 <h3>화면의 숫자는 언제 바뀌나</h3>
 <p>지금 재고는 5분마다, 부족 판정은 매시 정각 뒤 첫 회차, 기준값은 매일 03:30쯤, Quick SPICE 그래프는 05:00에 바뀐다. 월 단위 그래프는 달이 끝나야 늘어난다. → <a href="#daily-timeline">하루의 흐름</a></p>
 <h3>그래프 자리에 안내 문구만 나온다</h3>
@@ -4814,8 +4817,8 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <p>규칙 메일은 SNS 기본 제목이라 모두 같다. 본문 첫 줄 “[공차] …”를 본다. 본문의 시각은 UTC다. → <a href="#alerts">알림</a> ‘메일이 오는 모양’</p>
 
 <h2 id="h-faq-cost">비용과 권한</h2>
-<h3>문서의 월 $35.78과 실제 청구가 왜 다른가</h3>
-<p>월 $35.78은 파이프라인(매일·매월 배치, 실시간, 운영자 웹)을 돌리는 데 드는 운영비를 서울 리전 정가로 산정한 값이다. 실제 청구(12-01~12-13 $256.28)에는 산정에 없는 것이 들어 있다. QuickSight $153.64(Amazon Q 요금 $95.77, Enterprise 사용자 요금 $50.16, Author Pro $7.69 등), 세금 $23.55, 그리고 Glue $57.88 중 실버 Spark가 여러 번 돈 12-07·12-08·12-10 세 날의 $54.23이다. 12-11~12-13 Glue는 하루 $0.68~$0.83이었다(Cost Explorer 날짜는 UTC 기준). 개발·EDA 실행의 S3·Athena 청구와 무료 사용량 차이도 있다. 13장 표는 하루 뒤(12-01~12-14) 기준이라 숫자가 조금 크다. → <a href="#cost-breakdown">13장 서비스별 비용</a></p>
+<h3>문서의 월 $36.00과 실제 청구가 왜 다른가</h3>
+<p>월 $36.00은 파이프라인(매일·매월 배치, 실시간, 운영자 웹)을 돌리는 데 드는 운영비를 서울 리전 정가로 산정한 값이다. 실제 청구(12-01~12-13 $256.28)에는 산정에 없는 것이 들어 있다. QuickSight $153.64(Amazon Q 요금 $95.77, Enterprise 사용자 요금 $50.16, Author Pro $7.69 등), 세금 $23.55, 그리고 Glue $57.88 중 실버 Spark가 여러 번 돈 12-07·12-08·12-10 세 날의 $54.23이다. 12-11~12-13 Glue는 하루 $0.68~$0.83이었다(Cost Explorer 날짜는 UTC 기준). 개발·EDA 실행의 S3·Athena 청구와 무료 사용량 차이도 있다. 13장 표는 하루 뒤(12-01~12-14) 기준이라 숫자가 조금 크다. → <a href="#cost-breakdown">13장 서비스별 비용</a></p>
 <h3>운영자 계정은 왜 없나</h3>
 <p>12-14 결정으로 운영자 Quick Reader를 등록하지 않았다. Reader는 1명당 월 $3이고, 한 Reader를 여러 사람이 같이 쓰는 것은 약관상 안 된다. 시연은 팀원 5명의 기존 Author 계정으로 한다. 들일 때는 <code>14_operators.sh</code>를 쓴다. → <a href="#quick-users">사용자와 공유</a>, <a href="#web-scripts">9장 스크립트</a></p>
 <h3>지도 파일은 로그인 없이 열리나</h3>
@@ -4939,7 +4942,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <tr><td>이웃</td><td>대여소마다 1km 안의 다른 대여소 목록(<code>station_neighbor</code>). 주변 0대 세기에 쓴다. 짝은 1km 이상 떨어진 곳이라 이 목록 대신 기준값 대여소 좌표로 거리를 계산한다</td><td><a href="#gold-tables">골드 테이블</a></td></tr>
 <tr><td>임베드</td><td>Quick 그래프를 웹 화면 안의 iframe으로 보여 주는 것. 조회 Lambda가 로그인한 사람의 Quick 사용자로 60분짜리 주소를 발급한다</td><td><a href="#api">조회 API</a></td></tr>
 <tr><td>작업 그룹</td><td>Athena 쿼리의 결과 위치와 한도를 묶은 설정. 우리는 <code>gongcha-dev</code> 하나를 쓰고 쿼리당 10GB까지만 읽게 막는다</td><td><a href="#catalog-athena">Data Catalog와 Athena</a></td></tr>
-<tr><td>직접 조회(DIRECT_QUERY)</td><td>SPICE에 담지 않고 그래프를 열 때마다 Athena에 묻는 Quick 데이터 세트 방식. 폐쇄 검토 <code>closure</code>·<code>clssel</code>이 쓴다</td><td><a href="#quick-datasets">데이터 세트</a></td></tr>
+<tr><td>직접 조회(DIRECT_QUERY)</td><td>SPICE에 담지 않고 그래프를 열 때마다 Athena에 묻는 Quick 데이터 세트 방식. 폐쇄 검토 <code>closure</code>·<code>clssel</code>이 12-20까지 썼고, 지금 쓰는 데이터 세트는 없다</td><td><a href="#quick-datasets">데이터 세트</a></td></tr>
 <tr><td>짝</td><td>대여소마다 1km(또는 2km) 이상 떨어진 회수할 곳 중 가까운 3곳. 더 가까운 곳은 걸어서 빌리면 되므로 뺀다. 화면에서 보충할 곳을 고르면 선으로 잇는다</td><td><a href="#map-judgment">판정 규칙</a></td></tr>
 <tr><td>최초 적재</td><td>로컬에 수집·검증해 둔 과거 원본을 원본 버킷에 한 번 올린 일(2026-11-27 끝)</td><td><a href="#initial-load">최초 적재</a></td></tr>
 <tr><td>태스크</td><td>워크플로 안의 한 단계. 대부분 Glue 작업 한 번 실행이다</td><td><a href="#workflows">워크플로 정의</a></td></tr>
@@ -4969,7 +4972,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <tr><td>Python Shell</td><td>Spark 없이 파이썬 하나로 도는 Glue 작업 종류. 수집과 골드가 쓴다</td><td><a href="#batch-why">왜 Glue + MWAA Serverless인가</a></td></tr>
 <tr><td>Reader, Author, Admin</td><td>Quick 사용자 종류. Reader는 보기만, Author는 만들고 보기, Admin은 계정 관리까지. 지금 Admin 1명, Author 5명, Reader 0명</td><td><a href="#quick-users">사용자와 공유</a></td></tr>
 <tr><td>RN-DAY, TA</td><td>기상청 매분 자료의 열. 0시부터 쌓인 강수량과 기온</td><td><a href="#map-judgment">판정 규칙</a></td></tr>
-<tr><td>SPICE</td><td>Quick 안의 메모리 저장소. 재배치·이용패턴·공통(<code>log</code>) 데이터 세트 9개를 매일 05:00 새로 채운다</td><td><a href="#quick-datasets">데이터 세트</a></td></tr>
+<tr><td>SPICE</td><td>Quick 안의 메모리 저장소. 대시보드 데이터 세트 11개를 매일 05:00 새로 채운다</td><td><a href="#quick-datasets">데이터 세트</a></td></tr>
 <tr><td>SRP</td><td>비밀번호 원문 대신 계산한 증명을 보내는 Cognito 로그인 방식</td><td><a href="#login">로그인</a></td></tr>
 <tr><td>SSE-S3</td><td>S3가 관리하는 키로 저장할 때 암호화하는 설정. 파이프라인 다섯 버킷에 모두 켜져 있다</td><td><a href="#s3-buckets">S3 버킷</a></td></tr>
 <tr><td>UpdateTable</td><td>Glue Catalog 테이블의 위치·열만 바꾸는 API. 골드는 테이블을 지우지 않고 이것으로 새 실행본을 가리킨다</td><td><a href="#gold-publish">게시와 교체</a></td></tr>
@@ -5389,7 +5392,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <tr><td>HTTP API</td><td><code>2gbh3zuhkl</code>(<code>gongcha-dev-api</code>)</td><td><code>https://2gbh3zuhkl.execute-api.ap-northeast-2.amazonaws.com</code>, 단계 <code>$default</code></td></tr>
 <tr><td>Quick 대시보드·분석</td><td><code>gongcha-ops-dashboard</code>(이름 ‘따릉이 운영지원’)</td><td><a href="#quick-build">8장</a></td></tr>
 <tr><td>Quick 데이터 원본</td><td><code>gongcha-dev-athena</code></td><td>Athena, 작업 그룹 <code>gongcha-dev</code></td></tr>
-<tr><td>Quick 데이터 세트</td><td><code>gongcha-dash-</code> + <code>slot</code>, <code>week</code>, <code>station</code>, <code>month</code>, <code>dist</code>, <code>trip</code>, <code>transit</code>, <code>weather</code>, <code>log</code>(SPICE), <code>closure</code>, <code>clssel</code>(직접 조회)</td><td><a href="#quick-datasets">8장</a></td></tr>
+<tr><td>Quick 데이터 세트</td><td><code>gongcha-dash-</code> + <code>slot</code>, <code>week</code>, <code>station</code>, <code>month</code>, <code>dist</code>, <code>trip</code>, <code>transit</code>, <code>weather</code>, <code>log</code>, <code>closure</code>, <code>clssel</code>(모두 SPICE)</td><td><a href="#quick-datasets">8장</a></td></tr>
 </tbody></table></div>
 
 <h2 id="h-rid-ops">알림</h2>
@@ -5477,6 +5480,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <tr><td>12-18</td><td><b>문서 점검:</b> 실제 AWS(읽기 전용 조회)와 저장소를 다시 대조함. 12-15 이후 실행 결과(골드 예약 실행 12-16~12-18 게시, 게시일 12-17, 기준값 폴더 3개), 배포 시각과 크기, 정책·버킷·테이블 개수, 코드 줄 번호, ‘아직 예약 실행에서 돈 적이 없다’ 같은 문장을 지금 상태로 고침. 문장 다듬기 79곳(Gemini가 찾고 사실·숫자는 그대로 둠)</td><td>0~14장, 부록</td></tr>
 <tr><td>12-20</td><td><b>인프라 변경(사용자 지시):</b> 지도 파일을 CloudFront <code>/map/*</code>(로그인 없이 열림)에서 조회 API <code>GET /api/map/{proxy+}</code>(JWT 검사) 뒤로 옮김. 조회 Lambda가 <code>MAP_KEYS</code>에 맞는 파일만 지도 버킷에서 읽어 gzip 그대로 보냄. 역할에 <code>ReadMapFiles</code>(<code>live/latest.json</code>, <code>base/*</code>) 추가, 지도 버킷 정책에서 CloudFront 읽기 삭제, CloudFront <code>/map/*</code> 동작·<code>map</code> 원본·함수 <code>gongcha-dev-map-path</code> 삭제, 화면 코드 주소 변경. 토큰 없이 <code>/api/map/…</code> 401, 옛 <code>/map/…</code> 403, 로그인한 세 화면 정상. 운영비 산정 $35.75 → $35.78(+$0.03 <span class="est">추정</span>)</td><td>1장 구성도·기획안과의 대응, 2장 S3 버킷·IAM 역할, 7장 기준값과 최신 지도, 8장 왜 Quick인가, 9장 전부, 10장 권한 지도·자료가 밖으로 나가는 길·알려진 위험, 13장 비용, 자주 묻는 질문, 용어, 부록</td></tr>
 <tr><td>12-21</td><td><b>웹 변경(사용자 지시):</b> 재배치 화면을 불러오는 순서를 바꿈. 지도 파일 3개를 차례로 받고 배경 타일까지 기다린 뒤에야 그래프 주소를 요청하던 것을, 그래프 주소·기준값·최신 지도를 함께 요청하고 배경 타일은 기다리지 않게 함(그래프는 첫 대여소가 정해진 뒤 넣음). 외부 스크립트 <code>defer</code>, 모듈 미리 받기, Quick 연결 미리 열기. 배경 타일을 기다리지 않는 것은 세 화면 공통. 로컬 비교로 그래프가 다 보이기까지 중간값 1.89초 → 1.66초. 배포 로그상 그래프 주소 요청이 첫 지도 요청보다 0.3~0.7초 늦게 나가던 몫이 줄어든다. 리소스·비용 변화 없음</td><td>9장 <a href="#request-flow">요청·응답 흐름</a></td></tr>
+<tr><td>12-21</td><td><b>인프라 변경(사용자 지시):</b> Quick 폐쇄 검토 데이터 세트 2개(<code>closure</code>, <code>clssel</code>)를 Athena 직접 조회에서 SPICE로 바꿈. SQL을 매개변수 없는 월별 줄로 새로 쓰고(713,197행·2,714,767행, 290MB·387MB), 고른 기간·반경은 계산 필드가, 선택한 후보·대안·0대 비율 중앙값은 웹이 매개변수(<code>clsStation</code>, <code>clsAlts</code>, <code>clsZeroMed</code> 등)로 넘김. 폐쇄 검토 시트에서 후보 계산이 필요한 지도·순위·후보 수·경계·선택한 대여소 표와 기간·하위 %·0대 비율 고르기를 뺌(대시보드 버전 28). 웹 <code>closure.js</code>는 그래프 주소를 먼저 받고 그래프는 첫 후보 목록 응답 뒤에 넣음. 조건 4개에서 옛 값과 같음. 로컬에서 그래프가 다 뜨기까지 7.1~9.9초 → 5.1초(후보 목록 캐시 없을 때). 운영비 산정 $35.78 → $36.00(+$0.22 <span class="est">추정</span>, SPICE 0.67 → 1.344GB)</td><td>1장 하루의 흐름, 6장 화면 날짜, 8장 Quick, 9장 웹·요청 순서, 12장 점검, 13장 비용, 부록 이름·용어</td></tr>
 </tbody></table></div>
 </article>
 </main>
@@ -5585,7 +5589,7 @@ const B=[
 [C.gold,332,BW,72,'S3 골드','분석 버킷 mart/|테이블 12개 · 게시본','gld','s3'],
 [C.sil,416,BW,66,'Catalog · Athena','테이블 등록·SQL 실행|gongcha_dev_raw 등 3개','','athena'],
 [C.gold,416,BW,66,'SageMaker','재배치 예측 실험(수동)|모델 → 분석 버킷 ml/','ml','sagemaker'],
-[C.pub,346,PW,84,'Quick 대시보드','SPICE 9개 매일 05:00|폐쇄 검토 직접 조회 2개','k','quick'],
+[C.pub,346,PW,84,'Quick 대시보드','SPICE 11개 매일 05:00|폐쇄 검토 값은 웹이 넘김','k','quick'],
 [1904,76,220,84,'Cognito','운영자 로그인|gongcha-dev-operators','','cognito'],
 [C.src,548,BW,66,'서울 bikeList','대여소 실시간 재고','','net'],
 [C.src,652,BW,66,'기상청 AWS 매분','서울 29개 지점','','net'],
@@ -5627,7 +5631,7 @@ const f=s=>`${String(3).padStart(2,'0')}:${String(Math.floor(s/60)).padStart(2,'
 $('#gantt').innerHTML=R.map(([a,b,s,e,c])=>`<div class="gr"><div class="lb">${a}<small>${b} · ${f(s)}~${f(e)}</small></div><div class="tr"><i class="${c}" style="left:${(s/T*100).toFixed(2)}%;width:${((e-s)/T*100).toFixed(2)}%"></i></div></div>`).join('')}
 
 /* SPICE 표 */
-{const S=[['slot','1,047,288','재배치: 조건별 시간대 기준값'],['week','461,328','재배치: 최근 7일 재고(0대 여부)'],['station','2,746','대여소 목록'],['month','109,386','이용패턴·폐쇄: 대여소 × 월'],['dist','217,788','역·정류소 거리 구간별 이용'],['trip','576,572','사용시간·이동거리 분포'],['transit','1,257,552','따릉이·버스·지하철 시간대 비교'],['weather','16,974','기온·강수와 이용량'],['log','1','골드 마지막 빌드 기록']];
+{const S=[['slot','1,047,288','재배치: 조건별 시간대 기준값'],['week','461,328','재배치: 최근 7일 재고(0대 여부)'],['station','2,746','대여소 목록'],['month','109,386','이용패턴·폐쇄: 대여소 × 월'],['dist','217,788','역·정류소 거리 구간별 이용'],['trip','576,572','사용시간·이동거리 분포'],['transit','1,257,552','따릉이·버스·지하철 시간대 비교'],['weather','16,974','기온·강수와 이용량'],['log','1','골드 마지막 빌드 기록'],['closure','713,197','폐쇄 검토: 대여소 × 자신과 500m 안 이웃 × 월'],['clssel','2,714,767','폐쇄 검토: 대여소 × 월, 대여소 × 월 × 시간']];
 $('#spice-rows').innerHTML=S.map(([a,b,c])=>`<tr><td><code>gongcha-dash-${a}</code></td><td class="n">${b}</td><td>${c}</td></tr>`).join('')}
 
 /* 원칙 카드 */
@@ -5930,29 +5934,28 @@ $('#svg-map-order').innerHTML=defs('mo')+B.map(box).join('')+A.map(a=>arrow('mo'
 {const B=[
 [20,150,150,170,'골드 마트','gongcha_dev_mart|테이블 12개|Athena','k'],
 [214,52,170,50,'slot','비슷한 날 시간대'],[396,52,170,50,'week','지난 일주일 재고'],[578,52,170,50,'station','대여소 기본 정보'],
-[214,167,260,50,'closure','폐쇄 후보·지표·대안'],[488,167,260,50,'clssel','선택한 대여소 그래프'],
+[214,167,260,50,'closure','대여소 × 이웃 × 월'],[488,167,260,50,'clssel','대여소 × 월 · × 시간'],
 [214,280,170,46,'month','대여소 × 월 이용'],[396,280,170,46,'dist','거리 구간별 이용'],[578,280,170,46,'trip','사용시간·이동거리'],
 [214,334,170,46,'transit','따릉이·버스·지하철'],[396,334,170,46,'weather','기온·강수와 이용'],
 [396,418,352,44,'log','분석 자료 기간 · 세 시트가 함께 씀'],
-[800,35,130,60,'재배치','그래프·표 5'],[800,150,130,60,'폐쇄 검토','그래프·표 11'],[800,290,130,60,'이용패턴','그래프·표 18'],
+[800,35,130,60,'재배치','그래프·표 5'],[800,150,130,60,'폐쇄 검토','그래프·표 6'],[800,290,130,60,'이용패턴','그래프·표 18'],
 [960,35,125,315,'운영자 웹','그래프 단위 임베드|재배치 3|폐쇄 검토 5|이용패턴 11','k']];
 const A=[['M170 165H186V65H198'],['M170 195H198'],['M170 290H186V320H198'],['M170 310H180V440H198'],
 ['M760 65H798'],['M760 180H798'],['M760 320H798'],
 ['M930 65H958','g'],['M930 180H958','g'],['M930 320H958','g']];
 $('#svg-quick-datasets').innerHTML=defs('qd')+
 `<rect class="lane" x="200" y="15" width="560" height="100" rx="10"/><text class="ln" x="214" y="38">SPICE · 매일 05:00</text>`+
-`<rect class="lane live" x="200" y="130" width="560" height="100" rx="10"/><text class="ln" x="214" y="153">직접 조회 · 조건을 바꿀 때마다 Athena</text>`+
+`<rect class="lane" x="200" y="130" width="560" height="100" rx="10"/><text class="ln" x="214" y="153">SPICE · 매일 05:00 · 대여소·대안은 웹이 넘김</text>`+
 `<rect class="lane" x="200" y="245" width="560" height="150" rx="10"/><text class="ln" x="214" y="268">SPICE · 매일 05:00</text>`+
 `<rect class="lane ops" x="200" y="408" width="560" height="62" rx="10"/><text class="ln" x="214" y="444">SPICE · 공통 · 매일 05:00</text>`+
 B.map(box).join('')+A.map(a=>arrow('qd',a)).join('')}
 
-/* 8장 폐쇄 검토 시트 배치 그림 (격자 36칸 × 44줄) */
+/* 8장 폐쇄 검토 시트 배치 그림 (격자 36칸 × 19줄, 12-21부터) */
 {const X=c=>20+c*29.4,Y=r=>20+r*14.5,E=[
-['필터',0,0,7,1],['기간',0,1,7,2,'st'],['시작 달',0,3,7,2,'st'],['끝 달',0,5,7,2,'st'],['하위 %',0,7,7,2,'st'],
-['경계의 하루 평균 이용',0,9,7,3],['0대 시간 비율',0,12,7,3,'st'],['대체 대여소 반경',0,15,7,2,'st'],['근처 재고 기준',0,17,7,2,'st'],['분석 자료',0,19,7,2],
-['폐쇄 후보 수',7,0,15,3],['서울 지도',7,3,15,18,'','빨강 후보 · 검정 선택 · 초록 대안'],['폐쇄 후보 순위',22,0,14,21,'','줄을 누르면 선택'],
-['선택한 대여소',0,21,36,4],['이용량 추이',0,25,20,8,'k','전체 기간 · 전체 대여소와 비교'],['24시간 이용량',20,25,16,8,'k','고른 기간 하루 평균'],
-['근처 대여소가 풍족한가',0,33,18,4,'k'],['0대였던 적이 있나',18,33,18,4,'k'],['주위에서 대신 빌릴 수 있는가',0,37,36,7,'k','대안 대여소 목록 · 가까운 순']];
+['필터 · 안내 글',0,0,7,3,'','후보·대안은 웹이 정함'],['대여소 ID',0,3,7,2,'st'],['시작 달',0,5,7,2,'st'],['끝 달',0,7,7,2,'st'],
+['대체 대여소 반경',0,9,7,2,'st'],['근처 재고 기준',0,11,7,2,'st'],['분석 자료',0,13,7,2],
+['이용량 추이',7,0,16,8,'k','전체 기간 · 전체 대여소와 비교'],['24시간 이용량',23,0,13,8,'k','고른 기간 하루 평균'],
+['근처 대여소가 풍족한가',7,8,14,4,'k'],['0대였던 적이 있나',21,8,15,4,'k'],['주위에서 대신 빌릴 수 있는가',7,12,29,7,'k','대안 대여소 목록 · 가까운 순']];
 $('#svg-quick-closure').innerHTML=E.map(([t,c,r,w,h,k='',s=''])=>h===1?`<text class="ln" x="${X(c)+6}" y="${Y(r)+6}">${t} (제목 글)</text>`:box([X(c),Y(r),w*29.4-6,h*14.5-6,t,s,k])).join('')}
 /* end:ch8 */
 /* part-js:ch9 */
@@ -6000,10 +6003,10 @@ A.map(a=>arrow('wf',a)).join('')}
 [740,400,170,64,'조회 Lambda','gongcha-dev-api','k'],
 [950,150,160,64,'골드 마트','gongcha_dev_mart','st'],
 [950,400,130,64,'Athena','gongcha-dev'],
-[950,510,160,64,'Quick','SPICE 9 · 직접 조회 2']];
+[950,510,160,64,'Quick','SPICE 11']];
 const A=[['M105 150V96','g','타일',112,128],['M190 170H215V62H238','g','로그인',222,126],['M190 315H238','g','HTTPS',194,307],
 ['M790 400V242H600V216','g','지도 파일 읽기',700,236],['M420 302H498','g','기본',444,294],['M420 432H498','g','/api/*',428,424],
-['M690 432H738','g'],['M910 432H948','g'],['M1015 400V216','g','조회',1022,312],['M985 508V466','g','폐쇄 직접 조회',992,492],['M825 464V542H948','g','주소 발급',833,505],
+['M690 432H738','g'],['M910 432H948','g'],['M1015 400V216','g','조회',1022,312],['M825 464V542H948','g','주소 발급',833,505],
 ['M105 480V600H1030V576','g','그래프 iframe: 브라우저가 Quick에서 직접 받는다',420,592],
 ['M595 94V148','d'],['M760 94V182H692','d','base/ 매일',700,174],['M910 62H1030V148','d','테이블 12개',930,54],['M1095 216V508','d']];
 $('#svg-web-overall').innerHTML=defs('wo')+B.map(box).join('')+A.map(a=>arrow('wo',a)).join('')+
@@ -6113,8 +6116,8 @@ B.map(box).join('')+A.map(a=>arrow('qc',a)).join('')}
 /* end:ch12 */
 /* part-js:ch13 */
 /* 13장 산정과 청구 비교 막대 그림 */
-{const D=[['Glue (Spark · Python Shell)',25.84,23.77],['Athena',2.08,1.85],['S3',1.73,3.41],['Lambda · HTTP API',2.00,0],['MWAA Serverless',1.45,1.33],
-['CloudWatch',1.47,1.05],['Secrets Manager',0.49,0.39],['CloudFront',0.42,0],['Quick SPICE',0.25,0],['Cognito · Scheduler',0.05,0]];
+{const D=[['Glue (Spark · Python Shell)',25.84,23.77],['Athena',2.04,1.85],['S3',1.73,3.41],['Lambda · HTTP API',2.00,0],['MWAA Serverless',1.45,1.33],
+['CloudWatch',1.47,1.05],['Secrets Manager',0.49,0.39],['CloudFront',0.42,0],['Quick SPICE',0.51,0],['Cognito · Scheduler',0.05,0]];
 const X0=290,K=24,T='font-size:13px;fill:var(--ink)',M='font-size:12px;fill:var(--mute)';
 const bar=(y,v,c)=>`<rect x="${X0}" y="${y}" width="${Math.max(v*K,2)}" height="15" rx="3" style="fill:${c}"/><text x="${X0+Math.max(v*K,2)+8}" y="${y+12}" style="${M}">${v.toFixed(2)}</text>`;
 $('#svg-cost-compare').innerHTML=
