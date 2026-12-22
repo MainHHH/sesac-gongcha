@@ -5,7 +5,7 @@ import { $, fmt, esc, getJson, chips, loadStations, shortName, createMap, bounds
 import { createQuick } from './quick.js';
 
 const DEFAULT = { period: '최근 12개월', from: null, to: null, pct: 10, zero: 30, radius: 300, k: 2 };
-const C = { cand: '#C62828', sel: '#1D2420', alt: '#2E7D32', other: '#7E8A82' };
+const C = { cand: '#C62828', alt: '#2E7D32', other: '#7E8A82', ring: '#1D2420' };
 let state = { ...DEFAULT, sel: null, pick: null };   // pick: 사용자가 지도·순위에서 직접 고른 대여소, sel: 지금 보이는 대여소
 
 // 그래프 주소는 자료를 받는 동안 미리 받아 두고, 그래프는 첫 조회 응답 뒤(선택한 대여소가 정해진 뒤)에 넣는다 (quick.js 머리 설명)
@@ -61,6 +61,12 @@ const map = await createMap('map', seoul);
 map.addSource('ring', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
 map.addLayer({ id: 'ring', type: 'line', source: 'ring', paint: { 'line-color': '#3E4943', 'line-width': 2, 'line-dasharray': [3, 2.5] } });
 addStationLayer(map, 'st', pointsGeo(ST, [], () => ({})));
+// 선택한 후보 고리: 점은 폐쇄 후보 색 그대로, 흰 테두리 바깥에 검은 고리를 덧그린다
+// 반지름 = 점 반지름(8, 16배율에서 1.8배) + 흰 테두리 3
+map.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+map.addLayer({ id: 'sel', type: 'circle', source: 'sel', paint: {
+  'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 11, 16, 8 * 1.8 + 3],
+  'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': C.ring, 'circle-stroke-width': 2.5 } });
 // 대안 = 반경 안에서 이용이 적은 곳(low: 하위 %·0대 비율 조건)이 아닌 곳. 폐쇄 후보와 겹치지 않는다 (closure_base.sql 머리말과 같은 규칙)
 const altsOf = (id) => (neighbors[id] || []).filter(([n, d]) => d <= state.radius && R[n]?.low !== 1);
 let alts = new Set();
@@ -91,11 +97,13 @@ function paintMap() {
   const order = { other: 0, cand: 1, alt: 2, sel: 3 };
   map.getSource('st').setData(pointsGeo(ST, ids, (id) => {
     const r = role(id);
-    return { fill: C[r], r: r === 'sel' ? 8 : r === 'alt' ? 6 : r === 'cand' ? 5 : 2.5,
-      sc: '#fff', sw: r === 'other' ? 0 : 1.5, k: order[r] };
+    // 선택한 후보는 따로 칠하지 않고 폐쇄 후보 색 그대로 둔다(더 큰 점·굵은 흰 테두리·맨 위 순서, 바깥 고리는 'sel' 레이어)
+    return { fill: C[r === 'sel' ? 'cand' : r], r: r === 'sel' ? 8 : r === 'alt' ? 6 : r === 'cand' ? 5 : 2.5,
+      sc: '#fff', sw: r === 'other' ? 0 : r === 'sel' ? 3 : 1.5, k: order[r] };
   }));
   const s = ST[state.sel];
   map.getSource('ring').setData(s ? circleGeo(s.lon, s.lat, state.radius) : { type: 'FeatureCollection', features: [] });
+  map.getSource('sel').setData({ type: 'FeatureCollection', features: s ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lon, s.lat] }, properties: {} }] : [] });
 }
 
 // ---------------------------------------------------------------- 순위
