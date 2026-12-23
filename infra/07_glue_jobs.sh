@@ -20,7 +20,7 @@ aws s3 cp "$REPO/src/common/gongcha_openapi.py" "$COMMON" --only-show-errors
 log "스크립트 업로드: $SCRIPT, $COMMON"
 
 # 2) 재처리 기준 상태: 없을 때만 초기값을 둔다. 초기값은 최초 적재의 마지막 날짜다.
-#    정제·게시 단계가 생기면 게시에 성공한 처리일로 이 파일을 덮어쓴다(기획안 4장 ⑧).
+#    2026-12-14부터 골드 작업(build_mart.py --state-uri)이 게시에 성공할 때마다 이 파일을 덮어쓰고, 일 단위 원천은 이 날짜를 재처리 기준으로 쓴다.
 if ! aws s3api head-object --bucket "$BUCKET_OPS" --key state/last_published.json >/dev/null 2>&1; then
   printf '{"last_published_date": "%s", "note": "seed: last date of the initial load"}\n' "${SEED_DATE:-2026-11-25}" \
     | aws s3 cp - "$STATE_URI" --only-show-errors

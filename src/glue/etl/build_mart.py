@@ -5,8 +5,12 @@
 → 검증 SQL(fail()로 실패) → 모두 통과하면 마트 교체(mart/{table}/{run_id}/로 복사 후 Glue UpdateTable로 테이블 위치·열 변경,
   표를 지우지 않으므로 교체 중에도 Quick·Athena가 읽을 수 있음)
 → mart_build_log에 원천별 기간·행 수·결과 기록. 하나라도 떨어지면 교체하지 않고 rejected로 기록한다.
-→ (--map-bucket을 주면) 교체한 마트에서 지도 갱신 Lambda가 읽을 기준값 파일을 지도 버킷 base/{run_id}/에 쓰고
+→ (--map-bucket을 주면) 교체한 마트에서 지도 갱신 Lambda가 읽을 기준값 파일과 웹 이용패턴 화면 자료(usage.json.gz)를
+  지도 버킷 base/{run_id}/에 쓰고
   base/latest.json을 맨 마지막에 바꾼다. 내보내기가 실패하면 마트는 교체된 채로 두고 작업을 실패로 끝낸다(지도는 직전 기준값을 씀).
+→ (--state-uri를 주면) 교체와 내보내기가 모두 끝난 뒤 게시일 기록(ops state/last_published.json)을 쓴다.
+  값은 이번 마트에 들어간 대여·재고 마지막 날 중 이른 날이다. 수집 작업(collect.py)은 이 날짜의 3일 전부터 다시 받으므로
+  (기획안 4장 재처리 구간), 게시가 실패한 날은 다음 게시가 성공할 때까지 재처리 구간에 남는다.
 
 SQL은 dev/sql/cleaned/*.sql, dev/sql/mart/*.sql에 있다. 파일마다 '-- @ddl', '-- @build', '-- @validate' 구역을 두고
 {{이름}} 자리에 실행값을 넣는다. Athena 작업 그룹 gongcha-dev는 CTAS를 막아 두어 DDL + INSERT INTO로 만든다.
@@ -96,7 +100,7 @@ def run_sql(sql, label, fetch=False):
         state = q["Status"]["State"]
         if state in ("SUCCEEDED", "FAILED", "CANCELLED"):
             break
-        time.sleep(2)
+        time.sleep(0.5)  # 쿼리 대부분이 1초 안에 끝난다. 2초 간격이면 쿼리마다 평균 1초를 기다렸다(2026-12-14)
     st = q.get("Statistics", {})
     STATS["queries"] += 1
     STATS["scanned_bytes"] += st.get("DataScannedInBytes", 0)
@@ -356,6 +360,53 @@ def put_gz_json(bucket, key, obj):
     return len(body)
 
 
+def export_usage(m, run_id, srcs):
+    """이용패턴 화면이 직접 그리는 숫자 칸·행정동 지도·순위 자료 (웹 js/usage.js가 읽음).
+    집계 기준은 Quick 데이터 세트 month.sql·trip.sql과 같다: 지금 대여소 정보(station_info)에 있는 대여소, 운영일수 > 0인 달.
+    행정동 배열의 마지막 칸은 행정동 정보가 없는 대여소·대여 몫(서울 전체 숫자에만 더한다)."""
+    dongs = [r for r in query_csv(f'SELECT dong_code, gu_name, dong_name FROM "{m}"."dong_info" ORDER BY gu_name, dong_name',
+                                  "이용패턴: 행정동")]
+    months = [r[0] for r in query_csv(f"SELECT DISTINCT date_format(month_start, '%Y-%m') FROM \"{m}\".\"station_month\" "
+                                      "ORDER BY 1", "이용패턴: 달")]
+    if not dongs or not months:
+        raise RuntimeError("이용패턴 자료: 행정동이나 달이 비어 있음")
+    mi = {x: i for i, x in enumerate(months)}
+    di = {r[0]: i for i, r in enumerate(dongs)}
+    row = lambda code: di.get(code, len(dongs))
+    grid = lambda: [[0] * len(months) for _ in range(len(dongs) + 1)]
+    use, od = grid(), grid()
+    for code, ym, u, d in query_csv(
+            f"SELECT si.dong_code, date_format(sm.month_start, '%Y-%m'), sum(sm.rent_count + sm.return_count), "
+            f'sum(sm.operating_days) FROM "{m}"."station_month" sm JOIN "{m}"."station_info" si ON si.station_id = sm.station_id '
+            "WHERE sm.operating_days > 0 GROUP BY 1, 2", "이용패턴: 행정동 × 달"):
+        use[row(code)][mi[ym]] += int(u)
+        od[row(code)][mi[ym]] += int(d)
+    trip = {"use_min": (grid(), grid()), "use_dst": (grid(), grid())}   # 사용시간(분)·이동거리(m): 건수와 값 합
+    for code, ym, metric, n, v in query_csv(
+            f"SELECT coalesce(dong_code, ''), date_format(month_start, '%Y-%m'), metric, sum(trip_count), sum(value_sum) "
+            f'FROM "{m}"."trip_length_hist" GROUP BY 1, 2, 3', "이용패턴: 사용시간·이동거리"):
+        if ym in mi and metric in trip:
+            trip[metric][0][row(code)][mi[ym]] += int(n)
+            trip[metric][1][row(code)][mi[ym]] += round(float(v))
+    stations = []          # [행정동 번호, 운영한 달 '0101…']
+    for code, ms in query_csv(
+            f"SELECT si.dong_code, array_join(array_agg(date_format(sm.month_start, '%Y-%m')), ' ') "
+            f'FROM "{m}"."station_month" sm JOIN "{m}"."station_info" si ON si.station_id = sm.station_id '
+            "WHERE sm.operating_days > 0 GROUP BY sm.station_id, si.dong_code", "이용패턴: 대여소별 운영한 달"):
+        bits = ["0"] * len(months)
+        for x in ms.split(" "):
+            bits[mi[x]] = "1"
+        stations.append([row(code), "".join(bits)])
+    to = {(t, s_): b for t, s_, a, b, _ in srcs}
+    return {
+        "run_id": run_id, "months": months, "dongs": [list(r) for r in dongs], "use": use, "od": od, "stations": stations,
+        "min_n": trip["use_min"][0], "min_sum": trip["use_min"][1], "dst_n": trip["use_dst"][0], "dst_sum": trip["use_dst"][1],
+        "data_to": {"rent": to[("station_month", "대여")][:7], "weather": to[("weather_month_usage", "기상")][:7],
+                    "transit": to[("dong_transit_month", "버스지하철")][:7]},
+        "exported_at": dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M"),
+    }
+
+
 def export_map_base(run_id, map_bucket, keep):
     """교체한 마트(DB_MART)에서 지도 기준값을 내보낸다. 행 수가 마트와 다르면 base/latest.json을 바꾸지 않고 실패한다."""
     log(f"지도 기준값 내보내기: s3://{map_bucket}/base/{run_id}/")
@@ -407,17 +458,19 @@ def export_map_base(run_id, map_bucket, keep):
                    f"AND status = 'published' ORDER BY 1, 2", "지도 기준값: 자료 기간", fetch=True)
     if not srcs:
         raise RuntimeError(f"mart_build_log에 {run_id} published 기록이 없음")
+    usage = export_usage(m, run_id, srcs)
+    sizes["usage.json.gz"] = put_gz_json(map_bucket, base + "usage.json.gz", usage)
     latest = {"run_id": run_id, "built_at": srcs[0][4][:19],
               "exported_at": dt.datetime.now(KST).strftime("%Y-%m-%dT%H:%M:%S+09:00"),
               "files": {"stations": base + "stations.json.gz", "neighbors": base + "neighbors.json.gz",
-                        "slot": base + "slot/{day}_{rain}_{band}.json.gz"},
+                        "slot": base + "slot/{day}_{rain}_{band}.json.gz", "usage": base + "usage.json.gz"},
               "slot_bands": SLOT_BANDS,
               "counts": {"stations": len(st_rows), "neighbor_pairs": pairs, "slot_files": 16},
               "sources": [{"table": t, "source": s_, "from": a, "to": b} for t, s_, a, b, _ in srcs]}
     s3.put_object(Bucket=map_bucket, Key="base/latest.json", ContentType="application/json",
                   Body=json.dumps(latest, ensure_ascii=False, indent=1).encode("utf-8"))
     log(f"  base/latest.json → {run_id} (대여소 {len(st_rows)}, 쌍 {pairs}, 자료가 있는 칸 조건 {len(slots)}/16, "
-        f"압축 {sum(sizes.values()) / 1e6:.1f} MB)")
+        f"이용패턴 달 {len(usage['months'])}개, 압축 {sum(sizes.values()) / 1e6:.1f} MB)")
 
     # 수명 규칙 대신 여기서 지운다: 배치가 여러 날 실패해 latest.json이 오래된 run_id를 가리켜도 그 폴더는 남는다.
     if keep > 0:
@@ -465,6 +518,17 @@ def write_log(p, counts, status, built_at):
     run_sql(f'INSERT INTO "{DB_MART}"."mart_build_log" VALUES ' + ", ".join(rows), f"mart_build_log {status}")
 
 
+def write_published_state(uri, p):
+    """게시일 기록. 교체·내보내기가 모두 끝난 뒤에만 부른다."""
+    bucket, key = uri[len("s3://"):].split("/", 1)
+    day = min(p["rent_end"], p["stock_end"])
+    body = {"last_published_date": day, "run_id": p["run_id"], "rent_end": p["rent_end"], "stock_end": p["stock_end"],
+            "published_at": dt.datetime.now(KST).strftime("%Y-%m-%dT%H:%M:%S+09:00"), "writer": "build_mart.py"}
+    s3.put_object(Bucket=bucket, Key=key, ContentType="application/json",
+                  Body=json.dumps(body, ensure_ascii=False).encode())
+    log(f"게시일 기록: {day} → {uri}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-id")
@@ -475,6 +539,7 @@ def main():
     ap.add_argument("--keep", type=int, default=3, help="교체 뒤 남길 실행본 수. 0이면 지우지 않는다")
     ap.add_argument("--map-bucket", default="", help="교체 뒤 지도 기준값을 내보낼 버킷. 비우면 내보내지 않는다")
     ap.add_argument("--export-only", action="store_true", help="지금 마트로 지도 기준값만 내보낸다")
+    ap.add_argument("--state-uri", default="", help="게시가 끝나면 게시일을 쓸 S3 위치(s3://ops/state/last_published.json). 비우면 쓰지 않는다")
     a, _ = ap.parse_known_args()  # Glue가 붙이는 --JOB_ID 같은 인자는 무시한다
     if a.export_only:
         if not a.map_bucket:
@@ -536,6 +601,8 @@ def main():
         cleanup(a.keep)
     if status == "published" and a.map_bucket:
         export_map_base(run_id, a.map_bucket, a.keep)
+    if status == "published" and a.state_uri:
+        write_published_state(a.state_uri, p)
 
     summary = {"run_id": run_id, "status": status, "failed": failed, "params": {k: v for k, v in p.items() if k != "hour_onoff"},
                "row_counts": counts, "queries": STATS["queries"],

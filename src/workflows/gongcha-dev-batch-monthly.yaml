@@ -9,7 +9,7 @@ gongcha_dev_batch_monthly:
     execution_timeout:
       __type__: datetime.timedelta
       seconds: 3600
-  schedule: 0 19 6 * *
+  schedule: 0 16 6 * *
   tasks:
     collect_bus_monthly:
       operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
