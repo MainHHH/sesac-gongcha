@@ -5,19 +5,19 @@
       "Sid": "ManageOperatorQuickUsers",
       "Effect": "Allow",
       "Action": ["quicksight:RegisterUser", "quicksight:DescribeUser", "quicksight:DeleteUser", "quicksight:UpdateUser"],
-      "Resource": "arn:aws:quicksight:ap-northeast-2:786221173318:user/default/gongcha-op-*"
+      "Resource": "arn:aws:quicksight:__REGION__:__ACCOUNT_ID__:user/default/gongcha-op-*"
     },
     {
       "Sid": "ListQuickUsers",
       "Effect": "Allow",
       "Action": ["quicksight:ListUsers"],
-      "Resource": "arn:aws:quicksight:ap-northeast-2:786221173318:user/default/*"
+      "Resource": "arn:aws:quicksight:__REGION__:__ACCOUNT_ID__:user/default/*"
     },
     {
       "Sid": "ShareOpsDashboard",
       "Effect": "Allow",
       "Action": ["quicksight:DescribeDashboardPermissions", "quicksight:UpdateDashboardPermissions"],
-      "Resource": "arn:aws:quicksight:ap-northeast-2:786221173318:dashboard/gongcha-ops-dashboard"
+      "Resource": "arn:aws:quicksight:__REGION__:__ACCOUNT_ID__:dashboard/gongcha-ops-dashboard"
     }
   ]
 }

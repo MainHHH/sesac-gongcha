@@ -17,7 +17,8 @@ import subprocess
 import sys
 import time
 
-A = '786221173318'
+A = subprocess.run(['aws', 'sts', 'get-caller-identity', '--query', 'Account', '--output', 'text'],
+                   check=True, capture_output=True, text=True).stdout.strip()
 R = 'ap-northeast-2'
 U = f'arn:aws:quicksight:{R}:{A}:user/default/jmlee-user'
 DSRC = f'arn:aws:quicksight:{R}:{A}:datasource/gongcha-dev-athena'

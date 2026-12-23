@@ -37,7 +37,7 @@ body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip}
 .flow code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px}
 .flow h3{font-size:14px;margin:18px 0 6px}
 .flow .mini td{padding:5px 8px}
-</style></head><body><div class="flow"><h1>배포 후 요청·응답 흐름</h1><p class="lead">공차 따릉이 운영 지원 웹(재배치·폐쇄 검토·이용패턴)을 AWS에 올렸을 때, 사용자 요청이 어디를 거쳐 어떤 응답을 받는지 보여 줍니다. 2026-12-14 배포 기준(<code>https://d15dww9dukbqr9.cloudfront.net</code>, 지도 파일 경로는 2026-12-20 기준)이며, 그래프는 로그인한 사람과 같은 이름의 Quick 계정으로 발급합니다. 아래 둘째 그림이 로그인 계정·Quick 계정·IAM 사용자의 연결입니다.</p>
+</style></head><body><div class="flow"><h1>배포 후 요청·응답 흐름</h1><p class="lead">공차 따릉이 운영 지원 웹(재배치·폐쇄 검토·이용패턴)을 AWS에 올렸을 때, 사용자 요청이 어디를 거쳐 어떤 응답을 받는지 보여 줍니다. 2026-12-14 배포 기준(<code>https://{배포 주소}.cloudfront.net</code>, 지도 파일 경로는 2026-12-20 기준)이며, 그래프는 로그인한 사람과 같은 이름의 Quick 계정으로 발급합니다. 아래 둘째 그림이 로그인 계정·Quick 계정·IAM 사용자의 연결입니다.</p>
 <svg viewBox="0 0 1130 620" role="img" aria-label="배포 후 요청 흐름 구성도">
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
 <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9aa0a6"/></marker></defs>
@@ -182,7 +182,7 @@ body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip}
 <h3>지금 계정 (2026-12-14)</h3>
 <table class="mini"><tr><th>이름</th><th>로그인 계정</th><th>Quick</th><th>IAM</th><th>웹 그래프</th></tr>
 <tr><td>whcho-user · jymoon-user · bskim-user · jmlee-user · hghong-user</td><td>있음</td><td>Author (공유됨)</td><td>있음</td><td>뜸</td></tr>
-<tr><td>sesac20 (Quick 관리자)</td><td>없음</td><td>Admin</td><td>있음</td><td>웹 로그인 안 함 · 허용 목록에도 없음</td></tr>
+<tr><td>학원 관리자 (Quick 관리자)</td><td>없음</td><td>Admin</td><td>있음</td><td>웹 로그인 안 함 · 허용 목록에도 없음</td></tr>
 <tr><td>gongcha-op-&lt;이름&gt; (운영자, 등록 전)</td><td colspan="3"><code>infra/14_operators.sh add</code>가 셋을 한 번에 만듦 (Reader 월 $3/명)</td><td>등록 후 뜸</td></tr></table>
 <h3>오류 응답 (⑤·⑦)</h3>
 <table class="mini"><tr><th>코드</th><th>어디서</th><th>뜻</th></tr><tr><td class="n">401</td><td>API Gateway</td><td>토큰이 없거나 만료됨 → 다시 로그인</td></tr><tr><td class="n">429</td><td>API Gateway</td><td>호출 제한 넘음 → 잠시 뒤 다시</td></tr><tr><td class="n">400</td><td>조회 Lambda</td><td>조건 형식이 틀림(기간·비율 등)</td></tr><tr><td class="n">504</td><td>조회 Lambda</td><td>Athena 20초 초과 → 조회 중지</td></tr><tr><td class="n">403</td><td>조회 Lambda</td><td>⑤에서 로그인 이름과 같은 Quick 계정이 없거나 허용 목록에 없음 → "Quick 계정이 등록되지 않았습니다"</td></tr><tr><td class="n">502</td><td>조회 Lambda</td><td>그 밖의 오류. 상세는 로그에만, 화면엔 "서버 오류"</td></tr></table>

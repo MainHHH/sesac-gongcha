@@ -43,7 +43,7 @@ import boto3
 
 REGION = "ap-northeast-2"
 WORKGROUP = "gongcha-dev"
-ACCOUNT = "786221173318"
+ACCOUNT = boto3.client("sts", region_name=REGION).get_caller_identity()["Account"]
 BUCKET = f"gongcha-dev-analytics-{ACCOUNT}"
 RAW_BUCKET = f"gongcha-dev-raw-{ACCOUNT}"
 DB_CLEANED = "gongcha_dev_analytics_cleaned"

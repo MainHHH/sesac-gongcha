@@ -27,7 +27,7 @@ log = logging.getLogger(__name__)
 
 # 환경 값. Lambda에서는 환경 변수로 넘기고, 없으면 개발 계정 값을 쓴다
 REGION = os.environ.get('GONGCHA_REGION', 'ap-northeast-2')
-ACCOUNT = os.environ.get('GONGCHA_ACCOUNT_ID', '786221173318')
+ACCOUNT = os.environ.get('GONGCHA_ACCOUNT_ID') or boto3.client('sts', region_name=REGION).get_caller_identity()['Account']
 DASHBOARD = os.environ.get('QUICK_DASHBOARD_ID', 'gongcha-ops-dashboard')
 QUICK_NAMESPACE = os.environ.get('QUICK_NAMESPACE', 'default')
 WORKGROUP = os.environ.get('ATHENA_WORKGROUP', 'gongcha-dev')

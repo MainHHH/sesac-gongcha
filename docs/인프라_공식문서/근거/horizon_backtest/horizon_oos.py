@@ -3,8 +3,8 @@
 #   mode = repro : 전체 기간 평균으로 전체 기간 채점(이전 Athena 결과 재현 확인)
 #   mode = oos   : 앞 기간(~train_end) 평균으로 뒤 기간 채점(표본 밖)
 # data_dir 준비(2026-12-18 실행 기준):
-#   sh/      = s3://gongcha-dev-analytics-786221173318/cleaned/station_hour/_versions/20261217T182207/data/ (ym=*/)
-#   si/      = s3://gongcha-dev-analytics-786221173318/mart/station_info/20261217T182207/
+#   sh/      = s3://gongcha-dev-analytics-{account_id}/cleaned/station_hour/_versions/20261217T182207/data/ (ym=*/)
+#   si/      = s3://gongcha-dev-analytics-{account_id}/mart/station_info/20261217T182207/
 #   aws.tsv  = Athena: SELECT CAST(stn_id AS integer) stn, obs_date, ta_day, rn_day FROM gongcha_dev_analytics_cleaned.aws
 #              WHERE ta_day IS NOT NULL AND rn_day IS NOT NULL
 # repro 결과는 horizon.sql(Athena)과 같음: 55,642,989건, 적중 비율 40.2 / 51.3 / 56.9%.

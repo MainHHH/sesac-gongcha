@@ -199,7 +199,7 @@ dialog#zd svg{min-width:1000px;max-height:calc(100vh - 110px)}
 <h1>이 문서에 대해</h1>
 <figure><img class="cover" src="assets/cover.png" alt="거치대에 세워진 초록 공공자전거에서 빛나는 자료 선이 구름으로 올라갔다가 서울 지도 카드로 내려가는 그림" onerror="this.parentElement.remove()"></figure>
 <p class="lead">공차 프로젝트의 AWS 인프라 <b>전부</b>(수집, 실버 정제, 골드, 실시간 지도, 대시보드, 운영자 웹, 운영)를 설명한다. 목표는 팀원 누구나 이 문서만 읽고 담당자만큼 이 인프라를 이해하는 것이다.</p>
-<div class="meta"><span>기준일 2026-12-14</span><span>계정 <code>786221173318</code> · 서울 <code>ap-northeast-2</code> · 환경 <code>dev</code></span><span>근거: 실제 AWS 상태, <code>docs/AI_참고/인프라_구성현황.md</code></span></div>
+<div class="meta"><span>기준일 2026-12-14</span><span>계정 <code>{account_id}</code> · 서울 <code>ap-northeast-2</code> · 환경 <code>dev</code></span><span>근거: 실제 AWS 상태, <code>docs/AI_참고/인프라_구성현황.md</code></span></div>
 
 <h2 id="h-scope">무엇을 다루나</h2>
 <table class="stack">
@@ -217,7 +217,7 @@ dialog#zd svg{min-width:1000px;max-height:calc(100vh - 110px)}
 <li><b>시각은 한국 시각(KST)</b>으로 적는다. AWS 예약식(cron)은 UTC라서 원래 값을 적고 옆에 한국 시각을 붙인다. 예: <code>0 18 * * *</code>(매일 03:00).</li>
 <li><b>실행 ID(<code>run_id</code>)는 UTC 시각</b>으로 지은 이름이다. <code>20261213T182252</code>는 12-14 03:22:52(KST) 실행이다. 날짜가 하루 앞서 보여도 틀린 게 아니다.</li>
 <li>숫자는 측정한 값을 쓰고, 어림한 값에는 <span class="est">추정</span>을 붙인다. 비용은 서울 리전 정가에서 무료 사용량을 빼지 않은 값이다.</li>
-<li>파일 경로는 저장소의 <code>dev/</code>를 기준으로 적는다. 예: <code>src/glue/collect/collect.py</code>. 버킷 이름의 숫자는 계정 번호다(<code>gongcha-dev-raw-786221173318</code>). 문장 안에서는 <code>raw 버킷</code>처럼 줄여 쓴다.</li>
+<li>파일 경로는 저장소의 <code>dev/</code>를 기준으로 적는다. 예: <code>src/glue/collect/collect.py</code>. 버킷 이름의 숫자는 계정 번호다(<code>gongcha-dev-raw-{account_id}</code>). 문장 안에서는 <code>raw 버킷</code>처럼 줄여 쓴다.</li>
 <li>이 문서는 팀 안에서만 본다. 계정 번호와 리소스 ID는 적지만 <b>비밀번호, API 키, VWorld 키는 적지 않는다</b>.</li>
 </ul>
 
@@ -288,7 +288,7 @@ dialog#zd svg{min-width:1000px;max-height:calc(100vh - 110px)}
 <tr><td>배치 수집</td><td>Glue Python Shell</td><td>원천 API를 페이지로 받아 원본 버킷에 날짜별 파일로 저장</td><td><code>gongcha-dev-collect</code></td></tr>
 <tr><td>실시간 수집</td><td>EventBridge Scheduler, Lambda</td><td>5분마다 대여소 재고와 기상청 매분 자료 저장</td><td><code>gongcha-dev-live-collector</code></td></tr>
 <tr><td>키 보관</td><td>Secrets Manager</td><td>원천 API 키 보관, 수집 코드가 실행 때 읽음</td><td><code>gongcha/dev/source-api-keys</code></td></tr>
-<tr><td>저장</td><td>S3</td><td>원본·운영·분석·지도·웹 버킷 5개</td><td><code>gongcha-dev-{raw,ops,analytics,map,web}-786221173318</code></td></tr>
+<tr><td>저장</td><td>S3</td><td>원본·운영·분석·지도·웹 버킷 5개</td><td><code>gongcha-dev-{raw,ops,analytics,map,web}-{account_id}</code></td></tr>
 <tr><td>조회</td><td>Glue Data Catalog, Athena</td><td>원본과 골드를 SQL 테이블로 조회</td><td><code>gongcha_dev_raw</code>, <code>gongcha_dev_mart</code>, 작업 그룹 <code>gongcha-dev</code></td></tr>
 <tr><td>골드</td><td>Glue Python Shell + Athena</td><td>골드 테이블 12개 생성·검증·교체, 지도 기준값 내보내기</td><td><code>gongcha-dev-etl-mart</code></td></tr>
 <tr><td>지도 갱신</td><td>Lambda (S3 알림)</td><td>회차마다 부족·회수 대여소와 재배치 짝 계산</td><td><code>gongcha-dev-map-publisher</code></td></tr>
@@ -548,21 +548,21 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 <table class="stack">
 <thead><tr><th>항목</th><th>지금 상태</th></tr></thead>
 <tbody>
-<tr><td>계정</td><td><code>786221173318</code>. 학원 AWS Organizations의 멤버 계정이다. 학원이 건 SCP(조직이 계정 전체에 거는 권한 상한)의 범위는 모른다.</td></tr>
+<tr><td>계정</td><td><code>{account_id}</code>. 학원이 제공한 계정이다. 학원이 건 SCP(조직이 계정 전체에 거는 권한 상한)의 범위는 모른다.</td></tr>
 <tr><td>리전·환경</td><td>서울 <code>ap-northeast-2</code>, 환경은 <code>dev</code> 하나다. 시연용 환경을 따로 만들지 않았다.</td></tr>
-<tr><td>사람 로그인</td><td>IAM Identity Center(SSO)를 쓸 수 없어 사람마다 IAM 사용자를 쓴다. 사용자는 팀원 5명(<code>whcho-user</code>, <code>jymoon-user</code>, <code>bskim-user</code>, <code>jmlee-user</code>, <code>hghong-user</code>)과 학원 관리자 <code>sesac20</code>이다.</td></tr>
+<tr><td>사람 로그인</td><td>IAM Identity Center(SSO)를 쓸 수 없어 사람마다 IAM 사용자를 쓴다. 사용자는 팀원 5명(<code>whcho-user</code>, <code>jymoon-user</code>, <code>bskim-user</code>, <code>jmlee-user</code>, <code>hghong-user</code>)과 학원 관리자이다.</td></tr>
 <tr><td>스크립트를 돌리는 자격증명</td><td><code>jmlee-user</code>의 CLI 기본 자격증명이다.</td></tr>
 <tr><td>사람 권한을 바꾸는 방법</td><td>콘솔에서 사람이 바꾼다. <code>infra/</code> 스크립트는 사람 권한을 건드리지 않는다. 예외는 2026-12-14 사용자 승인으로 CLI로 만든 웹 배포 그룹 <code>gongcha-web-deploy</code> 하나다. 사람 권한 전체는 10장에서 다룬다.</td></tr>
 </tbody></table>
 
 <h2 id="h-account-naming-rule">이름 규칙</h2>
-<div class="formula"><span class="eq">gongcha-{env}-{구성요소}[-{세부}]</span><br>예: <code>gongcha-dev-live-collector</code>, <code>gongcha-dev-glue-etl-role</code>, <code>gongcha-dev-raw-786221173318</code></div>
+<div class="formula"><span class="eq">gongcha-{env}-{구성요소}[-{세부}]</span><br>예: <code>gongcha-dev-live-collector</code>, <code>gongcha-dev-glue-etl-role</code>, <code>gongcha-dev-raw-{account_id}</code></div>
 <table class="stack">
 <thead><tr><th>규칙</th><th>내용</th></tr></thead>
 <tbody>
 <tr><td>접두사</td><td>모든 리소스가 <code>gongcha</code>로 시작한다. IAM 역할과 정책도 마찬가지다. 이름 규칙 문서는 사람 권한의 역할 넘기기(<code>iam:PassRole</code>)를 <code>gongcha-*</code> 역할로 좁힐 수 있게 하려고 이 접두사를 정했다고 적었다.</td></tr>
 <tr><td>구분자</td><td>소문자와 하이픈 <code>-</code>을 쓴다. Glue 데이터베이스·테이블과 원천 키(<code>rent</code>, <code>stock_hourly</code> 등)만 밑줄 <code>_</code>을 쓴다. Athena에서 하이픈이 든 이름은 따옴표로 감싸야 하기 때문이다. 예: <code>gongcha_dev_mart</code></td></tr>
-<tr><td>계정 번호 붙이기</td><td>전 세계에서 하나뿐이어야 하는 이름에만 붙인다. S3 버킷은 끝에 계정 번호 전체, Cognito 로그인 도메인은 뒤 6자리(<code>gongcha-dev-173318</code>)를 붙인다.</td></tr>
+<tr><td>계정 번호 붙이기</td><td>전 세계에서 하나뿐이어야 하는 이름에만 붙인다. S3 버킷은 끝에 계정 번호 전체, Cognito 로그인 도메인은 뒤 6자리(<code>gongcha-dev-{계정 번호 뒤 6자리}</code>)를 붙인다.</td></tr>
 <tr><td>다른 모양의 이름</td><td>시크릿은 경로처럼 <code>gongcha/dev/source-api-keys</code>로 쓴다. CloudFront는 이름이 없어 설명란에 <code>gongcha-dev-web</code>을 적었다. 실시간 일정은 <code>gongcha-dev-{원천 키}-{주기}</code>(예: <code>gongcha-dev-station_live-5min</code>)다.</td></tr>
 <tr><td>사람 사용자</td><td><code>{이름 머리글자}{성}-user</code>(예: <code>jmlee-user</code>). 운영자 계정은 <code>gongcha-op-{영문 이름}</code>이다(<code>14_operators.sh</code>).</td></tr>
 </tbody></table>
@@ -571,7 +571,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 <div class="scroll"><table>
 <thead><tr><th>서비스</th><th>이름</th></tr></thead>
 <tbody>
-<tr><td>S3 버킷</td><td><code>gongcha-dev-{raw,ops,analytics,map,web}-786221173318</code></td></tr>
+<tr><td>S3 버킷</td><td><code>gongcha-dev-{raw,ops,analytics,map,web}-{account_id}</code></td></tr>
 <tr><td>Glue 작업</td><td><code>gongcha-dev-collect</code>(수집), <code>gongcha-dev-silver-batch</code>(실버), <code>gongcha-dev-etl-mart</code>(골드)</td></tr>
 <tr><td>Glue 데이터베이스</td><td><code>gongcha_dev_raw</code>(원본), <code>gongcha_dev_analytics_cleaned</code>(실버 게시본), <code>gongcha_dev_candidate</code>(골드 검증 전), <code>gongcha_dev_mart</code>(골드)</td></tr>
 <tr><td>워크플로</td><td><code>gongcha-dev-batch-daily</code>, <code>gongcha-dev-batch-monthly</code></td></tr>
@@ -631,7 +631,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 <tr><td>만든 곳</td><td></td><td>최초 적재 전부터 있던 버킷, 설정은 <code>01_s3.sh</code></td><td><code>01_s3.sh</code></td><td><code>infra/</code> 밖</td><td><code>12_map.sh</code></td><td><code>13_web.sh</code></td></tr>
 </tbody></table></div>
 
-<h2 id="h-s3-buckets-raw">원본 버킷 <code>gongcha-dev-raw-786221173318</code></h2>
+<h2 id="h-s3-buckets-raw">원본 버킷 <code>gongcha-dev-raw-{account_id}</code></h2>
 <p>원천에서 받은 그대로 둔다. 형 변환도 하지 않는다. 같은 날을 다시 받으면 같은 경로에 덮어쓰고, 이전 판은 버전 관리로 7일 남는다. 수집 역할에는 지우기 권한이 없다.</p>
 <div class="scroll"><table>
 <thead><tr><th>경로</th><th>담는 것</th><th>쓰는 쪽</th><th>읽는 쪽</th><th class="n">파일</th><th class="n">크기</th></tr></thead>
@@ -646,7 +646,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 <p><b>수명 규칙:</b> 덮어써 밀려난 이전 판은 7일 뒤 지운다. 끝나지 않은 나눠 올리기(멀티파트 업로드)는 7일 뒤 지운다.<br>
 <b>S3 알림:</b> <code>raw/live/station_live/</code> 아래에 <code>.jsonl.gz</code>가 생기면 지도 갱신 Lambda를 부른다(<code>12_map.sh</code>, 7장).</p>
 
-<h2 id="h-s3-buckets-ops">운영 버킷 <code>gongcha-dev-ops-786221173318</code></h2>
+<h2 id="h-s3-buckets-ops">운영 버킷 <code>gongcha-dev-ops-{account_id}</code></h2>
 <p>자료가 아니라 작업에 필요한 파일을 둔다. 실행 중인 코드의 사본이 여기에 있으므로 Glue 작업에서 실제로 도는 코드는 이 버킷에 올라간 판이다.</p>
 <div class="scroll"><table>
 <thead><tr><th>경로</th><th>담는 것</th><th>쓰는 쪽</th><th>읽는 쪽</th></tr></thead>
@@ -661,7 +661,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 </tbody></table></div>
 <p><b>수명 규칙:</b> <code>athena-results/</code>와 <code>glue-temp/</code>는 7일 뒤 지우고 그 이전 판은 하루 뒤 지운다. 다른 파일의 이전 판은 30일 남긴다. 미완료 멀티파트는 7일. <code>athena-results/</code>는 쿼리를 많이 돌린 주에 커진다. 7일이 지나면 저절로 줄어든다.</p>
 
-<h2 id="h-s3-buckets-analytics">분석 버킷 <code>gongcha-dev-analytics-786221173318</code></h2>
+<h2 id="h-s3-buckets-analytics">분석 버킷 <code>gongcha-dev-analytics-{account_id}</code></h2>
 <p>실버 결과와 골드 결과를 함께 둔다. 이름 규칙 문서는 “전처리와 마트는 원본에서 다시 만들 수 있고 버킷 단위로 달라야 할 설정이 없어 분석 버킷 하나에서 경로로 나눈다”고 적었다. 2026-12-06에 만들어졌고 <code>infra/</code> 스크립트에는 이 버킷을 만드는 코드가 없다. 만든 계정은 CloudTrail 조회 권한이 없어 확인하지 못했다.</p>
 <div class="scroll"><table>
 <thead><tr><th>경로</th><th>담는 것</th><th>쓰는 쪽</th><th>읽는 쪽</th><th class="n">파일</th><th class="n">크기</th></tr></thead>
@@ -674,7 +674,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 </tbody></table></div>
 <div class="note warn"><b>다른 버킷과 다른 점.</b> 버전 관리, 수명 규칙, HTTPS 전용 정책, 태그가 모두 없다. 지난 결과는 수명 규칙이 아니라 작업이 직접 지운다. 골드는 게시에 성공하면 실행 ID 폴더를 최신 3개와 지금 테이블이 가리키는 폴더만 남긴다(<code>build_mart.py --keep 3</code>). 실버의 지난 판 정리는 5장에서 다룬다.</div>
 
-<h2 id="h-s3-buckets-map">지도 버킷 <code>gongcha-dev-map-786221173318</code></h2>
+<h2 id="h-s3-buckets-map">지도 버킷 <code>gongcha-dev-map-{account_id}</code></h2>
 <p>화면이 바로 읽는 JSON만 둔다(2026-12-11, <code>12_map.sh</code>). 분석 버킷과 나눈 덕분에, 화면에 내주는 범위를 이 버킷의 두 경로로만 한정할 수 있다. 12-20부터는 CloudFront가 아니라 조회 Lambda가 로그인한 운영자에게만 읽어 준다(9장 <a href="#api">조회 API</a>).</p>
 <div class="scroll"><table>
 <thead><tr><th>경로</th><th>담는 것</th><th>쓰는 쪽</th><th>읽는 쪽</th></tr></thead>
@@ -685,7 +685,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 </tbody></table></div>
 <p><b>버킷 정책:</b> HTTPS 전용만 건다. 12-19까지는 이 계정의 CloudFront 배포에 <code>live/latest.json</code>과 <code>base/*</code> 읽기를 허용했지만, 12-20에 지도 파일을 조회 API 뒤로 옮기면서 뺐다. 지금은 조회 Lambda 실행 역할이 같은 두 곳만 읽는다. <b>수명 규칙:</b> <code>live/rounds/</code> 7일, 미완료 멀티파트 1일. <code>base/</code>는 수명 규칙으로 지우지 않고 골드가 최신 3회분과 <code>base/latest.json</code>이 가리키는 판만 남긴다. <b>용량:</b> <code>base/</code> 56개 0.01GB, <code>live/</code> 945개 0.11GB.</p>
 
-<h2 id="h-s3-buckets-web">웹 버킷 <code>gongcha-dev-web-786221173318</code></h2>
+<h2 id="h-s3-buckets-web">웹 버킷 <code>gongcha-dev-web-{account_id}</code></h2>
 <p>운영자 화면 파일 13개(html 3, js 6, css 2, 행정동 경계 <code>data/dongs.geojson</code>, 로그인 설정 <code>config.json</code>)를 둔다(2026-12-14, <code>13_web.sh</code>). 버킷 정책이 이 계정의 CloudFront 배포만 읽게 허용하므로, 버킷 주소로 직접 열 수 없고 CloudFront 주소로만 열린다. 파일은 모두 <code>Cache-Control: no-cache</code>로 올려 다시 배포하면 바로 반영된다(9장).</p>
 </article>
 
@@ -947,7 +947,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 <tr><td>일정 재시도</td><td>재시도 0회, 이벤트 최대 수명 240초</td></tr>
 <tr><td>함수</td><td><code>gongcha-dev-live-collector</code>. Python 3.12, x86_64, 메모리 256MB, 제한 시간 120초, 역할 <code>gongcha-dev-lambda-collector-role</code></td></tr>
 <tr><td>함수 비동기 호출 재시도</td><td>재시도 0회, 이벤트 최대 수명 240초</td></tr>
-<tr><td>환경 변수</td><td><code>RAW_BUCKET=gongcha-dev-raw-786221173318</code>, <code>SECRET_ID=gongcha/dev/source-api-keys</code></td></tr>
+<tr><td>환경 변수</td><td><code>RAW_BUCKET=gongcha-dev-raw-{account_id}</code>, <code>SECRET_ID=gongcha/dev/source-api-keys</code></td></tr>
 <tr><td>로그</td><td><code>/aws/lambda/gongcha-dev-live-collector</code>, 14일 보관</td></tr>
 <tr><td>배포</td><td><code>infra/10_realtime.sh</code>가 <code>handler.py</code>와 <code>gongcha_openapi.py</code> 두 파일을 묶어 올린다(배포본 9,570바이트, 마지막 수정 2026-12-05 11:02)</td></tr>
 </tbody></table>
@@ -1050,7 +1050,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 
 <h2 id="h-live-collector-ops">손으로 다루기</h2>
 <pre><code># 회차 파일 확인
-aws s3 ls s3://gongcha-dev-raw-786221173318/raw/live/station_live/ --recursive | tail
+aws s3 ls s3://gongcha-dev-raw-{account_id}/raw/live/station_live/ --recursive | tail
 # 한 회차 직접 실행(예약 시각이 없어 지금 시각의 회차가 된다)
 aws lambda invoke --function-name gongcha-dev-live-collector --cli-binary-format raw-in-base64-out \
   --payload '{"source":"station_live"}' out.json
@@ -1128,10 +1128,10 @@ SCHEDULE_STATE=DISABLED bash infra/10_realtime.sh</code></pre>
 
 <h2 id="h-live-missed-check">놓친 회차 찾기</h2>
 <pre><code># 대여소: 실패 기록(시간 초과로 끊긴 회차는 빠지므로 회차 파일 수도 같이 본다)
-aws s3 ls s3://gongcha-dev-raw-786221173318/raw/live_status/station_live/failed/ --recursive
-aws s3 ls s3://gongcha-dev-raw-786221173318/raw/live/station_live/dt=2026-12-14/ --recursive | wc -l
+aws s3 ls s3://gongcha-dev-raw-{account_id}/raw/live_status/station_live/failed/ --recursive
+aws s3 ls s3://gongcha-dev-raw-{account_id}/raw/live/station_live/dt=2026-12-14/ --recursive | wc -l
 # 기상청: 하루 회차 파일 수(288개가 다 있는지)
-aws s3 ls s3://gongcha-dev-raw-786221173318/raw/live/kma_aws_minute/dt=2026-12-14/ --recursive | wc -l</code></pre>
+aws s3 ls s3://gongcha-dev-raw-{account_id}/raw/live/kma_aws_minute/dt=2026-12-14/ --recursive | wc -l</code></pre>
 </article>
 <!-- part:ch3 -->
 <article data-page="batch-sources">
@@ -1344,7 +1344,7 @@ aws s3 ls s3://gongcha-dev-raw-786221173318/raw/live/kma_aws_minute/dt=2026-12-1
 <li>수집 태스크를 바꿀 때는 <code>aws mwaa-serverless get-workflow</code>로 받은 배포 정의에 같은 변경을 더한다. 그 파일을 <code>silver-auto/</code>에 새 파일로 올리고 <code>update-workflow</code>한다(스크립트 머리말).</li>
 </ul>
 <p class="warn">저장소 <code>src/workflows/gongcha-dev-batch-alert-test.yaml</code>과 <code>infra/README.md</code>에는 알림 시험용 워크플로 <code>gongcha-dev-batch-alert-test</code>가 적혀 있다. 하지만 2026-12-14 조회에서 이 워크플로는 없었다. 지금 있는 워크플로는 daily와 monthly 두 개뿐이다.</p>
-<p>워크플로 로그는 <code>/aws/mwaa-serverless/</code> 아래 워크플로별 로그 그룹(<code>…-daily-yLlvdyBiZo/</code>, <code>…-monthly-XkBYtTufDP/</code>)에 남는다. <code>08</code> 스크립트가 만드는 공용 그룹 <code>/aws/mwaa-serverless/gongcha-dev</code>(14일 보관)와 달리 이 두 그룹과 지운 분기 워크플로의 그룹(<code>…-quarterly-vSecZJc8mo/</code>)까지 3개에는 보존 기간이 없다. 실패 알림은 <a href="#alerts">알림</a>, 다시 돌리는 방법은 <a href="#runbook">대응 절차</a>에서 다룬다.</p>
+<p>워크플로 로그는 <code>/aws/mwaa-serverless/</code> 아래 워크플로별 로그 그룹(<code>…-daily-{워크플로 ID}/</code>, <code>…-monthly-{워크플로 ID}/</code>)에 남는다. <code>08</code> 스크립트가 만드는 공용 그룹 <code>/aws/mwaa-serverless/gongcha-dev</code>(14일 보관)와 달리 이 두 그룹과 지운 분기 워크플로의 그룹(<code>…-quarterly-{워크플로 ID}/</code>)까지 3개에는 보존 기간이 없다. 실패 알림은 <a href="#alerts">알림</a>, 다시 돌리는 방법은 <a href="#runbook">대응 절차</a>에서 다룬다.</p>
 
 <h2 id="h-workflows-time">워크플로별 소요 시간</h2>
 <p>실행 기록(<code>list-workflow-runs</code>)과 태스크 기록(<code>get-task-instance</code>)에서 잰 값이다. 매일은 <code>gongcha-dev-batch-daily</code>(03:00), 매월은 <code>gongcha-dev-batch-monthly</code>(매월 7일 01:00, 12-15 전까지 04:00)다. 시작부터 끝까지의 경과 시간이라 태스크 사이 대기와 재시도 대기가 들어 있다. 비용은 태스크가 실제로 돈 시간만 더해 산정한다(13장 <a href="#cost-basis">산정 방법</a>).</p>
@@ -2065,7 +2065,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <li>마트에 그 테이블이 아직 없으면(처음 실행) SQL 파일의 DDL로 만든다.</li>
 </ol>
 <p>코드 주석에는 지웠다 다시 만들면 그 사이 Quick 새로고침이나 조회가 ‘테이블 없음’으로 실패할 수 있다고 적혀 있다. 2026-12-11 골드 21판부터 이 방식이다. 테이블 11개를 하나씩 차례로 바꾸며, 12-14 03:00 실행에서는 교체·기록·정리까지 12초 걸렸다. 그 몇 초 동안은 이미 바꾼 테이블과 아직 안 바꾼 테이블이 섞여 보일 수 있다.</p>
-<p>지금 마트 테이블 11개는 모두 가장 최근에 게시한 실행의 <code>s3://gongcha-dev-analytics-786221173318/mart/{테이블}/{run_id}/</code>를 가리킨다(2026-12-18 조회 <code>20261217T182207</code>, 12-18 03:21 예약 실행). <code>mart_build_log</code>만 실행 ID 폴더 없이 <code>mart/mart_build_log/</code> 한 곳에 실행마다 파일을 덧붙인다(2026-12-18 조회 파일 10개, 180행 = 10회 × 18).</p>
+<p>지금 마트 테이블 11개는 모두 가장 최근에 게시한 실행의 <code>s3://gongcha-dev-analytics-{account_id}/mart/{테이블}/{run_id}/</code>를 가리킨다(2026-12-18 조회 <code>20261217T182207</code>, 12-18 03:21 예약 실행). <code>mart_build_log</code>만 실행 ID 폴더 없이 <code>mart/mart_build_log/</code> 한 곳에 실행마다 파일을 덧붙인다(2026-12-18 조회 파일 10개, 180행 = 10회 × 18).</p>
 
 <h2 id="h-gold-publish-keep">남기는 것과 지우는 것</h2>
 <p>교체 뒤 정리 단계가 실행 ID 이름의 폴더 중 최신 3개만 남긴다(<code>--keep 3</code>). 지금 테이블이 가리키는 폴더는 3개 밖이어도 지우지 않고, 실행 ID 형식이 아닌 폴더는 보지 않는다.</p>
@@ -2109,7 +2109,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 
 <h2 id="h-mart-job-script-steps">하는 일</h2>
 <ol class="steps">
-<li><span class="what">1. 올리기</span><code>src/glue/etl/build_mart.py</code>를 <code>s3://gongcha-dev-ops-786221173318/glue-scripts/mart/build_mart.py</code>로, <code>sql/cleaned/*.sql</code>·<code>sql/mart/*.sql</code>을 같은 곳 <code>sql/</code>로 동기화한다. <code>--delete</code>라 저장소에서 지운 SQL은 S3에서도 지워진다.</li>
+<li><span class="what">1. 올리기</span><code>src/glue/etl/build_mart.py</code>를 <code>s3://gongcha-dev-ops-{account_id}/glue-scripts/mart/build_mart.py</code>로, <code>sql/cleaned/*.sql</code>·<code>sql/mart/*.sql</code>을 같은 곳 <code>sql/</code>로 동기화한다. <code>--delete</code>라 저장소에서 지운 SQL은 S3에서도 지워진다.</li>
 <li><span class="what">2. 작업 만들기·맞추기</span>작업이 있으면 <code>update-job</code>으로 설정 전체를 다시 맞추고, 없으면 만든다. 설정은 아래 표와 같다.</li>
 <li><span class="what">3. 워크플로에 붙이기</span>배포된 <code>gongcha-dev-batch-daily</code> 정의를 받아 <code>build_mart</code> 태스크를 더한 정의를 <code>workflows/silver-auto/releases/{오늘}-mart/daily.yaml</code>로 올리고 <code>update-workflow</code> 한다. 이미 붙어 있으면 그 태스크의 재시도 횟수만 0으로 맞추고, 이미 0이면 아무것도 바꾸지 않는다. <code>SKIP_WORKFLOW=1</code>이면 1·2만 한다.</li>
 </ol>
@@ -2121,7 +2121,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <tr><td>종류</td><td>Python Shell, Python 3.9(Glue 6.0), 0.0625 DPU</td></tr>
 <tr><td>제한·재시도·동시 실행</td><td>60분, 0회, 1개</td></tr>
 <tr><td>역할</td><td><code>gongcha-dev-glue-etl-role</code>(권한은 2장 <a href="#iam-roles">IAM 실행 역할</a>)</td></tr>
-<tr><td>기본 인자</td><td><code>--sql-s3 s3://gongcha-dev-ops-786221173318/glue-scripts/mart/sql/</code><br><code>--keep 3</code><br><code>--map-bucket gongcha-dev-map-786221173318</code><br><code>--state-uri s3://gongcha-dev-ops-786221173318/state/last_published.json</code></td></tr>
+<tr><td>기본 인자</td><td><code>--sql-s3 s3://gongcha-dev-ops-{account_id}/glue-scripts/mart/sql/</code><br><code>--keep 3</code><br><code>--map-bucket gongcha-dev-map-{account_id}</code><br><code>--state-uri s3://gongcha-dev-ops-{account_id}/state/last_published.json</code></td></tr>
 </tbody></table>
 
 <h2 id="h-mart-job-script-workflow">워크플로에 붙는 모양</h2>
@@ -2408,7 +2408,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <h2 id="h-silver-publish-example">매니페스트 예</h2>
 <p>대여 이력 12-13의 포인터 <code>cleaned/rent/_current/dt=2026-12-13.json</code>이다. 칸 구성(<code>schema</code>)은 줄였다.</p>
 <pre><code>{"source": "rent", "run_id": "20261213T181118-eb6183176c37",
- "data_uri": "s3://gongcha-dev-analytics-786221173318/cleaned/rent/dt=2026-12-13/",
+ "data_uri": "s3://gongcha-dev-analytics-{account_id}/cleaned/rent/dt=2026-12-13/",
  "rows": 61055, "partition_columns": ["dt"], "format": "parquet", "schema": {…},
  "inputs": [
   {"key": "raw/batch/rent/dt=2026-12-13/data.jsonl.gz", "bytes": 4637814, "etag": …, "version": …},
@@ -2582,7 +2582,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <article data-page="map-base-live">
 <p class="crumb">7장 실시간 지도</p>
 <h1>기준값과 최신 지도</h1>
-<p class="lead">지도 버킷 <code>gongcha-dev-map-786221173318</code>은 두 부분으로 나뉜다. <b><code>base/</code></b>는 골드 작업이 하루 한 번 쓰는 기준값이고, <b><code>live/</code></b>는 지도 갱신 Lambda <code>gongcha-dev-map-publisher</code>가 5분마다 쓰는 최신 지도다. Lambda는 Athena를 부르지 않고 이 파일들만 읽는다.</p>
+<p class="lead">지도 버킷 <code>gongcha-dev-map-{account_id}</code>은 두 부분으로 나뉜다. <b><code>base/</code></b>는 골드 작업이 하루 한 번 쓰는 기준값이고, <b><code>live/</code></b>는 지도 갱신 Lambda <code>gongcha-dev-map-publisher</code>가 5분마다 쓰는 최신 지도다. Lambda는 Athena를 부르지 않고 이 파일들만 읽는다.</p>
 <div class="meta"><span>기준일 2026-12-14</span><span>근거: <code>src/lambda/map_publisher/handler.py</code>, <code>src/glue/etl/build_mart.py</code>(<code>export_map_base</code>), <code>infra/12_map.sh</code>, <code>infra/s3/map-policy.json</code>, 지도 버킷 실제 객체(12-14 20:00 회차)</span></div>
 
 <button class="zoom" data-z="svg-map-files">크게 보기</button>
@@ -2601,7 +2601,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 </tbody></table></div>
 <p><code>base/latest.json</code>은 실행 폴더의 파일을 모두 쓴 뒤 <b>맨 마지막에</b> 바꾼다. 그래서 읽는 쪽은 반쯤 쓰인 실행본을 보지 않는다. 내보낸 행 수가 마트 행 수와 다르면 <code>latest.json</code>을 바꾸지 않고 작업을 실패로 끝낸다. 그동안 Lambda와 웹은 직전 실행본을 계속 쓴다(코드 머리말, <code>export_map_base</code>).</p>
 <p>지금(12-18) <code>base/</code>에는 실행 폴더가 세 개 있다: <code>20261215T182450</code>, <code>20261216T182220</code>, <code>20261217T182207</code>. 실행 ID는 UTC 시각이다. 예를 들어 <code>20261217T182207</code>은 한국 시각 12-18 03:22에 시작한 매일 실행이다. 오래된 폴더는 수명 규칙이 아니라 골드 작업이 최신 3개만 남기고 지운다. <code>latest.json</code>이 가리키는 폴더는 지우지 않는다.</p>
-<div class="note"><b>게시일 기록은 여기 없다.</b> <code>state/last_published.json</code>은 지도 버킷이 아니라 ops 버킷(<code>gongcha-dev-ops-786221173318</code>)에 있고, 지도 Lambda는 읽지 않는다. 다음 매일 실행의 처리 구간을 정하는 데 쓴다(<a href="#gold-publish">6장</a>).</div>
+<div class="note"><b>게시일 기록은 여기 없다.</b> <code>state/last_published.json</code>은 지도 버킷이 아니라 ops 버킷(<code>gongcha-dev-ops-{account_id}</code>)에 있고, 지도 Lambda는 읽지 않는다. 다음 매일 실행의 처리 구간을 정하는 데 쓴다(<a href="#gold-publish">6장</a>).</div>
 
 <h2 id="h-map-live-file">live/latest.json: 5분마다 바뀌는 최신 지도</h2>
 <p>Lambda는 회차마다 지도 한 장을 JSON 하나로 만든다. 같은 내용을 두 곳에 쓴다.</p>
@@ -2677,14 +2677,14 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <p>실제로는 수집 Lambda가 재고를 받은 뒤 약 3초 뒤에 게시된다. 12-14 20:00 회차는 20:00:17에 받고 20:00:20에 게시됐다. 12-13 하루 288회차의 게시 로그는 회차 시각보다 19.0~25.2초 뒤에 찍혔다(가운데값 19.7초).</p>
 
 <h2 id="h-map-why-trigger">알림 설정</h2>
-<p>원본 버킷 <code>gongcha-dev-raw-786221173318</code>의 알림 설정에 이 Lambda 항목 하나만 있다.</p>
+<p>원본 버킷 <code>gongcha-dev-raw-{account_id}</code>의 알림 설정에 이 Lambda 항목 하나만 있다.</p>
 <table class="stack">
 <thead><tr><th>항목</th><th>값</th></tr></thead>
 <tbody>
 <tr><td>Id</td><td><code>gongcha-map-publisher</code></td></tr>
 <tr><td>이벤트</td><td><code>s3:ObjectCreated:*</code></td></tr>
 <tr><td>조건</td><td>접두사 <code>raw/live/station_live/</code>, 접미사 <code>.jsonl.gz</code>. 대여소 재고 파일만 Lambda를 부른다. 기상청 매분 파일, 수집 상태 기록, <code>latest.json</code>은 부르지 않는다</td></tr>
-<tr><td>호출 권한</td><td>Lambda 리소스 정책 <code>s3-raw-station-live</code>: S3가 이 계정(786221173318)의 원본 버킷에서 올 때만 호출할 수 있다</td></tr>
+<tr><td>호출 권한</td><td>Lambda 리소스 정책 <code>s3-raw-station-live</code>: S3가 이 계정({account_id})의 원본 버킷에서 올 때만 호출할 수 있다</td></tr>
 </tbody></table>
 <p><code>12_map.sh</code>는 원본 버킷의 알림 설정을 통째로 덮지 않는다. 지금 설정을 읽어 Id가 <code>gongcha-map-publisher</code>인 항목만 넣거나 빼고 다시 올린다. <code>TRIGGER=off</code>로 실행하면 이 항목만 빠져 지도 갱신이 멈춘다.</p>
 
@@ -2884,7 +2884,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <tbody>
 <tr><td>4장 구성 표 ‘운영자 화면과 인증’</td><td>“조회 Lambda가 지도·후보 JSON과 등록 사용자용 QuickSight 임베딩 URL을 제공합니다. QuickSight 그래프는 지정한 운영자 한 명이 자신의 QuickSight 계정으로 보며…”</td><td>그대로다. 지도 JSON은 12-19까지 CloudFront가 지도 버킷에서 바로 내주다가 12-20부터 기획대로 조회 Lambda가 준다. 조회 Lambda가 로그인한 사람의 Quick 사용자로 그래프 주소를 발급한다(9장 <a href="#api">조회 API</a>).</td></tr>
 <tr><td>4장 ‘그래프 응답 속도’</td><td>“QuickSight 그래프는 SPICE에 적재한 데이터를 읽습니다.”</td><td>그대로다. 세 시트 모두 SPICE(Quick 안에 복사해 두는 저장소)를 읽는다. 폐쇄 검토 그래프는 12-20까지 Athena 직접 조회였다가 12-21에 SPICE로 바꿨다(아래 ‘기획과 다른 점’).</td></tr>
-<tr><td>6장 역할 분담</td><td>관리용 Admin 1명과 그래프를 만들고 보는 운영자 Author 1명을 기본으로 둔다(요약, 이름 뺌).</td><td>Admin 1명(<code>sesac20</code>)과 팀원 Author 5명이 있다(<a href="#quick-users">사용자와 공유</a>).</td></tr>
+<tr><td>6장 역할 분담</td><td>관리용 Admin 1명과 그래프를 만들고 보는 운영자 Author 1명을 기본으로 둔다(요약, 이름 뺌).</td><td>Admin 1명(학원 관리자)과 팀원 Author 5명이 있다(<a href="#quick-users">사용자와 공유</a>).</td></tr>
 <tr><td>7장 리스크 ‘QuickSight 운영자 수’</td><td>“계정 하나를 여러 사람이 함께 쓰지 않습니다. 운영자가 늘어나면 사람마다 Reader 계정을 추가하고 비용을 다시 산정합니다.”</td><td>운영자마다 Reader를 만드는 스크립트는 있지만, 12-14 결정으로 지금은 등록하지 않는다(Reader 0명).</td></tr>
 </tbody></table>
 <p><b>SPICE</b>는 Quick 안에 있는 메모리 저장소다. 데이터 세트를 SPICE로 두면 Quick이 정해진 때에 원본(여기서는 Athena)을 한 번 읽어 복사본을 들고 있고, 그래프는 그 복사본을 읽는다. 그래프를 열 때마다 Athena를 부르지 않으므로 빠르고, 조회 요금도 새로고침 때만 난다. <b>직접 조회</b>(Direct Query)는 그래프를 그릴 때마다 원본에 쿼리를 보내는 방식이다.</p>
@@ -2968,7 +2968,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <p>골드는 03:30쯤 끝나므로 05:00 새로고침은 그날 새 마트를 읽는다. 골드가 실패한 날에도 새로고침은 돌지만 어제 마트를 다시 읽을 뿐이라 화면은 그대로다(1장 <a href="#daily-timeline">하루의 흐름</a>). 각 시트의 ‘분석 자료 ○○까지’ 칸(<code>log</code>)은 <code>mart_build_log</code>에서 <code>published</code>된 마지막 기록의 자료 끝 날을 보여 주므로, 화면이 어느 날 자료인지 여기서 알 수 있다. 칸마다 어느 테이블·원천의 날짜인지는 6장 <a href="#gold-tables">화면 머리의 날짜</a>에 있다.</p>
 <div class="warn">SPICE 새로고침이 실패해도 알림이 오지 않는다. 새로고침 실패를 잡는 EventBridge 규칙이나 CloudWatch 경보가 계정에 없다(12-14 확인). 확인하려면 아래 명령으로 적재 기록을 본다.</div>
 <pre><code># 데이터 세트 하나의 최근 적재(상태, 행 수, 걸린 시간)
-aws quicksight list-ingestions --aws-account-id 786221173318 --data-set-id gongcha-dash-slot --max-results 5
+aws quicksight list-ingestions --aws-account-id {account_id} --data-set-id gongcha-dash-slot --max-results 5
 # 지금 한 번 새로고침(11개 전부)
 python infra/quick/build_dashboard.py ingest</code></pre>
 
@@ -3123,7 +3123,7 @@ python infra/quick/build_dashboard.py datasets closure,clssel   # 두 번째 인
 <table>
 <thead><tr><th>Quick 사용자</th><th>역할</th><th>대시보드 권한</th></tr></thead>
 <tbody>
-<tr><td><code>sesac20</code></td><td>ADMIN</td><td>소유(고치기·공유 포함 8개 동작)</td></tr>
+<tr><td>학원 관리자</td><td>ADMIN</td><td>소유(고치기·공유 포함 8개 동작)</td></tr>
 <tr><td><code>jmlee-user</code></td><td>AUTHOR</td><td>소유(8개 동작). 분석·데이터 세트·데이터 원본의 권한도 가진다</td></tr>
 <tr><td><code>whcho-user</code>, <code>jymoon-user</code>, <code>bskim-user</code>, <code>hghong-user</code></td><td>AUTHOR</td><td>보기(보기·버전 목록·조회 3개 동작)</td></tr>
 </tbody></table>
@@ -3133,7 +3133,7 @@ python infra/quick/build_dashboard.py datasets closure,clssel   # 두 번째 인
 <ol class="steps">
 <li><span class="what">로그인</span>웹 로그인(Cognito) 사용자 이름은 Quick 사용자 이름과 같다. 팀원 5명은 Author 이름 그대로 로그인 계정을 받았다(9장 <a href="#login">로그인</a>).</li>
 <li><span class="what">주소 발급</span>조회 Lambda가 토큰의 사용자 이름으로 <code>arn:aws:quicksight:…:user/default/&lt;이름&gt;</code>을 만들고, 그 사용자로 그래프 단위 임베드 주소를 발급한다(세션 60분). 웹이 쓰는 19개 그래프만 허용한다(<code>core.py</code>의 <code>VISUALS</code>).</li>
-<li><span class="what">권한 범위</span>Lambda 역할은 <code>gongcha-op-*</code>와 팀원 Author 5명에게만 주소를 발급할 수 있다. 관리자 <code>sesac20</code>은 넣지 않아 403이 난다. Quick 사용자가 없는 이름도 403과 안내 문구를 받는다(구성현황 3.12). 세 계정이 어떻게 이어지는지와 그래프가 뜨는 세 조건은 9장 <a href="#login">로그인</a>의 ‘세 계정의 연결’에 있다.</li>
+<li><span class="what">권한 범위</span>Lambda 역할은 <code>gongcha-op-*</code>와 팀원 Author 5명에게만 주소를 발급할 수 있다. 학원 관리자는 넣지 않아 403이 난다. Quick 사용자가 없는 이름도 403과 안내 문구를 받는다(구성현황 3.12). 세 계정이 어떻게 이어지는지와 그래프가 뜨는 세 조건은 9장 <a href="#login">로그인</a>의 ‘세 계정의 연결’에 있다.</li>
 </ol>
 <p>로컬 개발 때는 <code>web/dev_server.py</code>가 <code>jmlee-user</code>로 주소를 발급한다. 그래서 <code>jmlee-user</code>에 자기 Quick 사용자 주소만 발급하는 인라인 정책 <code>gongcha-quick-embed-policy</code>가 있다(12-11 사용자 지시). 발급 요청 제한과 세션 제한 대응은 9장 <a href="#api">조회 API</a>에 있다.</p>
 
@@ -3167,8 +3167,8 @@ bash infra/14_operators.sh remove &lt;영문이름&gt;          # 삭제</code><
 <article data-page="web-screens">
 <p class="crumb">9장 운영자 웹</p>
 <h1>화면 세 개</h1>
-<p class="lead">운영자 웹은 <b>재배치</b>, <b>폐쇄 검토</b>, <b>이용패턴</b> 세 화면이다. 주소는 <code>https://d15dww9dukbqr9.cloudfront.net</code>이고 2026-12-14에 배포했다. 운영자가 고르거나 바로 봐야 하는 부분(보기 조건, 지도, 순위표, 숫자 칸)은 웹이 직접 그린다. 그 결과로 바뀌는 그래프는 Quick 대시보드에서 그래프를 하나씩 가져와 넣는다(그래프 단위 임베드).</p>
-<div class="meta"><span>기준일 2026-12-14</span><span>근거: <code>web/README.md</code>, <code>web/*.html</code>, <code>web/js/</code>, 웹 버킷 <code>gongcha-dev-web-786221173318</code>, <code>docs/AI_참고/인프라_구성현황.md</code> 3.12</span></div>
+<p class="lead">운영자 웹은 <b>재배치</b>, <b>폐쇄 검토</b>, <b>이용패턴</b> 세 화면이다. 주소는 <code>https://{배포 주소}.cloudfront.net</code>이고 2026-12-14에 배포했다. 운영자가 고르거나 바로 봐야 하는 부분(보기 조건, 지도, 순위표, 숫자 칸)은 웹이 직접 그린다. 그 결과로 바뀌는 그래프는 Quick 대시보드에서 그래프를 하나씩 가져와 넣는다(그래프 단위 임베드).</p>
+<div class="meta"><span>기준일 2026-12-14</span><span>근거: <code>web/README.md</code>, <code>web/*.html</code>, <code>web/js/</code>, 웹 버킷 <code>gongcha-dev-web-{account_id}</code>, <code>docs/AI_참고/인프라_구성현황.md</code> 3.12</span></div>
 
 <div class="tiles">
 <div class="tile"><b>3</b><span>화면(재배치·폐쇄 검토·이용패턴)</span></div>
@@ -3227,17 +3227,17 @@ uv run --with 'boto3[crt]' python web/dev_server.py     # http://localhost:8765/
 <p class="crumb">9장 운영자 웹</p>
 <h1>CloudFront 경로</h1>
 <p class="lead">우리 서비스의 화면 파일과 조회 API(<code>/api/*</code>, 지도 파일 <code>/api/map/…</code> 포함)는 모두 CloudFront 주소 하나로 오간다. CloudFront가 경로를 보고 요청을 웹 버킷과 HTTP API 두 곳으로 나눈다. 그래서 조회 API를 부를 때 다른 출처 호출(CORS) 설정이 필요 없다. 로그인·그래프·배경 지도는 브라우저가 Cognito·Quick·VWorld와 직접 통신한다.</p>
-<div class="meta"><span>기준일 2026-12-20</span><span>근거: <code>aws cloudfront get-distribution-config --id E32HEWU21KNBZZ</code>, <code>infra/13_web.sh</code>, <code>infra/s3/web-policy.json</code></span></div>
+<div class="meta"><span>기준일 2026-12-20</span><span>근거: <code>aws cloudfront get-distribution-config --id {배포 ID}</code>, <code>infra/13_web.sh</code>, <code>infra/s3/web-policy.json</code></span></div>
 
 <figure><div class="dg wide"><svg id="svg-web-paths" viewBox="0 0 1100 430" role="img" aria-label="CloudFront 경로. 브라우저는 CloudFront 하나로 요청한다. 기본 경로는 웹 버킷, /api/*는 HTTP API가 Cognito 토큰을 검사한 뒤 조회 Lambda로 간다. 지도 파일(/api/map/…)은 조회 Lambda가 지도 버킷의 live/latest.json과 base/만 읽어 준다. 로그인은 브라우저가 Cognito 로그인 화면과 직접 주고받는다"></svg></div><figcaption>초록 화살표가 자료가 오가는 길이다. 화면 파일과 <code>config.json</code>은 로그인 없이 받을 수 있고, 지도 파일을 포함해 <code>/api/*</code> 아래는 모두 토큰을 검사한다. 웹 버킷은 CloudFront가 OAC(원본 접근 제어)로 서명해 읽고, 지도 버킷은 조회 Lambda가 실행 역할로 읽는다.</figcaption></figure>
 
 <h2 id="h-cloudfront-behaviors">경로별 동작</h2>
-<p>CloudFront에서 경로마다 정한 처리 규칙을 동작(behavior)이라고 한다. 배포 <code>E32HEWU21KNBZZ</code>(설명 <code>gongcha-dev-web</code>)의 동작은 둘이다. 12-19까지 있던 <code>/map/*</code> 동작(지도 버킷 원본, CloudFront 함수 <code>gongcha-dev-map-path</code>)은 12-20에 지도 파일을 <code>/api/map/…</code>로 옮기면서 원본·함수와 함께 지웠다.</p>
+<p>CloudFront에서 경로마다 정한 처리 규칙을 동작(behavior)이라고 한다. 배포 <code>{배포 ID}</code>(설명 <code>gongcha-dev-web</code>)의 동작은 둘이다. 12-19까지 있던 <code>/map/*</code> 동작(지도 버킷 원본, CloudFront 함수 <code>gongcha-dev-map-path</code>)은 12-20에 지도 파일을 <code>/api/map/…</code>로 옮기면서 원본·함수와 함께 지웠다.</p>
 <div class="scroll"><table>
 <thead><tr><th>경로</th><th>원본</th><th>캐시 정책</th><th>그 밖</th></tr></thead>
 <tbody>
-<tr><td>기본(<code>*</code>)</td><td>웹 버킷 <code>gongcha-dev-web-786221173318</code></td><td>CachingOptimized(관리형)</td><td>자동 압축 켬. GET·HEAD만</td></tr>
-<tr><td><code>/api/*</code></td><td>HTTP API <code>2gbh3zuhkl.execute-api…</code></td><td>CachingDisabled(캐시 안 함)</td><td>원본 요청 정책 AllViewerExceptHostHeader(토큰 머리글을 넘긴다). GET·HEAD·OPTIONS. 압축 끔(응답은 Lambda가 직접 gzip으로 준다). 원본 응답 대기 30초</td></tr>
+<tr><td>기본(<code>*</code>)</td><td>웹 버킷 <code>gongcha-dev-web-{account_id}</code></td><td>CachingOptimized(관리형)</td><td>자동 압축 켬. GET·HEAD만</td></tr>
+<tr><td><code>/api/*</code></td><td>HTTP API <code>{API ID}.execute-api…</code></td><td>CachingDisabled(캐시 안 함)</td><td>원본 요청 정책 AllViewerExceptHostHeader(토큰 머리글을 넘긴다). GET·HEAD·OPTIONS. 압축 끔(응답은 Lambda가 직접 gzip으로 준다). 원본 응답 대기 30초</td></tr>
 </tbody></table></div>
 <p>두 동작 모두 HTTP로 오면 HTTPS로 돌려보내고(redirect-to-https), 관리형 응답 머리글 정책 SecurityHeadersPolicy를 붙인다. 실제 응답에는 <code>strict-transport-security</code>(1년), <code>x-frame-options: SAMEORIGIN</code>, <code>x-content-type-options: nosniff</code>, <code>referrer-policy</code>가 붙는다. 콘텐츠 보안 정책(CSP, 허용한 출처의 스크립트만 실행하게 하는 응답 머리글)은 없다.</p>
 
@@ -3245,7 +3245,7 @@ uv run --with 'boto3[crt]' python web/dev_server.py     # http://localhost:8765/
 <table class="stack">
 <thead><tr><th>항목</th><th>값</th></tr></thead>
 <tbody>
-<tr><td>주소</td><td><code>d15dww9dukbqr9.cloudfront.net</code>. 따로 산 도메인이 없어 CloudFront 기본 인증서를 쓴다</td></tr>
+<tr><td>주소</td><td><code>{배포 주소}.cloudfront.net</code>. 따로 산 도메인이 없어 CloudFront 기본 인증서를 쓴다</td></tr>
 <tr><td>가격 등급</td><td>PriceClass_200(북미·유럽·아시아 등. 남미·호주 같은 비싼 지역의 엣지는 쓰지 않음)</td></tr>
 <tr><td>프로토콜</td><td>HTTP/2와 HTTP/3, IPv6 켬</td></tr>
 <tr><td>기본 문서</td><td><code>relocation.html</code></td></tr>
@@ -3254,13 +3254,13 @@ uv run --with 'boto3[crt]' python web/dev_server.py     # http://localhost:8765/
 </tbody></table>
 
 <h2 id="h-cloudfront-origins">S3 원본과 OAC</h2>
-<p>OAC(Origin Access Control)는 CloudFront가 S3에 요청할 때 서명을 붙이게 하는 설정이다. 버킷은 퍼블릭으로 열지 않고, 서명된 CloudFront 요청만 정책으로 허락한다. OAC는 <code>gongcha-dev-s3-oac</code>(<code>E1IZ59W46R9KD2</code>) 하나로, 지금은 웹 버킷만 이것으로 읽는다(서명 방식 sigv4, 항상 서명). 12-19까지는 지도 버킷도 같이 썼다.</p>
+<p>OAC(Origin Access Control)는 CloudFront가 S3에 요청할 때 서명을 붙이게 하는 설정이다. 버킷은 퍼블릭으로 열지 않고, 서명된 CloudFront 요청만 정책으로 허락한다. OAC는 <code>gongcha-dev-s3-oac</code>(<code>{OAC ID}</code>) 하나로, 지금은 웹 버킷만 이것으로 읽는다(서명 방식 sigv4, 항상 서명). 12-19까지는 지도 버킷도 같이 썼다.</p>
 <div class="scroll"><table>
 <thead><tr><th>버킷</th><th>CloudFront에 허락한 것</th><th>그 밖의 설정</th></tr></thead>
 <tbody>
 <tr><td>웹 버킷</td><td><code>s3:GetObject</code>, 버킷 전체 객체</td><td>퍼블릭 차단 4가지 모두 켬, 소유권 강제, SSE-S3 암호화, HTTPS 아닌 요청 거부, 버전 관리 없음</td></tr>
 </tbody></table></div>
-<p>정책의 조건은 “이 계정(<code>786221173318</code>)의 CloudFront 배포”다. 배포 하나로 묶지 않고 계정의 배포 전체(<code>distribution/*</code>)로 열어 두었다. CloudFront에 목록 권한(<code>ListBucket</code>)은 주지 않았으므로 웹 버킷에 없는 파일을 부르면 404가 아니라 403이 온다.</p>
+<p>정책의 조건은 “이 계정(<code>{account_id}</code>)의 CloudFront 배포”다. 배포 하나로 묶지 않고 계정의 배포 전체(<code>distribution/*</code>)로 열어 두었다. CloudFront에 목록 권한(<code>ListBucket</code>)은 주지 않았으므로 웹 버킷에 없는 파일을 부르면 404가 아니라 403이 온다.</p>
 
 <h2 id="h-cloudfront-function">지도 파일 경로</h2>
 <p>12-19까지는 <code>/map/*</code> 동작이 지도 버킷을 원본으로 두고, CloudFront 함수 <code>gongcha-dev-map-path</code>가 주소에서 <code>/map</code>을 떼어 <code>live/latest.json</code>과 <code>base/</code> 아래만 통과시켰다. 이 길은 로그인 없이 열렸다. 12-20에 지도 파일을 조회 API 뒤로 옮겼다(사용자 지시). 지금 화면은 <code>/api/map/live/latest.json</code>, <code>/api/map/base/…</code>로 부르고, CloudFront는 이 요청을 다른 API 요청과 똑같이 <code>/api/*</code> 동작으로 HTTP API에 넘긴다. 처리는 <a href="#api">조회 API</a>에 있다.</p>
@@ -3298,19 +3298,19 @@ uv run --with 'boto3[crt]' python web/dev_server.py     # http://localhost:8765/
 <table class="stack">
 <thead><tr><th>항목</th><th>값</th></tr></thead>
 <tbody>
-<tr><td>이름과 ID</td><td><code>gongcha-dev-operators</code> (<code>ap-northeast-2_2Nr6LjnlO</code>)</td></tr>
+<tr><td>이름과 ID</td><td><code>gongcha-dev-operators</code> (<code>{사용자 풀 ID}</code>)</td></tr>
 <tr><td>요금 등급</td><td>Lite</td></tr>
 <tr><td>계정 만들기</td><td>관리자만(스스로 가입 없음). 이름의 대소문자는 구분하지 않는다</td></tr>
 <tr><td>비밀번호 규칙</td><td>12자 이상, 소문자와 숫자 필수(대문자·기호는 필수 아님). 임시 비밀번호는 7일 안에 첫 로그인해야 한다</td></tr>
 <tr><td>비밀번호 찾기</td><td>관리자만(<code>admin_only</code>). 메일·문자로 스스로 되찾는 길이 없다</td></tr>
 <tr><td>다단계 인증(MFA)</td><td>끔</td></tr>
 <tr><td>삭제 보호</td><td>끔</td></tr>
-<tr><td>로그인 화면 도메인</td><td><code>gongcha-dev-173318.auth.ap-northeast-2.amazoncognito.com</code>(Cognito가 주는 클래식 로그인 화면, managed login 버전 1). 이름 끝 6자리는 계정 번호 끝 6자리다</td></tr>
+<tr><td>로그인 화면 도메인</td><td><code>gongcha-dev-{계정 번호 뒤 6자리}.auth.ap-northeast-2.amazoncognito.com</code>(Cognito가 주는 클래식 로그인 화면, managed login 버전 1). 이름 끝 6자리는 계정 번호 끝 6자리다</td></tr>
 <tr><td>계정 수</td><td>5개, 모두 <code>CONFIRMED</code>(팀원 계정. <a href="#web-screens">화면 세 개</a>의 ‘지금 누가 쓰나’)</td></tr>
 </tbody></table>
 
 <h2 id="h-login-client">웹 앱 클라이언트</h2>
-<p>앱 클라이언트는 사용자 풀에 접속하는 앱 하나의 설정이다. 웹은 <code>gongcha-dev-web</code>(<code>4sc6e281c0l0jtcm9m76aatts8</code>) 하나를 쓴다.</p>
+<p>앱 클라이언트는 사용자 풀에 접속하는 앱 하나의 설정이다. 웹은 <code>gongcha-dev-web</code>(<code>{앱 클라이언트 ID}</code>) 하나를 쓴다.</p>
 <table class="stack">
 <thead><tr><th>항목</th><th>값과 뜻</th></tr></thead>
 <tbody>
@@ -3358,7 +3358,7 @@ uv run --with 'boto3[crt]' python web/dev_server.py     # http://localhost:8765/
 <p>그래프가 뜨려면 세 가지가 모두 맞아야 한다.</p>
 <ol class="steps">
 <li><span class="what">이름이 같다</span>Cognito 로그인 이름과 Quick 사용자 이름이 같아야 한다. 다르면 Lambda가 만든 ARN의 Quick 사용자가 없다.</li>
-<li><span class="what">허용 목록에 있다</span>조회 Lambda 역할은 <code>gongcha-op-*</code>와 팀원 5명 이름에만 주소 발급을 허용한다(<a href="#api">조회 API</a>의 ‘실행 역할이 할 수 있는 것’). 관리자 <code>sesac20</code>은 목록에 없다.</li>
+<li><span class="what">허용 목록에 있다</span>조회 Lambda 역할은 <code>gongcha-op-*</code>와 팀원 5명 이름에만 주소 발급을 허용한다(<a href="#api">조회 API</a>의 ‘실행 역할이 할 수 있는 것’). 학원 관리자는 목록에 없다.</li>
 <li><span class="what">대시보드가 공유돼 있다</span>그 Quick 사용자에게 <code>gongcha-ops-dashboard</code> 보기 권한이 있어야 한다(8장 <a href="#quick-users">사용자와 공유</a>).</li>
 </ol>
 <p>하나라도 어긋나면 <code>/api/embed</code>는 403과 “그래프를 볼 수 있는 Quick 계정이 등록되지 않았습니다. 관리자에게 문의해 주세요”를 돌려준다. 화면의 그래프 자리에는 “그래프 주소를 받지 못했습니다 (…)” 안에 이 문구가 보인다. <code>handler.py</code>는 Quick의 <code>ResourceNotFoundException</code>, <code>AccessDeniedException</code>, <code>UnsupportedUserEditionException</code>을 모두 같은 403으로 바꾼다. 그래서 화면만으로는 셋 중 무엇이 어긋났는지 알 수 없다. Lambda 로그 <code>/aws/lambda/gongcha-dev-api</code>의 “&lt;이름&gt; 임베드 거부 &lt;예외 이름&gt;” 줄로 <code>ResourceNotFoundException</code>(Quick 사용자 없음)과 <code>AccessDeniedException</code>(권한 거부)을 먼저 나눈다. 로그에는 예외 이름만 남으므로, <code>AccessDeniedException</code>이면 Lambda 역할 허용 목록(ⓑ)과 대시보드 공유(ⓒ, <code>describe-dashboard-permissions</code>)를 함께 본다. 로그인은 되는데 그래프만 안 뜨면 이 세 가지를 본다.</p>
@@ -3374,15 +3374,15 @@ uv run --with 'boto3[crt]' python web/dev_server.py     # http://localhost:8765/
 <table class="stack">
 <thead><tr><th>항목</th><th>값</th></tr></thead>
 <tbody>
-<tr><td>이름과 ID</td><td><code>gongcha-dev-api</code> (<code>2gbh3zuhkl</code>), HTTP API(REST API보다 단순하고 싼 종류)</td></tr>
+<tr><td>이름과 ID</td><td><code>gongcha-dev-api</code> (<code>{API ID}</code>), HTTP API(REST API보다 단순하고 싼 종류)</td></tr>
 <tr><td>경로</td><td><code>GET /api/map/{proxy+}</code>, <code>GET /api/embed</code>, <code>GET /api/closure</code> 세 개만. <code>{proxy+}</code>는 <code>/api/map/</code> 뒤의 경로를 몇 단계든 통째로 받는 변수라, 깊이가 다른 지도 파일을 경로 하나로 받는다. 그 밖의 경로는 API Gateway가 404로 끝낸다</td></tr>
-<tr><td>권한 부여자</td><td><code>cognito</code>(JWT: 로그인하면 Cognito가 주는 서명된 토큰). 머리글 <code>Authorization</code>의 토큰을 검사한다. 발급자 = 사용자 풀 <code>ap-northeast-2_2Nr6LjnlO</code>, 대상(audience) = 웹 앱 클라이언트 ID. 세 경로 모두 걸려 있다</td></tr>
+<tr><td>권한 부여자</td><td><code>cognito</code>(JWT: 로그인하면 Cognito가 주는 서명된 토큰). 머리글 <code>Authorization</code>의 토큰을 검사한다. 발급자 = 사용자 풀 <code>{사용자 풀 ID}</code>, 대상(audience) = 웹 앱 클라이언트 ID. 세 경로 모두 걸려 있다</td></tr>
 <tr><td>Lambda 연결</td><td>프록시 연결(AWS_PROXY), 요청 형식 2.0, 제한 29초</td></tr>
 <tr><td>단계</td><td><code>$default</code>, 자동 배포. 초당 10건, 순간 20건까지(넘으면 429)</td></tr>
-<tr><td>기본 주소</td><td><code>https://2gbh3zuhkl.execute-api.ap-northeast-2.amazonaws.com</code>는 꺼 두지 않았다. 토큰 검사가 같아 토큰 없이는 401이다</td></tr>
+<tr><td>기본 주소</td><td><code>https://{API ID}.execute-api.ap-northeast-2.amazonaws.com</code>는 꺼 두지 않았다. 토큰 검사가 같아 토큰 없이는 401이다</td></tr>
 <tr><td>접속 기록</td><td>단계 접속 기록 없음. 요청 기록은 Lambda 로그에만 남는다</td></tr>
 </tbody></table>
-<p>Lambda를 부를 권한은 이 API의 <code>/api/*</code> 경로에만 준다(리소스 정책 조건 <code>arn:aws:execute-api:…:2gbh3zuhkl/*/*/api/*</code>).</p>
+<p>Lambda를 부를 권한은 이 API의 <code>/api/*</code> 경로에만 준다(리소스 정책 조건 <code>arn:aws:execute-api:…:{API ID}/*/*/api/*</code>).</p>
 
 <h2 id="h-api-lambda">조회 Lambda</h2>
 <table class="stack">
@@ -3428,7 +3428,7 @@ GET /api/map/base/&lt;run_id&gt;/stations.json.gz   (neighbors, usage도 같은 
 <pre><code>GET /api/embed?sheet=closure&amp;visuals=cls_trend,cls_hour
 → 200 {"urls": {"cls_trend": "https://…", "cls_hour": "https://…"}}</code></pre>
 <ol class="steps">
-<li>토큰의 <code>username</code>으로 Quick 사용자 ARN을 만든다(<code>arn:aws:quicksight:ap-northeast-2:786221173318:user/default/&lt;이름&gt;</code>). 이름에 허용하지 않은 글자가 있으면 400이다.</li>
+<li>토큰의 <code>username</code>으로 Quick 사용자 ARN을 만든다(<code>arn:aws:quicksight:ap-northeast-2:{account_id}:user/default/&lt;이름&gt;</code>). 이름에 허용하지 않은 글자가 있으면 400이다.</li>
 <li>시트와 그래프가 허용 목록(<code>core.VISUALS</code>)에 있는지 본다. 재배치 3개, 폐쇄 검토 5개, 이용패턴 11개만 받는다. 같은 그래프를 여러 번 적으면 하나로 줄이고, 시트의 그래프 수보다 많으면 400이다.</li>
 <li>그래프마다 <code>GenerateEmbedUrlForRegisteredUser</code>를 부른다. 3개씩 동시에 부르고, 세션은 60분, 허용 도메인은 환경 변수의 CloudFront 주소다(요청에서 받지 않는다).</li>
 <li>발급 API가 요청 제한(<code>ThrottlingException</code>)을 주면 최대 5번까지 시도한다. 시도 사이에 0.5초, 1초, 2초, 4초씩 늘려 쉬고, 매번 0~0.5초를 무작위로 더한다.</li>
@@ -3645,7 +3645,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 </tbody></table></div>
 
 <h3>자세한 범위</h3>
-<p>버킷 이름은 모두 <code>gongcha-dev-…-786221173318</code> 꼴이라 가운데(원본 <code>raw</code>, 분석 <code>analytics</code>, 지도 <code>map</code>, 운영 <code>ops</code>, 웹 <code>web</code>)만 적는다.</p>
+<p>버킷 이름은 모두 <code>gongcha-dev-…-{account_id}</code> 꼴이라 가운데(원본 <code>raw</code>, 분석 <code>analytics</code>, 지도 <code>map</code>, 운영 <code>ops</code>, 웹 <code>web</code>)만 적는다.</p>
 <div class="scroll"><table class="stack">
 <thead><tr><th>역할</th><th>버킷 범위</th><th>그 밖</th></tr></thead>
 <tbody>
@@ -3658,7 +3658,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <tr><td><code>mwaa</code></td><td>운영 <code>workflows/</code> 읽기</td><td>Glue 작업 4개 실행·조회·중지(<code>collect</code>, <code>silver-batch</code>, <code>etl-mart</code>, 지금은 없는 <code>silver-rent-test</code>)</td></tr>
 <tr><td><code>scheduler</code></td><td>—</td><td>Lambda <code>gongcha-dev-live-collector</code> 하나 호출</td></tr>
 <tr><td><code>sagemaker</code></td><td>관리형 <code>AmazonS3FullAccess</code>로 모든 버킷. 12-15부터 인라인 정책으로 원천 API 키 비밀값 읽기(과거 기상 자료 파일럿용)</td><td>관리형 <code>AmazonSageMakerFullAccess</code>(Athena 쿼리 실행·조회 포함)</td></tr>
-<tr><td><code>aws-quicksight-service-role-v0</code></td><td>분석 <code>cleaned/</code>, <code>mart/</code> 읽기(<code>gongcha-quick-analytics-read-policy</code>). 콘솔이 관리하는 <code>AWSQuickSightS3Policy</code>로 운영 버킷 읽기·쓰기, <code>sesac-sesac20-day62</code> 읽기(정책에 남은 <code>gongcha-dev-cleaned-…</code>·<code>gongcha-pre-cleaned-data-…</code>는 12-21에 지운 버킷)</td><td>관리형 <code>AWSQuicksightAthenaAccess</code>(Athena 조회, Glue 카탈로그 읽기·만들기·고치기·지우기, <code>aws-athena-query-results-*</code> 버킷 읽기·쓰기), <code>AWSQuickSightIAMPolicy</code>(IAM 목록 조회)</td></tr>
+<tr><td><code>aws-quicksight-service-role-v0</code></td><td>분석 <code>cleaned/</code>, <code>mart/</code> 읽기(<code>gongcha-quick-analytics-read-policy</code>). 콘솔이 관리하는 <code>AWSQuickSightS3Policy</code>로 운영 버킷 읽기·쓰기, 실습용 버킷 하나 읽기(정책에 남은 <code>gongcha-dev-cleaned-…</code>·<code>gongcha-pre-cleaned-data-…</code>는 12-21에 지운 버킷)</td><td>관리형 <code>AWSQuicksightAthenaAccess</code>(Athena 조회, Glue 카탈로그 읽기·만들기·고치기·지우기, <code>aws-athena-query-results-*</code> 버킷 읽기·쓰기), <code>AWSQuickSightIAMPolicy</code>(IAM 목록 조회)</td></tr>
 </tbody></table></div>
 <p>Scheduler 역할과 Quick 서비스 역할을 뺀 공차 역할 8개는 CloudWatch Logs에 로그를 쓸 수 있다. 표에서는 뺐다.</p>
 
@@ -3679,7 +3679,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <div class="cards">
 <div class="card"><h3>배포본과 저장소가 같다</h3><p>공차 역할 9개의 인라인 정책, 고객 관리형 정책 6개, 사용자·그룹 인라인 정책 4개를 배포본에서 받아 <code>infra/policies/</code> 파일(버킷 이름 등 자리표시를 채운 것)과 비교했다. 19개 모두 같았다(12-18 다시 비교). 12-15에 SageMaker 역할(비밀값 읽기)과 실버 담당 팀원 사용자(EventBridge 전체)에 인라인 정책이 하나씩 더해졌다.</p><div class="where">12-14, <code>get-role-policy</code>·<code>get-policy-version</code></div></div>
 <div class="card"><h3>공차 역할은 서비스만 믿는다</h3><p>신뢰 정책(누가 이 역할을 빌려 쓸 수 있나)의 주체가 공차 역할 9개 모두 AWS 서비스(Glue, Lambda, Scheduler, MWAA, SageMaker)다. 다른 계정이나 사람은 없다.</p><div class="where"><code>aws iam get-role</code>, <code>infra/policies/trust/</code></div></div>
-<div class="card"><h3>계정에는 다른 역할도 있다</h3><p>IAM 역할은 모두 45개다. AWS가 만든 서비스 연결 역할(AWS 서비스가 스스로 만들어 쓰는 전용 역할) 24개, 공차 9개, Quick 1개 말고도 학원이 둔 관리자 역할 2개와 이전 실습 역할 9개가 있다. 학원 역할은 <a href="#data-exits">자료가 밖으로 나가는 길</a>에서 본다.</p><div class="where"><code>aws iam list-roles</code></div></div>
+<div class="card"><h3>계정에는 다른 역할도 있다</h3><p>IAM 역할은 모두 45개다. AWS가 만든 서비스 연결 역할(AWS 서비스가 스스로 만들어 쓰는 전용 역할) 24개, 공차 9개, Quick 1개 말고도 학원이 관리용으로 둔 역할와 이전 실습 역할 9개가 있다. 학원 역할은 <a href="#data-exits">자료가 밖으로 나가는 길</a>에서 본다.</p><div class="where"><code>aws iam list-roles</code></div></div>
 </div>
 
 <h2 id="h-permission-map-change">누가 이 권한을 바꿀 수 있나</h2>
@@ -3688,7 +3688,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <tbody>
 <tr><td><code>jmlee-user</code></td><td>모든 IAM 역할·정책·사용자</td><td><code>IAMFullAccess</code></td></tr>
 <tr><td><code>jymoon-user</code></td><td>실버 역할과 워크플로 역할의 인라인 정책 읽기·쓰기, 역할 넘기기(PassRole: 실버 역할 → Glue, 모든 역할 → 워크플로 서비스, SageMaker, EventBridge·Scheduler·Pipes)</td><td><code>gongcha-edit-silver-roles-policy</code>, <code>gongcha-passrole-glue-silver-policy</code>, <code>gongcha-mwaa-serverless-policy</code>, <code>AmazonSageMakerFullAccess</code>, <code>gongcha-eventbridge-full-policy</code>(12-15)</td></tr>
-<tr><td><code>sesac20</code>(학원 관리자)</td><td>계정 전체</td><td><code>AdministratorAccess</code></td></tr>
+<tr><td>학원 관리자</td><td>계정 전체</td><td><code>AdministratorAccess</code></td></tr>
 </tbody></table></div>
 <p>나머지 팀원(<code>bskim-user</code>, <code>hghong-user</code>, <code>whcho-user</code>)은 IAM을 바꾸는 권한이 없다. 역할을 고치는 순서는 <a href="#iam-roles">2장 IAM 실행 역할</a>의 “역할을 바꾸는 방법”을 따른다.</p>
 </article>
@@ -3700,7 +3700,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <div class="meta"><span>기준일 2026-12-14</span><span>근거: CloudFront·API Gateway·S3·SNS·Lambda 정책 조회와 토큰 없는 <code>curl</code>(12-14), <code>web/*.html</code>, <code>src/common/gongcha_openapi.py</code></span></div>
 
 <figure><div class="dg wide"><svg id="svg-sec-exits" viewBox="0 0 1100 650" role="img" aria-label="공차 계정에서 밖으로 나가는 여덟 길. 왼쪽이 계정 안의 출발점, 오른쪽이 받는 쪽이다"></svg></div>
-<figcaption>왼쪽 칸이 계정 안, 오른쪽이 계정 밖이다. 빨간 화살표는 로그인 없이 열린 길, 키가 평문으로 나가는 길, 다른 계정이 관리자 권한으로 들어오는 길이다. 초록 화살표는 로그인이나 IAM 권한을 거치는 길이다. 7번은 다른 계정이 이 계정의 관리자 역할을 빌려 들어오는 길이다. 맨 아래 8번은 계정이 아니라 운영자 브라우저에서 시작한다.</figcaption></figure>
+<figcaption>왼쪽 칸이 계정 안, 오른쪽이 계정 밖이다. 빨간 화살표는 로그인 없이 열린 길과 키가 평문으로 나가는 길이다. 초록 화살표는 로그인이나 IAM 권한을 거치는 길이다. 7번은 학원이 관리용으로 둔 역할이다. 맨 아래 8번은 계정이 아니라 운영자 브라우저에서 시작한다.</figcaption></figure>
 
 <h2 id="h-data-exits-list">길마다 무엇이 나가나</h2>
 <div class="scroll"><table class="stack">
@@ -3708,29 +3708,22 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <tbody>
 <tr><td>1. CloudFront 공개 경로</td><td>웹 파일, <code>config.json</code>(VWorld 키, Cognito 로그인 주소와 앱 ID)</td><td>주소를 아는 누구나</td><td>HTTPS로만 받음. 웹 버킷에 올린 파일만 나간다. 자세히는 <a href="#cloudfront">9장 CloudFront</a></td></tr>
 <tr><td>2. 웹 API</td><td>지도 파일(<code>/api/map/…</code>: 대여소별 지금 판정과 기준값), 폐쇄 후보 계산 결과(<code>/api/closure</code>), Quick 그래프 주소(<code>/api/embed</code>)</td><td>Cognito로 로그인한 운영자</td><td>JWT 검사(토큰 없으면 401, CloudFront와 API 기본 주소 둘 다), 초당 10건·순간 20건, Lambda 동시 실행 5</td></tr>
-<tr><td>3. Quick</td><td>대시보드 그래프와 그 밑 자료. CSV 내보내기가 켜져 있어 표 자료를 파일로 받을 수 있다(<code>build_dashboard.py</code> 944행). Quick 서비스 역할은 분석 버킷 <code>cleaned/</code>·<code>mart/</code>, 운영 버킷, 계정 밖 버킷 <code>sesac-sesac20-day62</code>를 읽을 수 있고 원본 버킷은 못 읽는다(<a href="#permission-map">권한 지도</a>)</td><td>Quick 사용자 6명(관리자 1, 작성자 5)</td><td>공개 공유 꺼짐(<code>PublicSharingEnabled</code> False). 운영 대시보드는 링크 공유 없음(팀원 EDA 대시보드 6개는 계정 안 Quick 사용자 대상 링크 공유가 켜져 있다). 운영자 Reader 0명</td></tr>
+<tr><td>3. Quick</td><td>대시보드 그래프와 그 밑 자료. CSV 내보내기가 켜져 있어 표 자료를 파일로 받을 수 있다(<code>build_dashboard.py</code> 944행). Quick 서비스 역할은 분석 버킷 <code>cleaned/</code>·<code>mart/</code>, 운영 버킷, 계정 밖 실습용 버킷 하나를 읽을 수 있고 원본 버킷은 못 읽는다(<a href="#permission-map">권한 지도</a>)</td><td>Quick 사용자 6명(관리자 1, 작성자 5)</td><td>공개 공유 꺼짐(<code>PublicSharingEnabled</code> False). 운영 대시보드는 링크 공유 없음(팀원 EDA 대시보드 6개는 계정 안 Quick 사용자 대상 링크 공유가 켜져 있다). 운영자 Reader 0명</td></tr>
 <tr><td>4. 메일 알림</td><td>실패한 작업·워크플로 이름과 상태</td><td>주제 <code>gongcha-dev-alerts</code>, <code>gongcha-dev-silver-alerts</code>에 각각 구독 확인된 메일 1곳</td><td>주제 정책이 계정 소유자(계정 안 <code>sns:Publish</code> 권한자)와 지정한 EventBridge 규칙·CloudWatch 경보에서만 보내기를 허용</td></tr>
 <tr><td>5. 원천 API 호출</td><td>원천 API 키. 서울 열린데이터광장은 <code>http://openapi.seoul.go.kr:8088</code>로 키를 주소 경로에 넣어 <b>평문 HTTP</b>로 보낸다. 기상청 API허브는 HTTPS 쿼리 <code>authKey</code>로 보낸다</td><td>서울시, 기상청</td><td>실패 로그에는 오류 종류와 HTTP 코드만 남기고 주소는 남기지 않는다</td></tr>
-<tr><td>6. 팀원 콘솔·CLI</td><td>버킷의 모든 파일, Athena 조회 결과</td><td>팀원 5명과 <code>sesac20</code>의 PC</td><td>IAM 로그인과 MFA. 팀 그룹 <code>gongcha-query-permissions</code>에 S3·Athena 전체 권한이 있어 버킷 제한은 없다</td></tr>
-<tr><td>7. 다른 계정의 관리자 역할</td><td>계정 전체</td><td>학원 Organizations 관리 계정 <code>537124982245</code>, 다른 계정 <code>335037124578</code>의 IAM 사용자 하나</td><td>뒤쪽은 MFA 조건이 걸려 있다. 둘 다 <code>AdministratorAccess</code></td></tr>
+<tr><td>6. 팀원 콘솔·CLI</td><td>버킷의 모든 파일, Athena 조회 결과</td><td>팀원 5명과 학원 관리자의 PC</td><td>IAM 로그인과 MFA. 팀 그룹 <code>gongcha-query-permissions</code>에 S3·Athena 전체 권한이 있어 버킷 제한은 없다</td></tr>
+<tr><td>7. 학원 관리 역할</td><td>학원 관리 범위</td><td>학원</td><td>학원이 관리한다. 자세한 내용은 적지 않는다</td></tr>
 <tr><td>8. 운영자 브라우저의 외부 요청</td><td>운영자의 IP와 접속 정보, VWorld 키(지도 타일 요청에 실림)</td><td>unpkg.com(MapLibre 5.24.1, Quick 임베드 SDK 2.12.1), Google Fonts, VWorld(<code>api.vworld.kr</code>), 대체 지도 OpenStreetMap</td><td>VWorld 키는 배포 도메인으로 발급받은 키다(<code>13_web.sh</code> 13행)</td></tr>
 </tbody></table></div>
 
-<h2 id="h-data-exits-academy">다른 계정이 들어오는 역할 두 개</h2>
-<p>공차 역할 중에는 다른 계정을 믿는 것이 없다. 하지만 계정에는 학원이 둔 역할 두 개가 있고, 둘 다 관리자 권한이다.</p>
-<div class="scroll"><table>
-<thead><tr><th>역할</th><th>믿는 주체</th><th>조건</th><th>마지막 사용</th></tr></thead>
-<tbody>
-<tr><td><code>OrganizationAccountAccessRole</code></td><td>계정 <code>537124982245</code>(학원 Organizations 관리 계정)</td><td>없음</td><td>기록 없음</td></tr>
-<tr><td><code>Bespin-Academy-Support_DO_NOT_DELETE</code></td><td>계정 <code>335037124578</code>의 IAM 사용자 하나</td><td>MFA 로그인(<code>aws:MultiFactorAuthPresent</code>)</td><td>2026-08-24(us-east-1)</td></tr>
-</tbody></table></div>
-<p>계정이 학원 Organizations에 속해 있다는 것은 <a href="#account-naming">2장 계정과 이름 규칙</a>에 있다. 두 역할 모두 2025-11-03에 만들어졌다. 공차가 만든 것이 아니고, 이름에도 지우지 말라고 적혀 있다.</p>
+<h2 id="h-data-exits-academy">학원이 관리용으로 둔 역할</h2>
+<p>공차 역할 중에는 다른 계정을 믿는 것이 없다. 계정에는 학원이 관리용으로 둔 역할이 따로 있다. 공차가 만들거나 바꿀 수 있는 것이 아니라서 이름과 연결된 계정은 적지 않는다.</p>
 
 <h2 id="h-data-exits-none">열려 있지 않은 길</h2>
 <div class="cards">
 <div class="card"><h3>버킷 공개 차단</h3><p>버킷 5개(12-21에 임시 버킷 5개를 지운 뒤) 모두 공개 차단 네 가지(<code>BlockPublicAcls</code> 등)를 켰다. 버킷 5개 모두 ACL을 쓰지 않는다(<code>BucketOwnerEnforced</code>). 계정 단위 공개 차단은 설정되어 있지 않다.</p><div class="where"><code>s3api get-public-access-block</code>, <code>s3control get-public-access-block</code></div></div>
-<div class="card"><h3>버킷 정책의 바깥 주체</h3><p>버킷 정책에 나오는 바깥 주체는 CloudFront 서비스뿐이고, 같은 계정(786221173318)의 CloudFront 배포 전체(<code>distribution/*</code>)로 조건을 걸었다(<a href="#cloudfront">9장 CloudFront</a>). 원본·운영·지도·웹 버킷은 HTTPS가 아닌 요청을 거부한다. 분석 버킷에는 버킷 정책이 없다.</p><div class="where">버킷 정책 <code>DenyInsecureTransport</code></div></div>
-<div class="card"><h3>Lambda를 부를 수 있는 쪽</h3><p>지도 갱신은 원본 버킷의 S3 알림(같은 계정 조건)만, 조회 Lambda는 이 API(<code>2gbh3zuhkl</code>)의 <code>/api/*</code>만 부를 수 있다. 수집 Lambda는 리소스 정책이 없고 Scheduler 역할만 부른다.</p><div class="where"><code>lambda get-policy</code></div></div>
+<div class="card"><h3>버킷 정책의 바깥 주체</h3><p>버킷 정책에 나오는 바깥 주체는 CloudFront 서비스뿐이고, 같은 계정({account_id})의 CloudFront 배포 전체(<code>distribution/*</code>)로 조건을 걸었다(<a href="#cloudfront">9장 CloudFront</a>). 원본·운영·지도·웹 버킷은 HTTPS가 아닌 요청을 거부한다. 분석 버킷에는 버킷 정책이 없다.</p><div class="where">버킷 정책 <code>DenyInsecureTransport</code></div></div>
+<div class="card"><h3>Lambda를 부를 수 있는 쪽</h3><p>지도 갱신은 원본 버킷의 S3 알림(같은 계정 조건)만, 조회 Lambda는 이 API(<code>{API ID}</code>)의 <code>/api/*</code>만 부를 수 있다. 수집 Lambda는 리소스 정책이 없고 Scheduler 역할만 부른다.</p><div class="where"><code>lambda get-policy</code></div></div>
 <div class="card"><h3>사람의 접근 키</h3><p>IAM 사용자 6명 모두 접근 키(장기 키)가 없다. CLI는 <code>aws login</code>(<code>SignInLocalDevelopmentAccess</code>)으로 잠깐 쓰는 키를 받는다. 루트 계정도 접근 키가 0개다.</p><div class="where"><code>iam list-access-keys</code>, <code>get-account-summary</code></div></div>
 </div>
 <p>로그인 없이 열린 길(1번)이 위험인지, 서울 키가 평문으로 나가는 것(5번)이 위험인지는 <a href="#known-risks">알려진 위험</a>에서 다룬다.</p>
@@ -3739,7 +3732,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <article data-page="people-permissions">
 <p class="crumb">10장 보안과 권한</p>
 <h1>사람 권한</h1>
-<p class="lead">사람이 쓰는 계정은 세 종류다. AWS 콘솔·CLI에 들어가는 <b>IAM 사용자</b> 6명, 대시보드를 만들고 보는 <b>Quick 사용자</b> 6명, 운영자 웹에 로그인하는 <b>Cognito 사용자</b> 5명이다. 지금 IAM과 Quick은 팀원 5명과 학원 관리자 <code>sesac20</code>이고, Cognito는 팀원 5명뿐이다. 실제 운영자 계정은 아직 없다.</p>
+<p class="lead">사람이 쓰는 계정은 세 종류다. AWS 콘솔·CLI에 들어가는 <b>IAM 사용자</b> 6명, 대시보드를 만들고 보는 <b>Quick 사용자</b> 6명, 운영자 웹에 로그인하는 <b>Cognito 사용자</b> 5명이다. 지금 IAM과 Quick은 팀원 5명과 학원 관리자이고, Cognito는 팀원 5명뿐이다. 실제 운영자 계정은 아직 없다.</p>
 <div class="meta"><span>기준일 2026-12-14</span><span>근거: <code>aws iam list-*</code>, <code>quicksight list-users</code>·<code>describe-dashboard-permissions</code>, <code>cognito-idp list-users</code>(12-14 조회)</span></div>
 
 <div class="tiles">
@@ -3758,7 +3751,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <tr><td><code>jmlee-user</code></td><td>query, web-deploy, MFA</td><td>기본 2개, <code>IAMFullAccess</code>, <code>AWSLambda_FullAccess</code>, <code>AmazonEventBridgeFullAccess</code>, <code>AmazonSNSFullAccess</code>, <code>AWSGlueConsoleFullAccess</code>, <code>AWSSecretsManagerClientReadOnlyAccess</code>, <code>AWSQuickSightAssetBundleImportPolicy</code>, <code>gongcha-mwaa-serverless-policy</code>. 인라인 <code>gongcha-quick-embed-policy</code>, <code>gongcha-readonly-quick-cost-policy</code></td><td>공차 인프라 배포 담당. IAM 전체, 비밀값 읽기, 웹 배포. 관리형 정책이 한도인 10개라 그 뒤 권한은 인라인 정책과 <code>gongcha-web-deploy</code> 그룹으로 붙였다</td></tr>
 <tr><td><code>jymoon-user</code></td><td>query, MFA</td><td>기본 2개, <code>AWSGlueConsoleFullAccess</code>, <code>AmazonSageMakerFullAccess</code>, <code>AWSQuickSightAssetBundleImportPolicy</code>, <code>AWSMCPSignInOAuthAccessPolicy</code>(AWS MCP 서버 OAuth 로그인용), <code>gongcha-edit-silver-roles-policy</code>, <code>gongcha-silver-alarms-policy</code>, <code>gongcha-mwaa-serverless-policy</code>, <code>gongcha-passrole-glue-silver-policy</code>. 인라인 <code>gongcha-eventbridge-full-policy</code>(12-15)</td><td>실버 담당. 관리형 정책이 한도인 10개라 그 뒤 권한은 인라인 정책으로 붙였다</td></tr>
 <tr><td><code>whcho-user</code></td><td>query, MFA</td><td>기본 2개, <code>gongcha-quick-full-policy</code></td><td>Quick 전체(계정 해지·설정 변경은 막음), 비용 조회</td></tr>
-<tr><td><code>sesac20</code></td><td>없음</td><td><code>AdministratorAccess</code>, 비밀번호 바꾸기</td><td>학원 관리자. 계정 전체</td></tr>
+<tr><td>학원 관리자</td><td>없음</td><td><code>AdministratorAccess</code>, 비밀번호 바꾸기</td><td>계정 전체</td></tr>
 </tbody></table></div>
 <p>그룹 이름은 줄였다. query는 <code>gongcha-query-permissions</code>, web-deploy는 <code>gongcha-web-deploy</code>, MFA는 <code>sesac-AllowMFA</code>다.</p>
 <div class="scroll"><table>
@@ -3773,16 +3766,16 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <div class="scroll"><table class="stack">
 <thead><tr><th>할 수 있는 일</th><th>사람</th><th>근거</th></tr></thead>
 <tbody>
-<tr><td>원천 API 키(비밀값) 읽기</td><td><code>jmlee-user</code>, <code>sesac20</code></td><td><code>AWSSecretsManagerClientReadOnlyAccess</code>, 관리자</td></tr>
-<tr><td>IAM 역할·정책·사용자 바꾸기</td><td><code>jmlee-user</code>, <code>sesac20</code>. <code>jymoon-user</code>는 실버·워크플로 역할 인라인만</td><td><code>IAMFullAccess</code>, <code>gongcha-edit-silver-roles-policy</code></td></tr>
-<tr><td>원본 버킷 덮어쓰기·지우기</td><td>팀원 5명, <code>sesac20</code></td><td>그룹의 <code>AmazonS3FullAccess</code></td></tr>
-<tr><td>Glue 작업·워크플로 바꾸기</td><td><code>jmlee-user</code>, <code>jymoon-user</code>, <code>sesac20</code></td><td><code>AWSGlueConsoleFullAccess</code>, <code>gongcha-mwaa-serverless-policy</code></td></tr>
-<tr><td>Lambda, EventBridge, SNS 바꾸기</td><td><code>jmlee-user</code>, <code>sesac20</code>. <code>jymoon-user</code>는 12-15부터 모든 EventBridge 규칙과 Scheduler 일정(전에는 실버 규칙 <code>gongcha-dev-silver-*</code>만), SNS는 실버 주제(<code>gongcha-dev-silver-alerts</code>)만</td><td>각 서비스 FullAccess, <code>gongcha-silver-alarms-policy</code>, <code>gongcha-eventbridge-full-policy</code></td></tr>
-<tr><td>웹 배포(CloudFront, API, Cognito 사용자)</td><td><code>jmlee-user</code>, <code>sesac20</code></td><td>그룹 <code>gongcha-web-deploy</code></td></tr>
-<tr><td>Quick 사용자 관리</td><td><code>sesac20</code>(Quick 관리자), <code>whcho-user</code>(IAM <code>quicksight:*</code>, Quick 역할은 작성자). <code>jmlee-user</code>는 운영자 사용자(<code>gongcha-op-*</code>) 등록·삭제만</td><td><code>gongcha-quick-full-policy</code>, <code>gongcha-web-deploy-quick-users</code>, Quick 역할</td></tr>
-<tr><td>운영 대시보드 고치기</td><td>대시보드 소유자 <code>jmlee-user</code>(<code>build_dashboard.py</code> 실행), <code>sesac20</code>. <code>jymoon-user</code>도 같은 관리형 정책이 있어 자기 데이터 세트·대시보드는 만들 수 있다. 나머지 팀원은 운영 대시보드 보기만</td><td><code>AWSQuickSightAssetBundleImportPolicy</code>, 대시보드 권한</td></tr>
-<tr><td>SageMaker 학습</td><td><code>jymoon-user</code>, <code>sesac20</code></td><td><code>AmazonSageMakerFullAccess</code></td></tr>
-<tr><td>비용 조회(Cost Explorer)</td><td><code>jmlee-user</code>, <code>whcho-user</code>, <code>sesac20</code></td><td><code>gongcha-readonly-quick-cost-policy</code>, <code>gongcha-quick-full-policy</code></td></tr>
+<tr><td>원천 API 키(비밀값) 읽기</td><td><code>jmlee-user</code>, 학원 관리자</td><td><code>AWSSecretsManagerClientReadOnlyAccess</code>, 관리자</td></tr>
+<tr><td>IAM 역할·정책·사용자 바꾸기</td><td><code>jmlee-user</code>, 학원 관리자. <code>jymoon-user</code>는 실버·워크플로 역할 인라인만</td><td><code>IAMFullAccess</code>, <code>gongcha-edit-silver-roles-policy</code></td></tr>
+<tr><td>원본 버킷 덮어쓰기·지우기</td><td>팀원 5명, 학원 관리자</td><td>그룹의 <code>AmazonS3FullAccess</code></td></tr>
+<tr><td>Glue 작업·워크플로 바꾸기</td><td><code>jmlee-user</code>, <code>jymoon-user</code>, 학원 관리자</td><td><code>AWSGlueConsoleFullAccess</code>, <code>gongcha-mwaa-serverless-policy</code></td></tr>
+<tr><td>Lambda, EventBridge, SNS 바꾸기</td><td><code>jmlee-user</code>, 학원 관리자. <code>jymoon-user</code>는 12-15부터 모든 EventBridge 규칙과 Scheduler 일정(전에는 실버 규칙 <code>gongcha-dev-silver-*</code>만), SNS는 실버 주제(<code>gongcha-dev-silver-alerts</code>)만</td><td>각 서비스 FullAccess, <code>gongcha-silver-alarms-policy</code>, <code>gongcha-eventbridge-full-policy</code></td></tr>
+<tr><td>웹 배포(CloudFront, API, Cognito 사용자)</td><td><code>jmlee-user</code>, 학원 관리자</td><td>그룹 <code>gongcha-web-deploy</code></td></tr>
+<tr><td>Quick 사용자 관리</td><td>학원 관리자(Quick 관리자), <code>whcho-user</code>(IAM <code>quicksight:*</code>, Quick 역할은 작성자). <code>jmlee-user</code>는 운영자 사용자(<code>gongcha-op-*</code>) 등록·삭제만</td><td><code>gongcha-quick-full-policy</code>, <code>gongcha-web-deploy-quick-users</code>, Quick 역할</td></tr>
+<tr><td>운영 대시보드 고치기</td><td>대시보드 소유자 <code>jmlee-user</code>(<code>build_dashboard.py</code> 실행), 학원 관리자. <code>jymoon-user</code>도 같은 관리형 정책이 있어 자기 데이터 세트·대시보드는 만들 수 있다. 나머지 팀원은 운영 대시보드 보기만</td><td><code>AWSQuickSightAssetBundleImportPolicy</code>, 대시보드 권한</td></tr>
+<tr><td>SageMaker 학습</td><td><code>jymoon-user</code>, 학원 관리자</td><td><code>AmazonSageMakerFullAccess</code></td></tr>
+<tr><td>비용 조회(Cost Explorer)</td><td><code>jmlee-user</code>, <code>whcho-user</code>, 학원 관리자</td><td><code>gongcha-readonly-quick-cost-policy</code>, <code>gongcha-quick-full-policy</code></td></tr>
 </tbody></table></div>
 
 <h2 id="h-people-permissions-quick">Quick 사용자</h2>
@@ -3790,14 +3783,14 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <div class="scroll"><table>
 <thead><tr><th>사용자</th><th>Quick 역할</th><th>운영 대시보드 권한</th></tr></thead>
 <tbody>
-<tr><td><code>sesac20</code></td><td>관리자</td><td>소유자(동작 8개)</td></tr>
+<tr><td>학원 관리자</td><td>관리자</td><td>소유자(동작 8개)</td></tr>
 <tr><td><code>jmlee-user</code></td><td>작성자</td><td>소유자(동작 8개)</td></tr>
 <tr><td><code>bskim-user</code>, <code>hghong-user</code>, <code>jymoon-user</code>, <code>whcho-user</code></td><td>작성자</td><td>보기(동작 3개)</td></tr>
 </tbody></table></div>
 <p>운영자 Reader는 아직 0명이다. 등록 방법과 임베드 주소를 받는 길은 <a href="#quick-users">8장 Quick 사용자</a>에 있다.</p>
 
 <h2 id="h-people-permissions-cognito">운영자 웹 로그인(Cognito)</h2>
-<p>사용자 풀 <code>gongcha-dev-operators</code>(<code>ap-northeast-2_2Nr6LjnlO</code>)에는 팀원 5명의 계정이 있고 모두 확인됨(CONFIRMED) 상태다. 운영자용 <code>gongcha-op-*</code> 계정은 없다. 관리자만 계정을 만들 수 있고(<code>AllowAdminCreateUserOnly</code>), 비밀번호는 12자 이상에 소문자와 숫자가 들어가야 하며, 임시 비밀번호는 7일 동안 유효하다. 비밀번호 찾기는 관리자만 한다(<code>admin_only</code>). MFA와 토큰 수명은 <a href="#login">9장 로그인</a>에 있다.</p>
+<p>사용자 풀 <code>gongcha-dev-operators</code>(<code>{사용자 풀 ID}</code>)에는 팀원 5명의 계정이 있고 모두 확인됨(CONFIRMED) 상태다. 운영자용 <code>gongcha-op-*</code> 계정은 없다. 관리자만 계정을 만들 수 있고(<code>AllowAdminCreateUserOnly</code>), 비밀번호는 12자 이상에 소문자와 숫자가 들어가야 하며, 임시 비밀번호는 7일 동안 유효하다. 비밀번호 찾기는 관리자만 한다(<code>admin_only</code>). MFA와 토큰 수명은 <a href="#login">9장 로그인</a>에 있다.</p>
 
 <h2 id="h-people-permissions-account">계정 보호</h2>
 <div class="scroll"><table>
@@ -3807,7 +3800,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <tr><td>루트 계정</td><td><span class="tag ok">MFA 켜짐</span> 접근 키 0개</td></tr>
 <tr><td>IAM 사용자 접근 키</td><td><span class="tag ok">0개</span> CLI는 <code>aws login</code></td></tr>
 <tr><td>계정 비밀번호 정책</td><td><span class="tag no">없음</span> <code>get-account-password-policy</code>가 <code>NoSuchEntity</code></td></tr>
-<tr><td>학원 Organizations 정책(SCP)</td><td>범위를 확인하지 못했다(<a href="#account-naming">2장</a>)</td></tr>
+<tr><td>학원이 건 계정 정책(SCP)</td><td>범위를 확인하지 못했다(<a href="#account-naming">2장</a>)</td></tr>
 </tbody></table></div>
 </article>
 
@@ -3824,12 +3817,12 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <tr><td>실버 역할에 S3·Athena 전체 권한</td><td><code>gongcha-dev-glue-silver-role</code>에 관리형 <code>AmazonS3FullAccess</code>, <code>AmazonAthenaFullAccess</code>, <code>AWSGlueServiceRole</code>(<a href="#iam-roles">2장</a>)</td><td>인라인 정책이 정한 범위(원본 배치 읽기, <code>cleaned/</code> 쓰기) 밖의 모든 버킷을 쓰고 지울 수 있다. 실버 스크립트의 경로 실수가 원본·지도·웹 버킷까지 닿는다</td><td>실버 작업이 인라인 범위만 쓰는지 확인한 뒤 관리형 두 개를 떼면 된다</td><td>실버 담당 팀원</td></tr>
 <tr><td>SageMaker 역할에 S3 전체 권한</td><td><code>gongcha-dev-sagemaker-role</code>, 12-14 생성. <code>infra/README.md</code> 73행 “사용자 결정(넉넉하게)”</td><td>학습 작업이 계정의 모든 버킷을 쓰고 지울 수 있다</td><td>학습에 쓰는 접두사만 읽고 쓰는 인라인 정책으로 바꾸면 된다</td><td>SageMaker 사용자(<code>jymoon-user</code>)</td></tr>
 <tr><td>팀원 5명이 모든 버킷을 바꿀 수 있다</td><td>그룹 <code>gongcha-query-permissions</code>의 <code>AmazonS3FullAccess</code></td><td>원본을 실수로 지우거나 덮어쓸 수 있다. 원본은 밀려난 판이 7일 남아 그 안에는 되살릴 수 있다. 분석 버킷은 버전 관리가 없어 바로 사라진다</td><td>원본 버킷 정책에서 수집 역할 말고는 지우기를 거부하거나, 그룹을 읽기 전용으로 바꾸면 된다</td><td>인프라 담당</td></tr>
-<tr><td>쓰지 않는 실습 역할에 S3 전체 권한</td><td><code>sesac20-sagemaker</code>(마지막 사용 11-17), <code>jmlee-redshift-role</code>(마지막 사용 10-29). 둘 다 <code>AmazonS3FullAccess</code></td><td>그 서비스에서 이 역할을 고르면 공차 버킷 전체에 닿는다</td><td>쓰지 않는다면 지우면 된다</td><td>인프라 담당, 학원 관리자</td></tr>
+<tr><td>쓰지 않는 실습 역할에 S3 전체 권한</td><td>실습용 SageMaker 역할(마지막 사용 11-17), <code>jmlee-redshift-role</code>(마지막 사용 10-29). 둘 다 <code>AmazonS3FullAccess</code></td><td>그 서비스에서 이 역할을 고르면 공차 버킷 전체에 닿는다</td><td>쓰지 않는다면 지우면 된다</td><td>인프라 담당, 학원 관리자</td></tr>
 <tr><td>워크플로 역할에 없는 작업 이름</td><td><code>gongcha-dev-mwaa-role</code>의 <code>RunSilverRentTestJob</code>이 <code>gongcha-dev-silver-rent-test</code>를 가리킨다. 이 작업은 없다</td><td>같은 이름의 작업이 새로 생기면 워크플로가 바로 실행할 수 있다. 지금 닿는 곳은 없다</td><td>그 문장을 지우면 된다</td><td>실버 담당 팀원</td></tr>
 <tr><td>팀원 한 명이 IAM 전체 권한을 가짐</td><td><code>jmlee-user</code>의 <code>IAMFullAccess</code></td><td><code>IAMFullAccess</code>는 자기에게 어떤 정책이든 붙일 수 있어 사실상 관리자다</td><td>공차 역할·정책 이름(<code>gongcha-*</code>)만 다루는 정책에 권한 경계(Permissions Boundary)를 함께 걸면 된다</td><td>인프라 담당</td></tr>
 <tr><td>역할 정책 고치기 + 역할 넘기기</td><td><code>jymoon-user</code>는 실버·워크플로 역할의 인라인 정책을 직접 고치고(<code>PutRolePolicy</code>) 그 역할로 작업을 돌릴 수 있다(PassRole). <code>infra/README.md</code>에 “위험을 알고 부여했다”고 적혀 있다</td><td>역할에 넓은 정책을 써 넣고 그 역할로 작업을 돌리면 사실상 모든 권한을 얻을 수 있다</td><td>인라인 정책 직접 수정을 회수하거나 권한 경계를 건다</td><td>인프라 담당</td></tr>
 <tr><td>EventBridge·Scheduler 전체 권한(12-15)</td><td><code>jymoon-user</code>의 인라인 <code>gongcha-eventbridge-full-policy</code>: <code>events:*</code>, <code>schemas:*</code>, <code>scheduler:*</code>, <code>pipes:*</code>와 이 세 서비스로 모든 역할 넘기기(PassRole). <code>infra/README.md</code>에 “사용자 결정(전체 권한)”으로 적혀 있다</td><td>공차 알림 규칙과 5분 수집 일정(그룹 <code>gongcha-dev</code>)도 고치거나 지울 수 있다. 실수 하나로 실시간 수집이나 실패 메일이 멈출 수 있다. 실버 규칙만 허용하던 <code>gongcha-silver-alarms-policy</code>의 제한은 더 이상 의미가 없다</td><td>규칙·일정 이름을 <code>gongcha-dev-silver-*</code>로 좁히면 된다</td><td>인프라 담당</td></tr>
-<tr><td>학원 관리자 권한</td><td><code>sesac20</code>의 <code>AdministratorAccess</code>, 다른 계정이 쓰는 관리자 역할 2개(<a href="#data-exits">자료가 밖으로 나가는 길</a>)</td><td>계정 전체에 닿는다</td><td>공차가 바꿀 수 없다</td><td>학원 관리자</td></tr>
+<tr><td>학원 관리자 권한</td><td>학원 관리자 계정과 학원이 둔 관리 역할(<a href="#data-exits">자료가 밖으로 나가는 길</a>)</td><td>계정 전체에 닿는다</td><td>공차가 바꿀 수 없다</td><td>학원 관리자</td></tr>
 </tbody></table></div>
 
 <h2 id="h-known-risks-open">공개되거나 밖으로 나가는 것</h2>
@@ -3849,7 +3842,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <tr><td>사용자 풀 삭제 보호 꺼짐</td><td><code>DeletionProtection</code> <code>INACTIVE</code></td><td>실수로 풀을 지우면 계정이 모두 사라지고 웹 설정을 다시 해야 한다</td><td>삭제 보호를 켜면 된다</td><td>인프라 담당</td></tr>
 <tr><td>계정 비밀번호 정책 없음</td><td><code>get-account-password-policy</code> → <code>NoSuchEntity</code></td><td>IAM 사용자가 짧은 비밀번호를 쓸 수 있다. 6명 모두 MFA가 있어 영향은 작다</td><td>길이·종류 규칙을 정하면 된다</td><td>학원 관리자</td></tr>
 <tr><td>계정 단위 공개 차단 없음</td><td><code>s3control get-public-access-block</code> → <code>NoSuchPublicAccessBlockConfiguration</code>. 버킷 5개는 각각 켜져 있다</td><td>새 버킷을 만들 때 공개 차단을 끄면 그 버킷은 공개될 수 있다</td><td>계정 단위로 켜면 된다</td><td>학원 관리자</td></tr>
-<tr><td>분석 버킷에 HTTPS 전용 정책 없음</td><td><code>s3api get-bucket-policy --bucket gongcha-dev-analytics-786221173318</code> → <code>NoSuchBucketPolicy</code>. 다른 주요 버킷 4개에는 <code>DenyInsecureTransport</code>가 있다(<a href="#s3-buckets">2장 S3 버킷</a>)</td><td>암호화하지 않은 HTTP 요청도 IAM 권한만 있으면 받아들인다</td><td>다른 버킷과 같은 정책을 붙이면 된다</td><td>인프라 담당</td></tr>
+<tr><td>분석 버킷에 HTTPS 전용 정책 없음</td><td><code>s3api get-bucket-policy --bucket gongcha-dev-analytics-{account_id}</code> → <code>NoSuchBucketPolicy</code>. 다른 주요 버킷 4개에는 <code>DenyInsecureTransport</code>가 있다(<a href="#s3-buckets">2장 S3 버킷</a>)</td><td>암호화하지 않은 HTTP 요청도 IAM 권한만 있으면 받아들인다</td><td>다른 버킷과 같은 정책을 붙이면 된다</td><td>인프라 담당</td></tr>
 <tr><td>원천 API 키 자동 교체 없음</td><td><code>gongcha/dev/source-api-keys</code>의 자동 교체 꺼짐. 마지막 변경 12-07</td><td>키가 새도 다음 수동 교체 때까지 쓸 수 있다</td><td><a href="#secrets">2장 API 키 관리</a>의 “키를 바꾸는 방법”을 따른다</td><td>인프라 담당</td></tr>
 </tbody></table></div>
 
@@ -3860,13 +3853,13 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <tr><td>웹 요청 기록과 방화벽 없음</td><td>CloudFront 로그 꺼짐, WAF(웹 방화벽) 없음, API 단계 <code>$default</code>에 접속 로그 없음</td><td>이상한 요청이 와도 나중에 누가 언제 무엇을 받았는지 볼 수 없다. API는 초당 10건·동시 실행 5로 비용이 막혀 있다</td><td>CloudFront 표준 로그나 API 접속 로그를 켜면 된다</td><td>인프라 담당</td></tr>
 <tr><td>보존 기간 없는 로그 그룹 7개</td><td><code>/aws-glue/jobs/error</code>, <code>/aws-glue/jobs/output</code>, <code>/aws-glue/jobs/logs-v2</code>, 워크플로 그룹 3개(이미 지운 quarterly 포함), <code>/aws/sagemaker/TrainingJobs</code></td><td>로그가 지워지지 않고 쌓인다. 가장 큰 <code>/aws-glue/jobs/error</code>는 1.99GB다</td><td>그룹마다 보존 기간을 정하면 된다(<a href="#logs">로그</a>)</td><td><code>/aws-glue/jobs/*</code>는 실버 담당 팀원, <code>/aws/sagemaker/TrainingJobs</code>는 SageMaker 사용자(<code>jymoon-user</code>), 워크플로 그룹 3개는 인프라 담당</td></tr>
 <tr><td>아무것도 잡지 않는 실버 알림 규칙 1개</td><td><code>gongcha-dev-silver-manual-failure</code>(작업 <code>gongcha-dev-silver-manual</code> 없음). 같은 처지였던 <code>gongcha-dev-silver-task-failure</code>는 12-15 오후 조회에서 없었다</td><td>이 규칙으로는 알림이 오지 않는다. 실버 실패는 다른 실버 규칙 3개가 잡는다(<a href="#alerts">알림</a>)</td><td>쓰지 않으면 지우면 된다</td><td>실버 담당 팀원</td></tr>
-<tr><td>이 문서를 쓴 계정으로는 감사 기록을 볼 수 없음</td><td><code>jmlee-user</code>로 <code>cloudtrail:LookupEvents</code>, <code>DescribeTrails</code>, <code>cloudwatch:DescribeAlarmHistory</code>가 거부됐다</td><td>누가 언제 권한이나 자원을 바꿨는지 확인하지 못했다. 추적(trail)이 있는지도 모른다</td><td><code>sesac20</code>으로 CloudTrail 설정을 확인하면 된다</td><td>학원 관리자</td></tr>
+<tr><td>이 문서를 쓴 계정으로는 감사 기록을 볼 수 없음</td><td><code>jmlee-user</code>로 <code>cloudtrail:LookupEvents</code>, <code>DescribeTrails</code>, <code>cloudwatch:DescribeAlarmHistory</code>가 거부됐다</td><td>누가 언제 권한이나 자원을 바꿨는지 확인하지 못했다. 추적(trail)이 있는지도 모른다</td><td>학원 관리자 계정으로 CloudTrail 설정을 확인하면 된다</td><td>학원 관리자</td></tr>
 </tbody></table></div>
 
 <h2 id="h-known-risks-unknown">확인하지 못한 것</h2>
 <div class="note warn"><ul>
 <li>CloudTrail 추적이 있는지, 몇 일치 기록이 남는지(위 표 마지막 줄).</li>
-<li>학원 Organizations 정책(SCP)이 이 계정에서 무엇을 막는지.</li>
+<li>학원이 건 계정 정책(SCP)이 이 계정에서 무엇을 막는지.</li>
 <li>VWorld가 키를 발급 도메인에서만 받는지. <code>13_web.sh</code>에 “배포 도메인으로 발급받은 키”라고만 적혀 있고 다른 도메인에서 시험하지 않았다.</li>
 <li>서울 열린데이터광장 API가 HTTPS를 받는지.</li>
 </ul></div>
@@ -3980,9 +3973,9 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <tr><td><code>/aws/lambda/gongcha-dev-map-publisher</code></td><td>지도 갱신. 회차마다 JSON 한 줄. <code>status</code>는 <code>published</code>, <code>skipped_not_newer</code>, <code>skipped_stale</code>, 알림에 회차가 없으면 <code>no_round</code>다. <code>published</code> 줄에는 <code>round</code>, <code>judged</code>(이 회차에서 정각 판정을 새로 했나), <code>hour_at</code>, <code>supply</code>(보충할 곳 수), <code>bytes</code>·<code>gzip_bytes</code>(게시본 크기), <code>unknown</code>(기준 없는 대여소 수), <code>ms</code>(걸린 시간)가 있다. 버린 줄(<code>skipped_not_newer</code>·<code>skipped_stale</code>)에는 <code>round</code>와 함께 지금 게시된 회차(<code>published</code>)나 같은 재고가 이어진 회차 수(<code>same_previous_rounds</code>)가, <code>no_round</code> 줄에는 받은 알림 원문(<code>event</code>)이 붙는다</td><td>14일</td><td>0.4MB</td><td><code>12_map.sh</code></td></tr>
 <tr><td><code>/aws/lambda/gongcha-dev-api</code></td><td>운영자 웹의 조회 API</td><td>14일</td><td>0MB(집계 전)</td><td><code>13_web.sh</code></td></tr>
 <tr><td><code>/aws/mwaa-serverless/gongcha-dev</code></td><td>워크플로 공용 그룹. 일부 실행의 태스크 로그가 여기 있다(예: 12-08 03:00 매일 실행). 마지막 이벤트는 12-09</td><td>14일</td><td>0.2MB</td><td><code>08_mwaa_workflows.sh</code></td></tr>
-<tr><td><code>/aws/mwaa-serverless/gongcha-dev-batch-daily-yLlvdyBiZo/</code></td><td>매일 워크플로의 태스크 로그(12-07·12-12 실행 등). 스트림 이름 <code>workflow_id=…/run_id=&lt;실행 ID&gt;/task_id=&lt;태스크&gt;/attempt=&lt;시도&gt;.log</code></td><td>없음</td><td>0.3MB</td><td>MWAA Serverless</td></tr>
-<tr><td><code>/aws/mwaa-serverless/gongcha-dev-batch-monthly-XkBYtTufDP/</code></td><td>매월 워크플로의 태스크 로그(같은 이름 규칙)</td><td>없음</td><td>0.1MB</td><td>MWAA Serverless</td></tr>
-<tr><td><code>/aws/mwaa-serverless/gongcha-dev-batch-quarterly-vSecZJc8mo/</code></td><td>지금은 없는 분기 워크플로의 그룹(12-09 생성)</td><td>없음</td><td>0MB</td><td>MWAA Serverless</td></tr>
+<tr><td><code>/aws/mwaa-serverless/gongcha-dev-batch-daily-{워크플로 ID}/</code></td><td>매일 워크플로의 태스크 로그(12-07·12-12 실행 등). 스트림 이름 <code>workflow_id=…/run_id=&lt;실행 ID&gt;/task_id=&lt;태스크&gt;/attempt=&lt;시도&gt;.log</code></td><td>없음</td><td>0.3MB</td><td>MWAA Serverless</td></tr>
+<tr><td><code>/aws/mwaa-serverless/gongcha-dev-batch-monthly-{워크플로 ID}/</code></td><td>매월 워크플로의 태스크 로그(같은 이름 규칙)</td><td>없음</td><td>0.1MB</td><td>MWAA Serverless</td></tr>
+<tr><td><code>/aws/mwaa-serverless/gongcha-dev-batch-quarterly-{워크플로 ID}/</code></td><td>지금은 없는 분기 워크플로의 그룹(12-09 생성)</td><td>없음</td><td>0MB</td><td>MWAA Serverless</td></tr>
 <tr><td><code>/aws-glue/jobs/output</code></td><td>실버 Spark 작업(<code>gongcha-dev-silver-batch</code>)의 출력. <code>batch.py</code>가 남기는 이벤트 JSON</td><td>없음</td><td>5.9MB</td><td>Glue</td></tr>
 <tr><td><code>/aws-glue/jobs/error</code></td><td>실버 Spark의 실행 로그(드라이버·실행기). 오류만이 아니라 Spark 로그 전부</td><td>없음</td><td>1,992.9MB</td><td>Glue</td></tr>
 <tr><td><code>/aws-glue/jobs/logs-v2</code></td><td>Glue 연속 로깅용 그룹. 비어 있다</td><td>없음</td><td>0MB</td><td>Glue</td></tr>
@@ -4055,7 +4048,7 @@ fields @timestamp, source, partition, rows, outcome
 <tr><td>12-07 03:00~03:08<br>매일</td><td>태스크 <code>collect_culture_events</code>가 두 번(03:01, 03:07) 실패해 워크플로 실패</td><td>Glue 오류 로그: “--source must be one of rent, stock_hourly, …”. 문화행사 원천을 12-03에 쓰지 않기로 하고 수집 코드에서 뺐는데, 배포된 워크플로 정의에는 태스크가 남아 있었다</td><td>다른 수집 태스크는 성공했다</td><td>정의에서 태스크를 뺐다. 지금 매일 워크플로에 이 태스크는 없다(3장 <a href="#workflows">워크플로 정의</a>)</td></tr>
 <tr><td>12-07 04:00~04:11<br>매월</td><td><code>kma_aws_daily</code> 첫 시도가 04:01:10에 실패(168초)</td><td>기상청 응답 지연(구성현황 3.5)</td><td>재시도에서 성공해 워크플로는 성공(11분 24초). 수집 실패 메일은 1통 갔을 것이다</td><td>없음</td></tr>
 <tr><td>12-08 03:00~03:10<br>매일</td><td>태스크 <code>silver_rent</code>가 03:04:56과 재시도 03:10:37(03:10:42 종료)에 각 10초 만에 실패</td><td>태스크 로그(이 실행은 공용 그룹 <code>/aws/mwaa-serverless/gongcha-dev</code>에 있다): 워크플로 실행 역할 <code>gongcha-dev-mwaa-role</code>에 <code>gongcha-dev-silver-batch</code>의 <code>glue:GetJob</code> 권한이 없음(AccessDeniedException)</td><td>수집 3개는 성공. 그날 실버 대여 정제가 돌지 않았다. 지금 실버 대여 테이블에는 12-07이 있다(12-11에 다시 쓴 파일)</td><td>12-09 실행은 성공. 이때의 태스크 이름(<code>silver_rent</code>)은 지금 쓰지 않는다</td></tr>
-<tr><td>12-10 03:01<br>매일</td><td>워크플로가 태스크를 하나도 시작하지 못하고 실패(<code>i7O32wEswETqvtn</code>)</td><td><code>get-workflow-run</code> 오류: “DAG template rendering failed: 'dag_run' is undefined”. 실버 태스크를 붙이던 배포 정의의 템플릿 변수 오류</td><td>그날 새벽 수집·실버가 모두 돌지 않았고, 매일 수집 성공 없음 경보가 울렸다</td><td>12-10 오후 정의를 고쳐 수동 실행했다. 15:47 수동 실행(실버 단계에서 실패)의 수집 태스크가 성공해 15:51에 경보가 OK로 돌아왔고, 워크플로 전체가 성공한 것은 12-11 03:00 예약 실행부터다.</td></tr>
+<tr><td>12-10 03:01<br>매일</td><td>워크플로가 태스크를 하나도 시작하지 못하고 실패(실행 ID 생략)</td><td><code>get-workflow-run</code> 오류: “DAG template rendering failed: 'dag_run' is undefined”. 실버 태스크를 붙이던 배포 정의의 템플릿 변수 오류</td><td>그날 새벽 수집·실버가 모두 돌지 않았고, 매일 수집 성공 없음 경보가 울렸다</td><td>12-10 오후 정의를 고쳐 수동 실행했다. 15:47 수동 실행(실버 단계에서 실패)의 수집 태스크가 성공해 15:51에 경보가 OK로 돌아왔고, 워크플로 전체가 성공한 것은 12-11 03:00 예약 실행부터다.</td></tr>
 <tr><td>12-12 03:00~03:24<br>매일</td><td><code>preprocess_validate_silver_stock_hourly</code>가 03:15:29와 재시도 03:23:14에 실패</td><td>“station_live membership changed; full --partition all rebuild required”. 12-12 자정 회차의 대여소 수가 2,745곳으로 잠시 줄었다</td><td>재고 실버와 골드가 돌지 않았다. 12-11 재고가 빈 채로 남아 골드는 12-13·12-14에 그날을 비운 채 게시했다</td><td>12-13 실행은 성공. 12-14 14:11~14:16에 12-11 재고(69,897행)를 손으로 게시했다. 골드에 날짜별 보충 검증을 더했다(예약 실행에서는 12-16부터 돈다). 자세히: 5장 <a href="#silver-failure">실버가 실패하면</a>, 6장 <a href="#gold-validation">검증</a></td></tr>
 <tr><td>12-15 03:00~03:25<br>매일</td><td><code>preprocess_validate_silver_stock_hourly</code>가 03:16:10과 재시도 03:23:36에 실패. 워크플로 실패(03:25:50)</td><td>12-12와 같은 오류 “station_live membership changed; full --partition all rebuild required”. 12-15 자정 회차의 대여소가 2,745곳으로, 12-14 자정(2,746곳)에 있던 <code>ST-2841</code>이 빠졌다</td><td>수집 5개 원천과 대여 실버(12-14)는 성공했다. 재고 실버 publish·catalog와 골드 <code>build_mart</code>는 <code>UPSTREAM_FAILED</code>로 돌지 않았다. 마트·지도 기준값·게시일은 12-14 15:59 실행판(자료 12-13까지)에 머물렀다</td><td>실버 담당이 09:26에 제외 목록(307곳)의 대여소가 자정 회차에 다시 나타날 때만 멈추도록 <code>batch.py</code>를 고쳐 새 판 폴더 <code>20261215_stock_exclusion_guard</code>에 올렸다(09:27부터 작업이 사용). 09:27~09:32에 12-14 재고를 손으로 게시했고, 11:38 골드 직접 실행(<code>20261215T023808</code>)이 12-14까지 게시했다. 12-16부터 매일 실행이 다시 성공한다. 자세히: 5장 <a href="#silver-failure">실버가 실패하면</a></td></tr>
 </tbody></table></div>
@@ -4103,9 +4096,9 @@ fields @timestamp, source, partition, rows, outcome
 <div class="meta"><span>기준일 2026-12-14</span><span>근거: <code>infra/09_alerts.sh</code>·<code>alerts/*.txt</code>, 경보 설명, 3~9장, <code>aws mwaa-serverless</code>·<code>glue</code>·<code>logs</code>·<code>quicksight</code>·<code>ce</code> 명령 도움말과 12-14 실행 결과</span></div>
 
 <p>아래 명령의 공통 값이다.</p>
-<pre><code>DAILY=arn:aws:airflow-serverless:ap-northeast-2:786221173318:workflow/gongcha-dev-batch-daily-yLlvdyBiZo
-MONTHLY=arn:aws:airflow-serverless:ap-northeast-2:786221173318:workflow/gongcha-dev-batch-monthly-XkBYtTufDP
-RAW=s3://gongcha-dev-raw-786221173318</code></pre>
+<pre><code>DAILY=arn:aws:airflow-serverless:ap-northeast-2:{account_id}:workflow/gongcha-dev-batch-daily-{워크플로 ID}
+MONTHLY=arn:aws:airflow-serverless:ap-northeast-2:{account_id}:workflow/gongcha-dev-batch-monthly-{워크플로 ID}
+RAW=s3://gongcha-dev-raw-{account_id}</code></pre>
 
 <div class="scroll"><table>
 <thead><tr><th>받은 것·본 것</th><th>먼저 볼 곳</th><th>절</th></tr></thead>
@@ -4128,8 +4121,8 @@ RAW=s3://gongcha-dev-raw-786221173318</code></pre>
   --query 'sort_by(WorkflowRuns,&amp;RunDetailSummary.CreatedOn)[-5:].[RunId,RunType,RunDetailSummary.Status,RunDetailSummary.StartedAt]' --output table</code></pre></li>
 <li><span class="what">실패한 태스크 찾기</span><code>TaskInstanceId</code> 끝의 숫자가 시도 번호다. <code>UP_FOR_RETRY</code>는 첫 시도 실패, <code>FAILED</code>는 마지막 실패다.<pre><code>aws mwaa-serverless list-task-instances --workflow-arn $DAILY --run-id &lt;실행 ID&gt; \
   --query 'TaskInstances[].[TaskInstanceId,Status,DurationInSeconds]' --output table</code></pre></li>
-<li><span class="what">태스크 로그 보기</span>태스크 로그에 Glue 실행 ID(<code>jr_…</code>)와 예외가 있다.<pre><code>aws logs filter-log-events --log-group-name /aws/mwaa-serverless/gongcha-dev-batch-daily-yLlvdyBiZo/ \
-  --log-stream-name-prefix "workflow_id=gongcha-dev-batch-daily-yLlvdyBiZo/run_id=&lt;실행 ID&gt;/task_id=&lt;태스크&gt;/" \
+<li><span class="what">태스크 로그 보기</span>태스크 로그에 Glue 실행 ID(<code>jr_…</code>)와 예외가 있다.<pre><code>aws logs filter-log-events --log-group-name /aws/mwaa-serverless/gongcha-dev-batch-daily-{워크플로 ID}/ \
+  --log-stream-name-prefix "workflow_id=gongcha-dev-batch-daily-{워크플로 ID}/run_id=&lt;실행 ID&gt;/task_id=&lt;태스크&gt;/" \
   --filter-pattern '"error"' --query 'events[].message' --output text</code></pre>스트림이 없으면 같은 이름으로 공용 그룹 <code>/aws/mwaa-serverless/gongcha-dev</code>에서 찾는다. 12-08 03:00 실행의 로그는 그쪽에 있었다.</li>
 <li><span class="what">태스크 종류로 나누기</span><code>collect_*</code>이면 ‘수집 Glue 실패 메일’, <code>*_silver_*</code>이면 ‘실버 실패’, <code>build_mart</code>이면 ‘골드 실패’로 간다. 태스크가 Glue를 부르기 전에 실패하면(12-08의 권한 오류처럼) Glue 실행이 없으니 태스크 로그의 예외가 원인이다.</li>
 <li><span class="what">다시 돌릴지 정하기</span>수집·실버 태스크는 재시도 1회까지 이미 했고, 골드 <code>build_mart</code>는 재시도가 없다. 원인을 고친 뒤 실패한 부분만 다시 돌리는 것이 기본이다. 워크플로 전체를 다시 돌리면 수집·실버·골드가 처음부터 다시 돈다. 수집은 이미 저장한 구간을 같은 내용으로 덮어쓰지만, 그날 대여 실버가 이미 게시됐으면 <code>publish_silver_rent</code>가 “Rent partition already exists”로 막힌다. 그래서 실버·골드만 실패한 날에는 전체 대신 그 작업만 다시 돌린다. <code>max_active_runs: 1</code>이라 다른 실행이 돌고 있으면 기다린다. <span class="tag no">사람이 판단해서 실행</span><pre><code>aws mwaa-serverless start-workflow-run --workflow-arn $DAILY</code></pre></li>
@@ -4181,7 +4174,7 @@ aws glue start-job-run --job-name gongcha-dev-etl-mart --arguments '{"--export-o
 
 <h2 id="h-runbook-map">지도가 멈췄을 때</h2>
 <ol class="steps">
-<li><span class="what">지도 파일 시각</span>5분마다 바뀌어야 한다. 출력 시각은 UTC다(한국 시각은 +9시간). 아래 로그 명령의 시각도 UTC다.<pre><code>aws s3api head-object --bucket gongcha-dev-map-786221173318 --key live/latest.json \
+<li><span class="what">지도 파일 시각</span>5분마다 바뀌어야 한다. 출력 시각은 UTC다(한국 시각은 +9시간). 아래 로그 명령의 시각도 UTC다.<pre><code>aws s3api head-object --bucket gongcha-dev-map-{account_id} --key live/latest.json \
   --query '[LastModified,ContentLength]'</code></pre></li>
 <li><span class="what">원본 회차 파일</span>원본에 새 회차가 있는지 본다. 없으면 수집 쪽, 있으면 지도 갱신 쪽 문제다.<pre><code>aws s3 ls $RAW/raw/live/station_live/dt=$(TZ=Asia/Seoul date +%F)/ --recursive | tail -3
 aws s3 ls $RAW/raw/live_status/station_live/failed/dt=$(TZ=Asia/Seoul date +%F)/</code></pre></li>
@@ -4196,15 +4189,15 @@ aws s3 ls $RAW/raw/live_status/station_live/failed/dt=$(TZ=Asia/Seoul date +%F)/
 <tr><td>지도 점이 대부분 ‘판정 없음’이고 상태가 <code>no_weather</code></td><td>그 기상 지점의 오늘 비나 기온을 못 정했다. 비는 최근 60분 안의 매분 기상 파일에, 기온은 지난 24시간 정각 파일에 그 지점 값이 하나도 없으면 못 정한다</td><td>기상청 수집 실패 기록 <code>raw/live_status/kma_aws_minute/failed/</code>를 본다. 실패 기록도 없는데 파일이 없으면 일정 <code>gongcha-dev-kma_aws_minute-5min</code>의 상태와 수집 Lambda 로그의 시간 초과를 본다. 수집이 돌아오면 다음 정각 판정부터 풀린다</td></tr>
 </tbody></table></li>
 <li><span class="what">확인 명령</span>모두 읽기만 한다. 지도 게시본은 gzip으로 저장돼 있어 풀어서 본다. 기준값 표지는 압축하지 않았다.<pre><code># 원본 버킷 알림에 지도 항목이 있는지 (["gongcha-map-publisher"]가 나와야 한다)
-aws s3api get-bucket-notification-configuration --bucket gongcha-dev-raw-786221173318 \
+aws s3api get-bucket-notification-configuration --bucket gongcha-dev-raw-{account_id} \
   --query 'LambdaFunctionConfigurations[].Id'
 # 지도 Lambda 최근 30분 로그
 aws logs tail /aws/lambda/gongcha-dev-map-publisher --since 30m --format short
 # 지금 게시본: 회차, 판정 시각, 판정에 쓴 기준값, 보충할 곳 수
-aws s3 cp s3://gongcha-dev-map-786221173318/live/latest.json - | gunzip | python3 -c \
+aws s3 cp s3://gongcha-dev-map-{account_id}/live/latest.json - | gunzip | python3 -c \
   'import json,sys; d=json.load(sys.stdin); j=d["judgment"]; print(d["round"], j["hour_at"], j["base_run_id"], len(j["supply_order"]))'
 # 지금 기준값 표지
-aws s3 cp s3://gongcha-dev-map-786221173318/base/latest.json - | python3 -m json.tool | head -20</code></pre></li>
+aws s3 cp s3://gongcha-dev-map-{account_id}/base/latest.json - | python3 -m json.tool | head -20</code></pre></li>
 <li><span class="what">다시 실행</span>원인을 고친 뒤 시험하거나 메울 때만 쓴다. 수집 Lambda는 지금 시각의 회차가 된다. 지도 Lambda는 회차를 주어 부르는데, 지금 게시본보다 새 회차만 게시하고 같거나 지난 회차는 <code>skipped_not_newer</code>로 버린다. 그래서 알림이 빠져 놓친 최신 회차를 게시할 때만 쓸모가 있다. 기준값 내보내기는 마트를 다시 만들지 않고 지금 마트에서 파일만 다시 쓴다. <span class="tag no">사람이 판단해서 실행</span><pre><code>aws lambda invoke --function-name gongcha-dev-live-collector --cli-binary-format raw-in-base64-out \
   --payload '{"source":"station_live"}' out.json
 aws lambda invoke --function-name gongcha-dev-map-publisher --cli-binary-format raw-in-base64-out \
@@ -4218,12 +4211,12 @@ aws glue start-job-run --job-name gongcha-dev-etl-mart --arguments '{"--export-o
 <table class="stack">
 <thead><tr><th>증상</th><th>확인과 대응</th></tr></thead>
 <tbody>
-<tr><td>비밀번호를 잊음, 임시 비밀번호 7일이 지남</td><td>비밀번호 찾기는 관리자만 할 수 있다(9장 <a href="#login">로그인</a>). 사용자 상태를 보고 새 임시 비밀번호를 준다. 사용자는 첫 로그인 때 바꾼다. 임시 비밀번호는 메일이나 문서에 남기지 않고 직접 전한다. <span class="tag no">사람이 판단해서 실행</span><pre><code>aws cognito-idp admin-get-user --user-pool-id ap-northeast-2_2Nr6LjnlO --username &lt;이름&gt; \
+<tr><td>비밀번호를 잊음, 임시 비밀번호 7일이 지남</td><td>비밀번호 찾기는 관리자만 할 수 있다(9장 <a href="#login">로그인</a>). 사용자 상태를 보고 새 임시 비밀번호를 준다. 사용자는 첫 로그인 때 바꾼다. 임시 비밀번호는 메일이나 문서에 남기지 않고 직접 전한다. <span class="tag no">사람이 판단해서 실행</span><pre><code>aws cognito-idp admin-get-user --user-pool-id {사용자 풀 ID} --username &lt;이름&gt; \
   --query '[UserStatus,Enabled]'
-aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO \
+aws cognito-idp admin-set-user-password --user-pool-id {사용자 풀 ID} \
   --username &lt;이름&gt; --password '&lt;임시 비밀번호&gt;' --no-permanent</code></pre></td></tr>
 <tr><td>로그인은 되는데 금방 다시 로그인 화면으로 감</td><td>새 탭은 로그인 정보를 따로 가진다. 액세스 토큰은 60분, 갱신 토큰은 12시간이다. 12시간이 지나면 다시 로그인한다(9장 <a href="#login">로그인</a>)</td></tr>
-<tr><td>화면 파일이 안 뜸</td><td>CloudFront 주소 <code>https://d15dww9dukbqr9.cloudfront.net</code>가 응답하는지, 웹 버킷에 파일이 있는지 본다. 다시 올리는 방법은 9장 <a href="#web-scripts">13_web.sh·14_operators.sh</a>에 있다</td></tr>
+<tr><td>화면 파일이 안 뜸</td><td>CloudFront 주소 <code>https://{배포 주소}.cloudfront.net</code>가 응답하는지, 웹 버킷에 파일이 있는지 본다. 다시 올리는 방법은 9장 <a href="#web-scripts">13_web.sh·14_operators.sh</a>에 있다</td></tr>
 <tr><td>지도만 비고 순위·숫자가 없음</td><td>지도 파일 문제다. 위 ‘지도가 멈췄을 때’를 본다</td></tr>
 </tbody></table>
 
@@ -4232,7 +4225,7 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <thead><tr><th>증상</th><th>확인과 대응</th></tr></thead>
 <tbody>
 <tr><td>그래프 자리에 안내 문구, API가 403</td><td>로그인 이름과 같은 Quick 사용자가 없다. 지금 운영자 Reader는 0명이고, 그래프는 팀원 Author 5명으로만 볼 수 있다(8장 <a href="#quick-users">사용자와 공유</a>). 운영자를 들이는 것은 사용자당 월 $3이 드는 결정이다</td></tr>
-<tr><td>그래프가 어제 자료가 아님</td><td>각 시트의 ‘분석 자료 ○○까지’ 칸을 본다. 골드가 실패했으면 ‘골드 실패’로 간다. 골드는 성공했는데 그래프가 오래됐으면 SPICE 새로고침을 본다<pre><code>aws quicksight list-ingestions --aws-account-id 786221173318 --data-set-id gongcha-dash-slot --max-results 5 \
+<tr><td>그래프가 어제 자료가 아님</td><td>각 시트의 ‘분석 자료 ○○까지’ 칸을 본다. 골드가 실패했으면 ‘골드 실패’로 간다. 골드는 성공했는데 그래프가 오래됐으면 SPICE 새로고침을 본다<pre><code>aws quicksight list-ingestions --aws-account-id {account_id} --data-set-id gongcha-dash-slot --max-results 5 \
   --query 'Ingestions[].[CreatedTime,IngestionStatus,RowInfo.RowsIngested,ErrorInfo.Message]'</code></pre></td></tr>
 <tr><td>새로고침이 실패했거나 골드를 다시 만든 뒤</td><td>9개 데이터 세트를 한 번 더 읽는다(각 1분 안쪽). <span class="tag no">사람이 판단해서 실행</span><pre><code>python infra/quick/build_dashboard.py ingest</code></pre></td></tr>
 </tbody></table>
@@ -4273,10 +4266,10 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <tr><td>매일 워크플로</td><td>오늘 03:00 <code>SCHEDULED</code> 실행이 <code>SUCCESS</code></td><td><code>aws mwaa-serverless list-workflow-runs --workflow-arn $DAILY --query 'sort_by(WorkflowRuns,&amp;RunDetailSummary.CreatedOn)[-1].[RunType,RunDetailSummary.Status,RunDetailSummary.StartedAt]'</code>(시각은 UTC, 03:00 KST = 전날 18:00 UTC)</td></tr>
 <tr><td>골드 게시</td><td><code>mart_build_log</code>의 마지막 <code>published</code>가 오늘이고 자료 끝 날이 어제. Quick 시트의 ‘분석 자료 ○○까지’ 칸으로도 본다</td><td>6장 <a href="#gold-validation">검증</a>의 조회</td></tr>
 <tr><td>SPICE 새로고침</td><td>오늘 05:00쯤 적재가 <code>COMPLETED</code></td><td>11개를 한 번에 본다(대응 절차의 명령은 <code>slot</code> 하나만 본다)<pre><code>for k in slot week station month dist trip transit weather log closure clssel; do echo -n "$k: "
-  aws quicksight list-ingestions --aws-account-id 786221173318 --data-set-id gongcha-dash-$k \
+  aws quicksight list-ingestions --aws-account-id {account_id} --data-set-id gongcha-dash-$k \
     --max-results 1 --query 'Ingestions[0].[CreatedTime,IngestionStatus]' --output text; done</code></pre></td></tr>
 <tr><td>경보 상태</td><td>다섯 경보 모두 OK</td><td><code>aws cloudwatch describe-alarms --query 'MetricAlarms[].[AlarmName,StateValue,StateUpdatedTimestamp]'</code></td></tr>
-<tr><td>지도</td><td><code>live/latest.json</code>의 수정 시각이 5분 안쪽</td><td><code>aws s3api head-object --bucket gongcha-dev-map-786221173318 --key live/latest.json</code>(<code>LastModified</code>는 UTC, +9시간)</td></tr>
+<tr><td>지도</td><td><code>live/latest.json</code>의 수정 시각이 5분 안쪽</td><td><code>aws s3api head-object --bucket gongcha-dev-map-{account_id} --key live/latest.json</code>(<code>LastModified</code>는 UTC, +9시간)</td></tr>
 </tbody></table></div>
 
 <h2 id="h-routine-checks-weekly">매주</h2>
@@ -4297,7 +4290,7 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <tr><td>매월 워크플로</td><td>매월 7일 02:10 뒤(실버까지 약 61분 걸린다). 실행이 아예 없어도 메일이 없다</td><td><code>aws mwaa-serverless list-workflow-runs --workflow-arn $MONTHLY --query 'sort_by(WorkflowRuns,&amp;RunDetailSummary.CreatedOn)[-3:]'</code></td></tr>
 <tr><td>청구</td><td>월초에 지난달, 월중에 이번 달</td><td>Cost Explorer(<a href="#runbook">대응 절차</a>의 ‘비용이 튈 때’). 예산 $100과 비교는 콘솔</td></tr>
 <tr><td>키 만료</td><td>VWorld 키 2027-06-14 전 연장. 원천 키 두 개는 발급처 사이트에서 기한을 확인</td><td><a href="#runbook">대응 절차</a>의 ‘키가 만료될 때’</td></tr>
-<tr><td>사람과 권한</td><td>운영자 계정, Quick 사용자 수(Reader는 1명당 월 $3)</td><td><code>aws cognito-idp list-users --user-pool-id ap-northeast-2_2Nr6LjnlO</code>, <code>aws quicksight list-users --aws-account-id 786221173318 --namespace default</code></td></tr>
+<tr><td>사람과 권한</td><td>운영자 계정, Quick 사용자 수(Reader는 1명당 월 $3)</td><td><code>aws cognito-idp list-users --user-pool-id {사용자 풀 ID}</code>, <code>aws quicksight list-users --aws-account-id {account_id} --namespace default</code></td></tr>
 </tbody></table></div>
 
 <h2 id="h-routine-checks-console">콘솔에서만 볼 수 있는 것</h2>
@@ -4565,7 +4558,7 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <thead><tr><th>청구 항목</th><th>12월 하루</th><th>월로 보면</th><th>내용</th></tr></thead>
 <tbody>
 <tr><td><code>Amazon-Q-QS-Fee</code></td><td class="n">$8.0645</td><td class="n">$250</td><td>계정 단위 월 요금(사용자 수와 무관, 항목 이름에 Amazon Q가 붙어 있다). 11월에는 하루 $8.333(30일로 $250)</td></tr>
-<tr><td><code>QS-User-Enterprise-Month</code></td><td class="n">$4.6452</td><td class="n">$144</td><td>Enterprise 사용자 6명 × $24. Admin 1명(<code>sesac20</code>)과 팀원 Author 5명</td></tr>
+<tr><td><code>QS-User-Enterprise-Month</code></td><td class="n">$4.6452</td><td class="n">$144</td><td>Enterprise 사용자 6명 × $24. Admin 1명(학원 관리자)과 팀원 Author 5명</td></tr>
 <tr><td>Author Pro·Reader Pro</td><td class="n">—</td><td class="n">—</td><td>12-08까지 한 명이 Author Pro였고, 그 뒤로는 없다. Reader Pro는 12월 초 잠시 생겨 $0.03만 청구됐다</td></tr>
 </tbody></table>
 <p>Quick 청구는 11-11부터 11-16까지 있었고, 11-17부터 12-01까지는 없었으며, 12-02부터 다시 이어진다. 기획안 8장은 QuickSight를 Admin 1명과 Author 1명, 월 $48로 잡았다. 지금은 사용자 6명과 계정 요금이 있어 월 약 $394다. 운영자 Reader를 등록하면 1명당 월 $3이 더해진다(11월 청구 단가로 확인, 지금 0명). 운영자 웹 쪽 계획은 8장 <a href="#quick-users">사용자와 공유</a>에 있다.</p>
@@ -4698,9 +4691,9 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <tbody>
 <tr><td><code>/aws-glue/jobs/error</code></td><td class="n">1,992,941,768</td></tr>
 <tr><td><code>/aws-glue/jobs/output</code></td><td class="n">5,895,739</td></tr>
-<tr><td><code>/aws/mwaa-serverless/gongcha-dev-batch-daily-yLlvdyBiZo/</code></td><td class="n">345,968</td></tr>
-<tr><td><code>/aws/mwaa-serverless/gongcha-dev-batch-monthly-XkBYtTufDP/</code></td><td class="n">124,777</td></tr>
-<tr><td><code>/aws/mwaa-serverless/gongcha-dev-batch-quarterly-vSecZJc8mo/</code>, <code>/aws-glue/jobs/logs-v2</code>, <code>/aws/sagemaker/TrainingJobs</code></td><td class="n">0</td></tr>
+<tr><td><code>/aws/mwaa-serverless/gongcha-dev-batch-daily-{워크플로 ID}/</code></td><td class="n">345,968</td></tr>
+<tr><td><code>/aws/mwaa-serverless/gongcha-dev-batch-monthly-{워크플로 ID}/</code></td><td class="n">124,777</td></tr>
+<tr><td><code>/aws/mwaa-serverless/gongcha-dev-batch-quarterly-{워크플로 ID}/</code>, <code>/aws-glue/jobs/logs-v2</code>, <code>/aws/sagemaker/TrainingJobs</code></td><td class="n">0</td></tr>
 </tbody></table>
 <p>지금 금액은 작지만 실버 오류 로그는 줄지 않는다. 실버 로그 그룹의 보존 기간은 실버 담당이 정할 일이라 바꾸지 않았다.</p>
 
@@ -4907,7 +4900,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <h2 id="h-limits-unknown">확인하지 못한 것</h2>
 <div class="note warn"><ul>
 <li>CloudTrail 추적이 있는지, 경보 기록, 예산 알림의 기준과 받는 곳. 이 문서를 쓴 계정(<code>jmlee-user</code>)으로는 조회가 거부된다.</li>
-<li>학원 Organizations 정책(SCP)이 이 계정에서 무엇을 막는지.</li>
+<li>학원이 건 계정 정책(SCP)이 이 계정에서 무엇을 막는지.</li>
 <li>VWorld 키가 발급 도메인에서만 동작하는지, 서울 열린데이터광장 API가 HTTPS를 받는지.</li>
 <li>원천 API 키(서울 열린데이터광장, 기상청)의 만료일.</li>
 </ul></div>
@@ -5049,7 +5042,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <thead><tr><th>항목</th><th>값</th><th>근거</th><th>쪽</th></tr></thead>
 <tbody>
 <tr><td>SPICE 새로고침</td><td>매일 05:00(Asia/Seoul), 전체 새로고침</td><td><code>aws quicksight list-refresh-schedules</code></td><td><a href="#quick-datasets">8장</a></td></tr>
-<tr><td>HTTP API 제한</td><td>초당 10, 순간 20</td><td><code>aws apigatewayv2 get-stages --api-id 2gbh3zuhkl</code></td><td><a href="#api">9장</a></td></tr>
+<tr><td>HTTP API 제한</td><td>초당 10, 순간 20</td><td><code>aws apigatewayv2 get-stages --api-id {API ID}</code></td><td><a href="#api">9장</a></td></tr>
 <tr><td>조회 Lambda</td><td>1024MB, 제한 28초, 예약 동시 실행 5</td><td><code>list-functions</code>, <code>get-function-concurrency</code></td><td><a href="#api">9장</a></td></tr>
 <tr><td>Athena 기다림</td><td>20초 넘으면 504(API Gateway의 29초 안)</td><td><code>src/lambda/api/core.py:42</code></td><td><a href="#api">9장</a></td></tr>
 <tr><td>임베드 발급</td><td>제한에 걸리면 5번까지 시도(대기 0.5·1·2·4초에 0~0.5초 무작위를 더함), 세션 60분</td><td><code>core.py:43</code>, <code>:103</code>, <code>:109</code></td><td><a href="#api">9장</a></td></tr>
@@ -5057,7 +5050,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <tr><td>그래프 동시 불러오기</td><td>4개(폐쇄 검토 5개)</td><td><code>web/js/quick.js:13</code>, <code>closure.js</code>의 <code>createQuick</code></td><td><a href="#request-flow">9장</a></td></tr>
 <tr><td>토큰</td><td>액세스·ID 60분, 갱신 720분(12시간)</td><td><code>aws cognito-idp describe-user-pool-client</code></td><td><a href="#login">9장</a></td></tr>
 <tr><td>비밀번호 규칙</td><td>12자 이상, 소문자·숫자 필수. 임시 비밀번호 7일</td><td><code>aws cognito-idp describe-user-pool</code></td><td><a href="#login">9장</a></td></tr>
-<tr><td>CloudFront 캐시</td><td>기본 경로 CachingOptimized, <code>/api/*</code> CachingDisabled</td><td><code>aws cloudfront get-distribution-config --id E32HEWU21KNBZZ</code></td><td><a href="#cloudfront">9장</a></td></tr>
+<tr><td>CloudFront 캐시</td><td>기본 경로 CachingOptimized, <code>/api/*</code> CachingDisabled</td><td><code>aws cloudfront get-distribution-config --id {배포 ID}</code></td><td><a href="#cloudfront">9장</a></td></tr>
 </tbody></table></div>
 
 <h2 id="h-thr-ops">알림·보존</h2>
@@ -5245,7 +5238,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <div class="meta"><span>기준일 2026-12-14</span><span>근거: <code>aws s3 ls</code>(접두사 단위), <code>aws s3api get-bucket-lifecycle-configuration</code>, <code>infra/s3/*.json</code></span></div>
 
 <h2 id="h-s3p-pipeline">파이프라인 버킷</h2>
-<p>버킷 이름 끝의 숫자는 계정 번호다. 표에서는 <code>raw</code>, <code>ops</code>, <code>analytics</code>, <code>map</code>, <code>web</code>으로 줄인다(<code>gongcha-dev-raw-786221173318</code> 등).</p>
+<p>버킷 이름 끝의 숫자는 계정 번호다. 표에서는 <code>raw</code>, <code>ops</code>, <code>analytics</code>, <code>map</code>, <code>web</code>으로 줄인다(<code>gongcha-dev-raw-{account_id}</code> 등).</p>
 <div class="scroll"><table class="stack">
 <thead><tr><th>경로</th><th>담는 것</th><th>쓰는 쪽</th><th>읽는 쪽</th><th>보존</th><th>쪽</th></tr></thead>
 <tbody>
@@ -5279,11 +5272,11 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <div class="scroll"><table class="stack">
 <thead><tr><th>지운 버킷</th><th>맨 위 경로(12-14)</th><th>성격</th></tr></thead>
 <tbody>
-<tr><td><code>gongcha-dev-cleaned-786221173318</code></td><td><code>eda/</code>(<code>bus_bike/</code>, <code>metro_bike/</code>)</td><td>팀원 EDA 결과. 이전 판 7일, 미완료 멀티파트 7일 수명 규칙이 있다</td></tr>
-<tr><td><code>gongcha-pre-cleaned-data-786221173318</code></td><td><code>aws/</code>, <code>bus_monthly/</code>, <code>culture-events/</code>, <code>metro_monthly/</code>, <code>rent/</code></td><td>전처리 분석용 임시. 수명 규칙 없음</td></tr>
+<tr><td><code>gongcha-dev-cleaned-{account_id}</code></td><td><code>eda/</code>(<code>bus_bike/</code>, <code>metro_bike/</code>)</td><td>팀원 EDA 결과. 이전 판 7일, 미완료 멀티파트 7일 수명 규칙이 있다</td></tr>
+<tr><td><code>gongcha-pre-cleaned-data-{account_id}</code></td><td><code>aws/</code>, <code>bus_monthly/</code>, <code>culture-events/</code>, <code>metro_monthly/</code>, <code>rent/</code></td><td>전처리 분석용 임시. 수명 규칙 없음</td></tr>
 <tr><td><code>gongcha-temp-raw-weather-aws</code></td><td><code>raw/</code>(기상 파일 3개)</td><td>기상 자료 임시. 수명 규칙 없음</td></tr>
 <tr><td><code>gongcha-temp-aws-hourly-cleaned</code></td><td>맨 위에 <code>kma_aws_hourly.zip</code> 하나(12-17 생성)</td><td>기상 자료 임시. 수명 규칙 없음</td></tr>
-<tr><td><code>aws-athena-query-results-ap-northeast-2-786221173318</code></td><td><code>silver-status/</code>, <code>kbo-silver-verification/</code>, 맨 위에 Athena 결과 파일(<code>.csv</code>·<code>.metadata</code>·<code>.txt</code>)</td><td>Athena 콘솔 기본 결과 버킷 이름 형식이다. 12-14 <code>primary</code> 작업 그룹에는 결과 위치가 설정돼 있지 않다. 우리 작업 그룹 <code>gongcha-dev</code>는 <code>ops/athena-results/</code>를 쓴다</td></tr>
+<tr><td><code>aws-athena-query-results-ap-northeast-2-{account_id}</code></td><td><code>silver-status/</code>, <code>kbo-silver-verification/</code>, 맨 위에 Athena 결과 파일(<code>.csv</code>·<code>.metadata</code>·<code>.txt</code>)</td><td>Athena 콘솔 기본 결과 버킷 이름 형식이다. 12-14 <code>primary</code> 작업 그룹에는 결과 위치가 설정돼 있지 않다. 우리 작업 그룹 <code>gongcha-dev</code>는 <code>ops/athena-results/</code>를 쓴다</td></tr>
 </tbody></table></div>
 <p>지운 버킷을 가리키던 것은 그대로 남아 있다. <code>gongcha_dev_raw</code>의 테이블 8개(<code>pre_cleaned_*</code> 5개, <code>pre_aws_daily</code>, <code>integrated_metro_monthly</code>, <code>station_coord_with_nearest_metro</code>), <code>gongcha_dev_cleaned</code>의 <code>eda_busbike_*</code> 6개, 이 테이블을 쓰던 팀원 EDA용 Quick 데이터 세트다. 이 테이블을 조회하면 <code>HIVE_FILESYSTEM_ERROR</code>가 난다(12-21 확인). 파이프라인과 운영 대시보드는 이 테이블을 읽지 않는다.</p>
 </article>
@@ -5352,16 +5345,16 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <p class="crumb">부록</p>
 <h1>리소스 ID</h1>
 <p class="lead">AWS 리소스 이름과 ID를 모았다. 명령을 칠 때 찾아 쓰는 표다. 계정 번호와 리소스 ID는 팀 안에서만 보는 이 문서에 일부러 적었고, 비밀값과 키는 적지 않는다.</p>
-<div class="meta"><span>기준일 2026-12-14</span><span>계정 786221173318 · ap-northeast-2</span><span>근거: 각 서비스의 list·describe 조회</span></div>
+<div class="meta"><span>기준일 2026-12-14</span><span>계정 {account_id} · ap-northeast-2</span><span>근거: 각 서비스의 list·describe 조회</span></div>
 
 <h2 id="h-rid-data">저장과 카탈로그</h2>
 <div class="scroll"><table class="stack">
 <thead><tr><th>종류</th><th>이름·ID</th><th>비고</th></tr></thead>
 <tbody>
-<tr><td>S3 버킷</td><td><code>gongcha-dev-raw-786221173318</code>, <code>gongcha-dev-ops-786221173318</code>, <code>gongcha-dev-analytics-786221173318</code>, <code>gongcha-dev-map-786221173318</code>, <code>gongcha-dev-web-786221173318</code></td><td><a href="#s3-paths">S3 경로 모음</a></td></tr>
+<tr><td>S3 버킷</td><td><code>gongcha-dev-raw-{account_id}</code>, <code>gongcha-dev-ops-{account_id}</code>, <code>gongcha-dev-analytics-{account_id}</code>, <code>gongcha-dev-map-{account_id}</code>, <code>gongcha-dev-web-{account_id}</code></td><td><a href="#s3-paths">S3 경로 모음</a></td></tr>
 <tr><td>Glue DB</td><td><code>gongcha_dev_raw</code>(테이블 31개. 그중 8개는 12-21에 지운 버킷을 가리킨다), <code>gongcha_dev_analytics_cleaned</code>(8개), <code>gongcha_dev_candidate</code>(14개), <code>gongcha_dev_mart</code>(12개)</td><td>파이프라인 밖: <code>gongcha_dev_cleaned</code>(113개, 팀원 분석용. 12-18 조회), <code>default</code></td></tr>
 <tr><td>골드 테이블</td><td><code>station_info</code>, <code>dong_info</code>, <code>station_neighbor</code>, <code>station_weather_slot</code>, <code>station_metro_hour</code>, <code>station_week_hour</code>, <code>station_month</code>, <code>station_month_hour</code>, <code>dong_transit_month</code>, <code>trip_length_hist</code>, <code>weather_month_usage</code>, <code>mart_build_log</code></td><td><a href="#gold-tables">6장</a></td></tr>
-<tr><td>Athena 작업 그룹</td><td><code>gongcha-dev</code></td><td>결과 <code>s3://gongcha-dev-ops-786221173318/athena-results/</code></td></tr>
+<tr><td>Athena 작업 그룹</td><td><code>gongcha-dev</code></td><td>결과 <code>s3://gongcha-dev-ops-{account_id}/athena-results/</code></td></tr>
 <tr><td>Secrets Manager</td><td><code>gongcha/dev/source-api-keys</code></td><td>이름만 적는다. 값은 이 문서에 없다(<a href="#secrets">2장</a>)</td></tr>
 </tbody></table></div>
 
@@ -5372,8 +5365,8 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <tr><td>Glue 작업(수집)</td><td><code>gongcha-dev-collect</code></td><td><code>gongcha-dev-glue-collect-role</code></td></tr>
 <tr><td>Glue 작업(실버)</td><td><code>gongcha-dev-silver-batch</code></td><td><code>gongcha-dev-glue-silver-role</code></td></tr>
 <tr><td>Glue 작업(골드)</td><td><code>gongcha-dev-etl-mart</code></td><td><code>gongcha-dev-glue-etl-role</code></td></tr>
-<tr><td>워크플로(매일)</td><td><code>arn:aws:airflow-serverless:ap-northeast-2:786221173318:workflow/gongcha-dev-batch-daily-yLlvdyBiZo</code></td><td><code>gongcha-dev-mwaa-role</code></td></tr>
-<tr><td>워크플로(매월)</td><td><code>arn:aws:airflow-serverless:ap-northeast-2:786221173318:workflow/gongcha-dev-batch-monthly-XkBYtTufDP</code></td><td><code>gongcha-dev-mwaa-role</code></td></tr>
+<tr><td>워크플로(매일)</td><td><code>arn:aws:airflow-serverless:ap-northeast-2:{account_id}:workflow/gongcha-dev-batch-daily-{워크플로 ID}</code></td><td><code>gongcha-dev-mwaa-role</code></td></tr>
+<tr><td>워크플로(매월)</td><td><code>arn:aws:airflow-serverless:ap-northeast-2:{account_id}:workflow/gongcha-dev-batch-monthly-{워크플로 ID}</code></td><td><code>gongcha-dev-mwaa-role</code></td></tr>
 <tr><td>Lambda(수집)</td><td><code>gongcha-dev-live-collector</code></td><td><code>gongcha-dev-lambda-collector-role</code></td></tr>
 <tr><td>Lambda(지도)</td><td><code>gongcha-dev-map-publisher</code></td><td><code>gongcha-dev-lambda-map-role</code></td></tr>
 <tr><td>Lambda(조회 API)</td><td><code>gongcha-dev-api</code></td><td><code>gongcha-dev-lambda-api-role</code></td></tr>
@@ -5385,11 +5378,11 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <div class="scroll"><table class="stack">
 <thead><tr><th>종류</th><th>이름·ID</th><th>비고</th></tr></thead>
 <tbody>
-<tr><td>CloudFront 배포</td><td><code>E32HEWU21KNBZZ</code>, <code>d15dww9dukbqr9.cloudfront.net</code></td><td>설명 <code>gongcha-dev-web</code>. 원본 <code>web</code>·<code>api</code>(12-20에 <code>map</code>을 뺌)</td></tr>
-<tr><td>CloudFront OAC</td><td><code>E1IZ59W46R9KD2</code>(<code>gongcha-dev-s3-oac</code>)</td><td>웹 버킷 읽기</td></tr>
-<tr><td>Cognito 사용자 풀</td><td><code>ap-northeast-2_2Nr6LjnlO</code>(<code>gongcha-dev-operators</code>)</td><td>로그인 도메인 접두사 <code>gongcha-dev-173318</code></td></tr>
-<tr><td>Cognito 앱 클라이언트</td><td><code>4sc6e281c0l0jtcm9m76aatts8</code>(<code>gongcha-dev-web</code>)</td><td>클라이언트 비밀 없음</td></tr>
-<tr><td>HTTP API</td><td><code>2gbh3zuhkl</code>(<code>gongcha-dev-api</code>)</td><td><code>https://2gbh3zuhkl.execute-api.ap-northeast-2.amazonaws.com</code>, 단계 <code>$default</code></td></tr>
+<tr><td>CloudFront 배포</td><td><code>{배포 ID}</code>, <code>{배포 주소}.cloudfront.net</code></td><td>설명 <code>gongcha-dev-web</code>. 원본 <code>web</code>·<code>api</code>(12-20에 <code>map</code>을 뺌)</td></tr>
+<tr><td>CloudFront OAC</td><td><code>{OAC ID}</code>(<code>gongcha-dev-s3-oac</code>)</td><td>웹 버킷 읽기</td></tr>
+<tr><td>Cognito 사용자 풀</td><td><code>{사용자 풀 ID}</code>(<code>gongcha-dev-operators</code>)</td><td>로그인 도메인 접두사 <code>gongcha-dev-{계정 번호 뒤 6자리}</code></td></tr>
+<tr><td>Cognito 앱 클라이언트</td><td><code>{앱 클라이언트 ID}</code>(<code>gongcha-dev-web</code>)</td><td>클라이언트 비밀 없음</td></tr>
+<tr><td>HTTP API</td><td><code>{API ID}</code>(<code>gongcha-dev-api</code>)</td><td><code>https://{API ID}.execute-api.ap-northeast-2.amazonaws.com</code>, 단계 <code>$default</code></td></tr>
 <tr><td>Quick 대시보드·분석</td><td><code>gongcha-ops-dashboard</code>(이름 ‘따릉이 운영지원’)</td><td><a href="#quick-build">8장</a></td></tr>
 <tr><td>Quick 데이터 원본</td><td><code>gongcha-dev-athena</code></td><td>Athena, 작업 그룹 <code>gongcha-dev</code></td></tr>
 <tr><td>Quick 데이터 세트</td><td><code>gongcha-dash-</code> + <code>slot</code>, <code>week</code>, <code>station</code>, <code>month</code>, <code>dist</code>, <code>trip</code>, <code>transit</code>, <code>weather</code>, <code>log</code>, <code>closure</code>, <code>clssel</code>(모두 SPICE)</td><td><a href="#quick-datasets">8장</a></td></tr>
@@ -5399,7 +5392,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <div class="scroll"><table class="stack">
 <thead><tr><th>종류</th><th>이름·ID</th><th>비고</th></tr></thead>
 <tbody>
-<tr><td>SNS 토픽</td><td><code>arn:aws:sns:ap-northeast-2:786221173318:gongcha-dev-alerts</code>, <code>…:gongcha-dev-silver-alerts</code></td><td>구독 주소는 적지 않는다</td></tr>
+<tr><td>SNS 토픽</td><td><code>arn:aws:sns:ap-northeast-2:{account_id}:gongcha-dev-alerts</code>, <code>…:gongcha-dev-silver-alerts</code></td><td>구독 주소는 적지 않는다</td></tr>
 <tr><td>EventBridge 규칙</td><td><code>gongcha-dev-batch-failure</code>, <code>gongcha-dev-collect-job-failure</code>, <code>gongcha-dev-mart-succeeded</code>(보내는 곳 없음), <code>gongcha-dev-silver-catalog-failure</code>, <code>gongcha-dev-silver-manual-failure</code>, <code>gongcha-dev-silver-preprocess-validation-failure</code>, <code>gongcha-dev-silver-publish-failure</code>(12-15)</td><td><a href="#alerts">11장</a></td></tr>
 <tr><td>CloudWatch 경보</td><td><code>gongcha-dev-batch-daily-no-success</code>, <code>gongcha-dev-batch-mart-no-success</code>, <code>gongcha-dev-live-station_live-failed</code>, <code>gongcha-dev-live-kma_aws_minute-failed</code>, <code>gongcha-dev-live-map-stale</code>(12-15)</td><td><a href="#alerts">11장</a></td></tr>
 </tbody></table></div>
@@ -5963,7 +5956,7 @@ $('#svg-quick-closure').innerHTML=E.map(([t,c,r,w,h,k='',s=''])=>h===1?`<text cl
 /* 9장 CloudFront 경로 그림 */
 {const B=[
 [20,175,170,80,'운영자 브라우저','화면 세 개'],
-[260,150,220,130,'CloudFront','d15dww9dukbqr9|E32HEWU21KNBZZ|OAC · 보안 머리글','k'],
+[260,150,220,130,'CloudFront','{배포 주소}|{배포 ID}|OAC · 보안 머리글','k'],
 [600,40,240,74,'웹 버킷','gongcha-dev-web-…|html · js · css · config.json','st'],
 [600,190,200,74,'HTTP API','JWT 검사|초당 10 · 순간 20'],
 [860,190,210,74,'조회 Lambda','gongcha-dev-api|지도 파일 · Quick 발급 · Athena','k'],
@@ -6033,14 +6026,14 @@ addIcons('svg-login-accounts',{"운영자 브라우저":"user","Cognito 사용�
 ['Quick 대시보드','gongcha-ops-dashboard','Quick 사용자 6명','관리자 1 · 작성자 5','g','3 · 공개 공유 꺼짐 · CSV 받기 켜짐'],
 ['SNS 주제 2개','alerts · silver-alerts','메일 2곳','구독 확인됨','','4 · 실패 알림'],
 ['수집 Glue · Lambda','비밀값의 원천 API 키','서울시 · 기상청 API','원천 자료 제공처','r','5 · 서울은 HTTP 평문, 기상청은 HTTPS'],
-['모든 버킷 · Athena','팀 그룹 S3·Athena 전체','팀원 PC','콘솔 · CLI · 5명과 sesac20','g','6 · IAM 로그인 + MFA'],
-['관리자 역할 2개','OrganizationAccountAccessRole 외 1','다른 계정 2곳','537124982245 · 335037124578','r','7 · 계정 전체(AdministratorAccess)'],
+['모든 버킷 · Athena','팀 그룹 S3·Athena 전체','팀원 PC','콘솔 · CLI · 5명과 학원 관리자','g','6 · IAM 로그인 + MFA'],
+['학원 관리 역할','학원이 둔 역할','학원','계정 관리','','7 · 학원이 관리'],
 ['운영자 브라우저','웹 화면이 도는 곳','unpkg · Google Fonts','VWorld 타일 · OpenStreetMap','','8 · 스크립트 · 글꼴 · 타일 요청']];
 const y=i=>i<7?45+i*70:575;
 const B=[],A=[];
 R.forEach(([l,ls,r,rs,c,lab],i)=>{B.push([30,y(i),260,54,l,ls],[770,y(i),300,54,r,rs,c==='r'?'al':'']);A.push([`M290 ${y(i)+27}H768`,c,lab,310,y(i)+20])});
 $('#svg-sec-exits').innerHTML=defs('se')+
-`<rect class="lane" x="10" y="12" width="640" height="520" rx="10"/><text class="ln" x="26" y="34">공차 계정 786221173318</text>`+
+`<rect class="lane" x="10" y="12" width="640" height="520" rx="10"/><text class="ln" x="26" y="34">공차 계정 {account_id}</text>`+
 `<rect class="lane ops" x="10" y="548" width="640" height="90" rx="10"/><text class="ln" x="26" y="568">계정 밖에서 시작</text>`+
 `<rect class="lane live" x="750" y="12" width="340" height="626" rx="10"/><text class="ln" x="766" y="34">계정 밖</text>`+
 B.map(box).join('')+A.map(a=>arrow('se',a)).join('')}
@@ -6136,7 +6129,7 @@ addIcons('svg-live-flow',{"Scheduler": "eb", "live-collector": "lambda", "공공
 addIcons('svg-map-files',{"골드 작업": "glue", "base/{run_id}/": "s3", "base/latest.json": "s3", "원본 버킷": "s3", "map-publisher": "lambda", "live/latest.json": "s3", "live/rounds/dt=…/": "s3", "조회 Lambda": "lambda", "운영자 웹": "user"},18);
 addIcons('svg-web-paths',{"운영자 브라우저": "user", "CloudFront": "cf", "웹 버킷": "s3", "지도 버킷": "s3", "HTTP API": "apigw", "조회 Lambda": "lambda", "Cognito": "cognito"});
 addIcons('svg-web-flow',{"브라우저": "user", "CloudFront · S3": "cf", "Cognito": "cognito", "HTTP API · Lambda": "apigw", "Quick": "quick"},24);
-addIcons('svg-sec-exits',{"웹 버킷": "s3", "조회 Lambda": "lambda", "Quick 대시보드": "quick", "SNS 주제 2개": "sns", "수집 Glue · Lambda": "glue", "모든 버킷 · Athena": "athena", "관리자 역할 2개": "iam", "운영자 브라우저": "user", "누구나": "net", "로그인한 운영자": "user", "Quick 사용자 6명": "users", "메일 2곳": "mail", "서울시 · 기상청 API": "net", "팀원 PC": "client", "다른 계정 2곳": "acct", "unpkg · Google Fonts": "net"},24);
+addIcons('svg-sec-exits',{"웹 버킷": "s3", "조회 Lambda": "lambda", "Quick 대시보드": "quick", "SNS 주제 2개": "sns", "수집 Glue · Lambda": "glue", "모든 버킷 · Athena": "athena", "학원 관리 역할": "iam", "운영자 브라우저": "user", "누구나": "net", "로그인한 운영자": "user", "Quick 사용자 6명": "users", "메일 2곳": "mail", "서울시 · 기상청 API": "net", "팀원 PC": "client", "다른 계정 2곳": "acct", "unpkg · Google Fonts": "net"},24);
 addIcons('svg-ops-alerts',{"실버 태스크": "glue", "워크플로 실행": "mwaa", "수집 Glue": "glue", "매일 수집 성공 수": "cw", "대여소 수집 실패": "cw", "기상청 수집 실패": "cw", "지도 Lambda 성공 실행": "lambda", "골드 Glue": "glue", "mart-succeeded": "eb", "batch-mart-no-success": "cw", "실버 규칙 4개": "eb", "batch-failure": "eb", "collect-job-failure": "eb", "batch-daily-no-success": "cw", "live-station_live-failed": "cw", "live-kma_aws_minute-failed": "cw", "live-map-stale": "cw", "gongcha-dev-silver-alerts": "sns", "gongcha-dev-alerts": "sns", "AWS Budgets": "budgets", "메일": "mail"},24);
 addIcons('svg-quick-datasets',{"골드 마트": "cat", "재배치": "quick", "폐쇄 검토": "quick", "이용패턴": "quick", "운영자 웹": "user"});
 addIcons('svg-qc-gates',{"수집 검사": "glue", "원본 버킷": "s3", "실버 확인": "glue", "실버 테이블": "s3", "골드 검증 16개": "athena", "마트 · 기준값": "s3", "실시간 수집 검사": "lambda", "지도 게시 전 확인": "lambda", "지도 버킷": "s3", "운영자 웹": "user"});

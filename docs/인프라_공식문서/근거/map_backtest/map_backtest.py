@@ -3,7 +3,7 @@
 """
 import csv, datetime as dt, functools, json, os, sys, time
 sys.path.insert(0, "/Users/mainh/Desktop/Main/sesac_2026/sesac-final-project/dev/src/lambda/map_publisher")
-os.environ.update(RAW_BUCKET="gongcha-dev-raw-786221173318", MAP_BUCKET="gongcha-dev-map-786221173318")
+os.environ.update(RAW_BUCKET=f"gongcha-dev-raw-{os.environ['ACCOUNT_ID']}", MAP_BUCKET=f"gongcha-dev-map-{os.environ['ACCOUNT_ID']}")
 import boto3
 import handler as H
 

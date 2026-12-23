@@ -99,7 +99,7 @@ Quick 매개변수: `patPeriod`('최근 12개월'·'전체'·'직접 고름'), `
   - Reader 등록은 루트 계정이 아니라 Quick 관리 권한(`quicksight:RegisterUser`, `quicksight:UpdateDashboardPermissions`)이 있는 IAM 사용자가 스크립트로 한다(운영자 명단 → IAM 사용자 → Quick Reader → 대시보드 공유).
 
 ### 배포한 것 (2026-12-14, `infra/13_web.sh`)
-주소 `https://d15dww9dukbqr9.cloudfront.net`. 다시 올리기: 화면 파일만 `ONLY_WEB=1 bash infra/13_web.sh`, 전부 `bash infra/13_web.sh`(dev 폴더에서).
+주소 `https://{배포 주소}.cloudfront.net`. 다시 올리기: 화면 파일만 `ONLY_WEB=1 bash infra/13_web.sh`, 전부 `bash infra/13_web.sh`(dev 폴더에서).
 
 - **로그인(`js/auth.js`):** `config.json`에 `auth`가 있으면 Cognito 로그인 화면으로 보내고(인증 코드 + PKCE), 받은 액세스 토큰을 `/api/*` 요청에 붙인다. 토큰은 탭의 sessionStorage에만 두고, 끝나 가면 갱신 토큰으로 새로 받는다. 401이면 다시 로그인. 머리줄 오른쪽에 로그인 이름과 로그아웃. 로컬(`dev_server.py`)은 `config.json`에 `auth`가 없어 로그인 없이 그대로 돈다.
 - **경로:** 화면 파일은 웹 버킷, `/api/*`는 HTTP API → 조회 Lambda `gongcha-dev-api`(`src/lambda/api/handler.py`가 `core.py`를 부름). 지도 파일도 `/api/map/…`으로 받아 로그인한 운영자만 볼 수 있다(2026-12-20, 그 전 CloudFront `/map/*`는 로그인 없이 열렸음). CloudFront는 `/api/*`를 캐시하지 않는다.
