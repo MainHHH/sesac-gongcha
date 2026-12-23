@@ -4,7 +4,7 @@
 #      base/는 수명 규칙으로 지우지 않는다. 골드 작업의 기준값 내보내기가 최근 3회분만 남긴다(build_mart.py --keep).
 #   2) Lambda gongcha-dev-map-publisher (src/lambda/map_publisher): Python 3.12, 1024MB, 60초, 동시 실행 1,
 #      비동기 재시도 2회·이벤트 최대 10분, 로그 보존 14일. STALE_ROUNDS(기본 1)개 직전 회차와 재고가 똑같으면 게시하지 않는다
-#   3) 경보 gongcha-dev-live-map-publisher-errors: 15분(5분 x 3) 연속 오류면 gongcha-dev-alerts로 알림
+#   3) 경보 gongcha-dev-live-map-stale: 15분(5분 x 3) 동안 성공한 실행이 없으면(오류, 불리지 않음) gongcha-dev-alerts로 알림
 #   4) 원본 버킷 raw/live/station_live/ 새 파일 → Lambda 실행 S3 알림 (원본 버킷의 알림 설정 중 이 항목만 바꾼다)
 # 앞 단계: 02_iam_roles.sh lambda-map glue-etl (Lambda 역할, 골드 작업이 base/에 쓰는 권한), 09_alerts.sh (SNS 토픽)
 # SKIP_TRIGGER=1 이면 4)를 하지 않는다(직접 실행으로만 시험할 때). 알림만 끄려면 TRIGGER=off.
@@ -67,14 +67,21 @@ aws logs create-log-group --log-group-name "$GROUP_LOG" 2>/dev/null || true
 aws logs put-retention-policy --log-group-name "$GROUP_LOG" --retention-in-days 14
 log "동시 실행 1, 비동기 재시도 2회·최대 10분, 로그 보존 14일"
 
-# 3) 오류 경보 (토픽 정책이 gongcha-dev-live-* 경보의 게시를 허용한다)
-aws cloudwatch put-metric-alarm --alarm-name "${PREFIX}-live-map-publisher-errors" \
-  --alarm-description "[공차] 지도 갱신 Lambda ${FUNCTION}가 15분 동안 계속 실패했습니다. 화면은 직전 게시본(s3://${BUCKET_MAP}/live/latest.json)을 보입니다. 로그 그룹 ${GROUP_LOG}를 확인하세요." \
-  --namespace AWS/Lambda --metric-name Errors --dimensions "Name=FunctionName,Value=$FUNCTION" \
-  --statistic Sum --period 300 --evaluation-periods 3 --datapoints-to-alarm 3 \
-  --threshold 1 --comparison-operator GreaterThanOrEqualToThreshold --treat-missing-data notBreaching \
+# 3) 지도 갱신 지연 경보 (토픽 정책이 gongcha-dev-live-* 경보의 게시를 허용한다, 2026-12-15 알림 개편)
+#    5분마다 '성공한 실행 수 = 실행 수 − 오류 수'를 보고, 3구간(15분) 연속 1 미만이면 울린다. 실행이 아예 없어도(지표 없음) 울린다.
+#    그래서 Lambda 오류와 Lambda가 불리지 않는 경우(대여소 수집 중단, S3 알림 끊김)를 함께 잡는다. 정상 종료하며 게시를 건너뛴
+#    경우(skipped_stale·skipped_not_newer)는 성공으로 센다. 게시 로그를 지표로 세는 방식은 로그 지표 필터 권한이 없어 쓰지 않았다.
+#    12-11~12-15 지표로 돌려 보면 12-14 15:25~16:20 대여소 수집 중단 때 한 번만 울린다.
+#    예전 오류 경보 gongcha-dev-live-map-publisher-errors(15분 연속 오류)는 이 경보가 포함하므로 지운다.
+MAP_STALE_METRICS=$(printf '[{"Id":"inv","MetricStat":{"Metric":{"Namespace":"AWS/Lambda","MetricName":"Invocations","Dimensions":[{"Name":"FunctionName","Value":"%s"}]},"Period":300,"Stat":"Sum"},"ReturnData":false},{"Id":"err","MetricStat":{"Metric":{"Namespace":"AWS/Lambda","MetricName":"Errors","Dimensions":[{"Name":"FunctionName","Value":"%s"}]},"Period":300,"Stat":"Sum"},"ReturnData":false},{"Id":"ok","Expression":"inv - FILL(err, 0)","Label":"성공한 실행 수","ReturnData":true}]' "$FUNCTION" "$FUNCTION")
+aws cloudwatch put-metric-alarm --alarm-name "${PREFIX}-live-map-stale" \
+  --alarm-description "[공차] 지도가 15분 동안 갱신되지 않았습니다(지도 Lambda ${FUNCTION}의 성공한 실행 없음). 화면은 마지막 게시본(s3://${BUCKET_MAP}/live/latest.json)에 머뭅니다. 대여소 수집 경보(${PREFIX}-live-station_live-failed)가 함께 왔으면 수집이 원인이고, 아니면 로그 그룹 ${GROUP_LOG}와 원본 버킷 S3 알림을 확인하세요." \
+  --metrics "$MAP_STALE_METRICS" --evaluation-periods 3 --datapoints-to-alarm 3 \
+  --threshold 1 --comparison-operator LessThanThreshold --treat-missing-data breaching \
   --alarm-actions "$TOPIC_ARN" --ok-actions "$TOPIC_ARN" --tags "$(iam_tags realtime "$OWNER")"
-log "경보: ${PREFIX}-live-map-publisher-errors (15분 연속 오류)"
+log "경보: ${PREFIX}-live-map-stale (15분 동안 성공한 실행 없음)"
+aws cloudwatch delete-alarms --alarm-names "${PREFIX}-live-map-publisher-errors"
+log "경보 정리: ${PREFIX}-live-map-publisher-errors (map-stale이 포함)"
 
 [ "${SKIP_TRIGGER:-}" = "1" ] && { log "S3 알림은 건너뜁니다(SKIP_TRIGGER=1)"; exit 0; }
 

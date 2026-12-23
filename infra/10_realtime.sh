@@ -3,7 +3,7 @@
 #   Lambda gongcha-dev-live-collector  (src/lambda/live_collector + src/common)
 #   Scheduler 그룹 gongcha-dev, 일정 2개:
 #     gongcha-dev-station_live-5min     5분마다 (따릉이 실시간 대여소)
-#     gongcha-dev-kma_aws_minute-5min   5분마다 (기상청 AWS 매분자료, 서울 28개 지점. 시크릿에 kma_apihub 키가 있어야 한다)
+#     gongcha-dev-kma_aws_minute-5min   5분마다 (기상청 AWS 매분자료, 서울 29개 지점. 시크릿에 kma_apihub 키가 있어야 한다)
 #   city_data(5분), weather_grid(매시)는 2026-12-02 수집에서 빠졌다. 남아 있으면 일정을 지운다(자료는 S3에 남긴다).
 #   경보를 먼저 지운 뒤(09_alerts.sh) 실행한다. 순서가 바뀌면 "기록 없음" 경보가 울린다.
 # 앞 단계: 02_iam_roles.sh lambda-collector scheduler
