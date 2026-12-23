@@ -33,7 +33,7 @@ header.top span{font-size:13px;opacity:.85;white-space:nowrap;overflow:hidden;te
 #menu{display:none;white-space:nowrap;flex:none;background:none;border:1px solid #ffffff66;border-radius:8px;color:#fff;min-height:40px;padding:0 12px;cursor:pointer}
 
 /* 세 칸 배치 */
-.wrap{display:grid;grid-template-columns:280px minmax(0,1fr) 210px;max-width:1480px;margin:0 auto}
+.wrap{display:grid;grid-template-columns:280px minmax(0,1fr) 210px;max-width:1760px;margin:0 auto}
 nav.side{position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;padding:16px 10px 40px 16px;border-right:1px solid var(--line)}
 #q{width:100%;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);margin-bottom:12px}
 .ch{margin:0 0 6px}
@@ -46,7 +46,7 @@ nav.side{position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;padd
 .ch li a.on{background:var(--soft);color:var(--g);font-weight:700;border-left-color:var(--g2)}
 .ch li a.todo{color:var(--mute)}
 .ch li a.todo::after{content:" · 작성 예정";font-size:12px}
-main{padding:28px clamp(16px,4vw,48px) 80px;max-width:900px;width:100%}
+main{padding:28px clamp(16px,4vw,48px) 80px;max-width:1240px;width:100%}
 aside.toc{position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;padding:28px 16px;font-size:13.5px}
 aside.toc p{margin:0 0 8px;font-weight:700;color:var(--mute)}
 aside.toc button{display:block;background:none;border:0;border-left:2px solid var(--line);padding:4px 10px;text-align:start;cursor:pointer;color:var(--mute);line-height:1.45;width:100%}
@@ -62,7 +62,6 @@ article{display:none}article.show{display:block}
 h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 14px;letter-spacing:-.01em}
 h2{font-size:23px;line-height:1.3;margin:44px 0 12px;padding-top:4px}
 h3{font-size:18px;margin:28px 0 8px}
-p,li{max-width:72ch}
 .lead{font-size:17.5px;background:var(--soft);border-radius:10px;padding:14px 18px;margin:0 0 12px}
 .meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:var(--mute);margin:0 0 24px;padding-bottom:16px;border-bottom:1px solid var(--line)}
 .meta code{font-size:12.5px}
@@ -263,7 +262,7 @@ dialog#zd svg{min-width:1000px;max-height:calc(100vh - 110px)}
 <p class="lead">길은 두 개다. <b>매일 새벽 배치</b>가 어제까지의 기록으로 분석 테이블을 만들고, <b>5분 실시간</b>이 지금 재고를 받아 그 테이블과 비교한다. 운영자는 한 웹 주소에서 둘을 함께 본다.</p>
 <div class="meta"><span>기준일 2026-12-14</span><span>자세한 그림: <a href="#architecture">1.1 구성도</a></span></div>
 <figure><div class="dg fit"><svg id="svg-overview" viewBox="0 0 1100 350" role="img" aria-label="배치 길과 실시간 길이 운영자 웹으로 모이는 간단한 그림"></svg></div>
-<figcaption>위는 매일 03:00 배치, 아래는 5분마다 도는 실시간이다. 실버 정제는 Glue Spark 작업이다(5장). 골드가 매일 지도 버킷 <code>base/</code>에 기준값을 쓰면, 지도 판정 Lambda가 그것을 읽어 지금 재고와 비교하고 결과를 같은 버킷 <code>live/latest.json</code>에 쓴다.</figcaption></figure>
+<figcaption>위는 매일 03:00 배치, 아래는 5분마다 도는 실시간이다. 실버 정제는 Glue Spark 작업이다(5장). 골드가 매일 지도 버킷 <code>base/</code>에 기준값을 쓰면, 지도 갱신 Lambda가 그것을 읽어 지금 재고와 비교하고 결과를 같은 버킷 <code>live/latest.json</code>에 쓴다.</figcaption></figure>
 
 <h2 id="h-three">세 줄 요약</h2>
 <ol>
@@ -292,7 +291,7 @@ dialog#zd svg{min-width:1000px;max-height:calc(100vh - 110px)}
 <tr><td>저장</td><td>S3</td><td>원본·운영·분석·지도·웹 버킷 5개</td><td><code>gongcha-dev-{raw,ops,analytics,map,web}-786221173318</code></td></tr>
 <tr><td>조회</td><td>Glue Data Catalog, Athena</td><td>원본과 골드를 SQL 테이블로 조회</td><td><code>gongcha_dev_raw</code>, <code>gongcha_dev_mart</code>, 작업 그룹 <code>gongcha-dev</code></td></tr>
 <tr><td>골드</td><td>Glue Python Shell + Athena</td><td>골드 테이블 12개 생성·검증·교체, 지도 기준값 내보내기</td><td><code>gongcha-dev-etl-mart</code></td></tr>
-<tr><td>지도 판정</td><td>Lambda (S3 알림)</td><td>회차마다 부족·회수 대여소와 재배치 짝 계산</td><td><code>gongcha-dev-map-publisher</code></td></tr>
+<tr><td>지도 갱신</td><td>Lambda (S3 알림)</td><td>회차마다 부족·회수 대여소와 재배치 짝 계산</td><td><code>gongcha-dev-map-publisher</code></td></tr>
 <tr><td>그래프</td><td>Amazon Quick (QuickSight)</td><td>시트 3개 대시보드. 데이터 세트 11개 모두 SPICE(Quick 안의 메모리 저장소)로 매일 05:00 새로고침(폐쇄 검토용 2개는 12-21에 Athena 직접 조회에서 바꿈)</td><td><code>gongcha-ops-dashboard</code></td></tr>
 <tr><td>웹</td><td>CloudFront, S3, Cognito, HTTP API, Lambda</td><td>화면 파일 제공, 로그인, 그래프 임베드 주소·폐쇄 후보 조회</td><td><code>gongcha-dev-web</code>, <code>gongcha-dev-operators</code>, <code>gongcha-dev-api</code></td></tr>
 <tr><td>운영</td><td>EventBridge 규칙, CloudWatch, SNS</td><td>실패 알림 메일, 로그 보관(우리 스크립트가 만든 그룹은 14일)</td><td><code>gongcha-dev-alerts</code>, <code>gongcha-dev-silver-alerts</code></td></tr>
@@ -329,7 +328,7 @@ dialog#zd svg{min-width:1000px;max-height:calc(100vh - 110px)}
 <h2 id="h-loops">그림에 다 못 그린 연결</h2>
 <ul>
 <li><b>게시일 기록:</b> 골드 작업은 끝나면 운영 버킷 <code>state/last_published.json</code>에 어디까지 게시했는지 쓴다(2026-12-18 조회 <code>2026-12-17</code>, 골드가 게시할 때마다 하루씩 앞으로 간다). 다음 날 배치 수집은 이 날짜를 읽고 며칠 전부터 다시 받을지 정한다. 3장 ‘다시 받기 구간’에서 설명한다.</li>
-<li><b>기준값 읽기:</b> 지도 판정 Lambda는 지도 버킷 <code>base/latest.json</code>이 가리키는 실행 ID 폴더에서 대여소·이웃·조건별 기준값을 읽고, 같은 실행 환경이 살아 있는 동안 메모리에 둔다.</li>
+<li><b>기준값 읽기:</b> 지도 갱신 Lambda는 지도 버킷 <code>base/latest.json</code>이 가리키는 실행 ID 폴더에서 대여소·이웃·조건별 기준값을 읽고, 같은 실행 환경이 살아 있는 동안 메모리에 둔다.</li>
 <li><b>날씨 읽기:</b> 정각 판정 때 원본 버킷의 기상청 매분 파일을 읽는다. 오늘 비(일 누적 강수)는 가장 최근 파일을 최대 60분 전까지 찾아 쓰고, 지난 24시간 평균 기온은 최근 24시간의 정각 회차 파일 24개로 계산한다.</li>
 <li><b>워크플로 정의와 스크립트:</b> 운영 버킷에 Glue 스크립트(<code>glue-scripts/</code>)와 워크플로 정의(<code>workflows/</code>), Athena 결과(<code>athena-results/</code>, 7일 삭제)가 있다.</li>
 </ul>
@@ -372,7 +371,7 @@ dialog#zd svg{min-width:1000px;max-height:calc(100vh - 110px)}
 <li><span class="when">17:10:00</span><span class="what">Scheduler가 수집 Lambda 호출</span>대여소 재고(<code>station_live</code>)와 기상청 매분(<code>kma_aws_minute</code>)을 각각 부른다.</li>
 <li><span class="when">17:10:12</span><span class="what">기상청 매분 파일 저장</span>서울 29개 지점의 5분치다. 기상청 게시가 늦는 것을 감안해 회차 7분 전~3분 전(17:10 회차는 17:03~17:07)을 받는다.</li>
 <li><span class="when">17:10:17</span><span class="what">대여소 재고 파일 저장</span>3쪽에 나눠 2,745행을 받아 검사한 뒤 <code>raw/live/station_live/dt=2026-12-14/hour=17/20261214T1710.jsonl.gz</code>(약 97KB)로 쓴다.</li>
-<li><span class="when">17:10:19</span><span class="what">지도 파일 게시</span>S3 알림으로 지도 판정 Lambda가 깨어나 <code>live/latest.json</code>을 다시 쓴다.</li>
+<li><span class="when">17:10:19</span><span class="what">지도 파일 게시</span>S3 알림으로 지도 갱신 Lambda가 깨어나 <code>live/latest.json</code>을 다시 쓴다.</li>
 <li><span class="when">~17:11:19</span><span class="what">화면 반영</span>재배치 화면은 60초마다 지도 파일을 다시 받는다. 회차 시각에서 늦어도 1분 반 안에 화면이 바뀐다.</li>
 </ol>
 <p>새 판정(예상 재고, 부족 순위, 재배치 짝)은 <b>정각 뒤 첫 회차</b>에서 한 번 계산하고, 그 시간의 나머지 11회차는 같은 판정에 지금 재고만 바꿔 넣는다. 7장에서 설명한다.</p>
@@ -512,7 +511,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 <tr><td>골드 검증</td><td><code>fail()</code>로 작업 실패. 테이블을 바꿔 달지 않는다</td><td>어제 골드 그대로</td><td>워크플로 실패 메일</td></tr>
 <tr><td>실시간 수집(대여소)</td><td>다시 받지 않는다(지나간 ‘지금’은 다시 받을 수 없음)</td><td>직전 회차 지도</td><td>3회 연속이면 경보 메일</td></tr>
 <tr><td>실시간 수집(기상청 매분)</td><td>다음 성공 회차에서 최대 30분(6회차) 전까지 보충</td><td>정각 판정은 최대 60분 전 파일까지 찾아 씀</td><td>12회(60분) 연속이면 경보 메일</td></tr>
-<tr><td>지도 판정</td><td>Lambda가 2번까지 다시</td><td>직전 회차 지도</td><td>15분 계속이면 경보 메일</td></tr>
+<tr><td>지도 갱신</td><td>Lambda가 2번까지 다시</td><td>직전 회차 지도</td><td>15분 계속이면 경보 메일</td></tr>
 </tbody></table></div>
 </article>
 
@@ -585,7 +584,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 <ul>
 <li><b>실버 데이터베이스:</b> 실버가 게시하고 골드가 읽는 곳은 <code>gongcha_dev_analytics_cleaned</code>다. 이름이 비슷한 <code>gongcha_dev_cleaned</code>는 탐색 분석용 테이블(<code>eda_*</code>, <code>tmp_*</code>)이 100개 넘게 모인 별도 DB다. 그중 <code>rent</code> 테이블은 실버 게시본과 같은 S3 위치를 가리켜 같은 자료가 보인다.</li>
 <li><b>삭제 스크립트:</b> 없다. 리소스를 지울 때는 사람이 확인하고 지운다.</li>
-<li><b>그 밖의 gongcha 버킷:</b> <code>gongcha-dev-cleaned-…</code>, <code>gongcha-pre-cleaned-data-…</code>, <code>gongcha-temp-raw-weather-aws</code>, <code>gongcha-temp-aws-hourly-cleaned</code>(2026-12-17)는 사용자·팀원의 임시 버킷이다. 파이프라인은 읽지 않는다.</li>
+<li><b>그 밖의 버킷:</b> 없다. 계정의 버킷은 위 5개뿐이다. 사용자·팀원의 임시 버킷 5개(<code>gongcha-dev-cleaned-…</code>, <code>gongcha-pre-cleaned-data-…</code>, <code>gongcha-temp-raw-weather-aws</code>, <code>gongcha-temp-aws-hourly-cleaned</code>, <code>aws-athena-query-results-…</code>)는 2026-12-21에 지웠다(<a href="#s3-paths">부록 S3 경로 모음</a>).</li>
 </ul>
 
 <h2 id="h-account-naming-tags">공통 태그</h2>
@@ -617,7 +616,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 <p class="lead">파이프라인이 쓰는 버킷은 다섯 개다. 받은 그대로의 <b>원본</b>, 스크립트와 상태를 두는 <b>운영</b>, 실버·골드 결과를 두는 <b>분석</b>, 화면이 읽는 <b>지도</b>와 <b>웹</b>. 단계마다 버킷이나 경로를 나눠 두어, 실행 역할마다 쓸 수 있는 경로를 좁게 줄 수 있다.</p>
 <div class="meta"><span>기준일 2026-12-14 (용량은 이날 잰 값, 현재 판만)</span><span>근거: <code>infra/01_s3.sh</code>, <code>12_map.sh</code>, <code>13_web.sh</code>, <code>infra/s3/*.json</code>, S3 설정 조회</span></div>
 <figure><div class="dg wide"><svg id="svg-buckets" viewBox="0 0 1100 420" role="img" aria-label="버킷 다섯 개와 자료가 흐르는 방향. 원본에서 분석, 분석에서 지도로 가고, 웹은 CloudFront가, 지도는 조회 Lambda가 읽어 운영자 웹에 준다. 운영 버킷은 아래에서 모두를 받친다"></svg></div>
-<figcaption>초록 화살표가 자료의 흐름이다. 원본은 실버가 읽어 분석 버킷 <code>cleaned/</code>에 쓰고, 골드가 그것으로 <code>mart/</code>와 지도 버킷 <code>base/</code>를 만든다. 실시간 회차는 원본에서 바로 지도 판정 Lambda가 읽어 <code>live/</code>에 쓴다. 운영 버킷은 자료가 아니라 스크립트·워크플로 정의·게시일·Athena 결과를 둔다.</figcaption></figure>
+<figcaption>초록 화살표가 자료의 흐름이다. 원본은 실버가 읽어 분석 버킷 <code>cleaned/</code>에 쓰고, 골드가 그것으로 <code>mart/</code>와 지도 버킷 <code>base/</code>를 만든다. 실시간 회차는 원본에서 바로 지도 갱신 Lambda가 읽어 <code>live/</code>에 쓴다. 운영 버킷은 자료가 아니라 스크립트·워크플로 정의·게시일·Athena 결과를 둔다.</figcaption></figure>
 
 <h2 id="h-s3-buckets-common">다섯 버킷의 공통 설정과 차이</h2>
 <div class="scroll"><table>
@@ -645,7 +644,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 <tr><td><code>raw/_initial_load.json</code></td><td>최초 적재가 끝났다는 표식(2026-11-27)</td><td><code>04_initial_load.sh</code></td><td><code>04_initial_load.sh</code></td><td class="n">1</td><td class="n"></td></tr>
 </tbody></table></div>
 <p><b>수명 규칙:</b> 덮어써 밀려난 이전 판은 7일 뒤 지운다. 끝나지 않은 나눠 올리기(멀티파트 업로드)는 7일 뒤 지운다.<br>
-<b>S3 알림:</b> <code>raw/live/station_live/</code> 아래에 <code>.jsonl.gz</code>가 생기면 지도 판정 Lambda를 부른다(<code>12_map.sh</code>, 7장).</p>
+<b>S3 알림:</b> <code>raw/live/station_live/</code> 아래에 <code>.jsonl.gz</code>가 생기면 지도 갱신 Lambda를 부른다(<code>12_map.sh</code>, 7장).</p>
 
 <h2 id="h-s3-buckets-ops">운영 버킷 <code>gongcha-dev-ops-786221173318</code></h2>
 <p>자료가 아니라 작업에 필요한 파일을 둔다. 실행 중인 코드의 사본이 여기에 있으므로 Glue 작업에서 실제로 도는 코드는 이 버킷에 올라간 판이다.</p>
@@ -704,7 +703,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 <tr><td><code>gongcha-dev-glue-silver-role</code></td><td>실버 Glue <code>gongcha-dev-silver-batch</code></td><td>인라인: 원본 <code>raw/batch*</code> 읽기, 분석 <code>cleaned/</code> 읽기·쓰기·지우기, 운영 <code>glue-scripts/</code> 읽기, <code>gongcha_dev_analytics_cleaned</code> 테이블·파티션 갱신, 로그. 여기에 관리형 정책 3개(아래)</td><td><code>02</code> + 콘솔</td></tr>
 <tr><td><code>gongcha-dev-glue-etl-role</code></td><td>골드 Glue <code>gongcha-dev-etl-mart</code></td><td>작업 그룹 <code>gongcha-dev</code>로 Athena 실행, 카탈로그 읽기(원본·실버)와 쓰기(<code>gongcha_dev_candidate</code>, <code>gongcha_dev_mart</code>, 실버 보충 테이블 2개), 분석 버킷은 <code>mart/</code>·<code>candidate/</code>·<code>cleaned/station_base/</code>·<code>cleaned/station_hour/</code>에만 쓰기, 지도 <code>base/</code> 쓰기, <code>state/last_published.json</code> 한 파일만 쓰기. 원본은 <code>raw/live/station_live/</code>·<code>dong_boundaries/</code> 읽기, 운영 <code>glue-scripts/</code> 읽기와 <code>athena-results/</code> 읽기·쓰기</td><td><code>02</code></td></tr>
 <tr><td><code>gongcha-dev-lambda-collector-role</code></td><td>수집 Lambda</td><td>원본 <code>raw/live/</code>·<code>raw/live_status/</code> 읽기·쓰기, 시크릿 1개 읽기, 자기 로그</td><td><code>02</code></td></tr>
-<tr><td><code>gongcha-dev-lambda-map-role</code></td><td>지도 판정 Lambda</td><td>원본은 <code>raw/live/station_live/</code>·<code>kma_aws_minute/</code> 읽기만, 지도 <code>base/</code> 읽기, <code>live/</code> 읽기·쓰기, 자기 로그</td><td><code>02</code></td></tr>
+<tr><td><code>gongcha-dev-lambda-map-role</code></td><td>지도 갱신 Lambda</td><td>원본은 <code>raw/live/station_live/</code>·<code>kma_aws_minute/</code> 읽기만, 지도 <code>base/</code> 읽기, <code>live/</code> 읽기·쓰기, 자기 로그</td><td><code>02</code></td></tr>
 <tr><td><code>gongcha-dev-lambda-api-role</code></td><td>조회 API Lambda</td><td>Quick 임베드 주소 발급(대상 사용자는 운영자 <code>gongcha-op-*</code>와 팀원 Author만), 작업 그룹 <code>gongcha-dev</code>로 Athena 실행, 폐쇄 검토에 쓰는 골드 테이블 3개(<code>station_month</code>, <code>station_neighbor</code>, <code>station_info</code>)만 읽기, 지도 버킷 <code>live/latest.json</code>·<code>base/*</code> 읽기, Athena 결과 읽기·쓰기, 자기 로그</td><td><code>02</code></td></tr>
 <tr><td><code>gongcha-dev-scheduler-role</code></td><td>EventBridge Scheduler</td><td>수집 Lambda 하나만 호출</td><td><code>02</code></td></tr>
 <tr><td><code>gongcha-dev-mwaa-role</code></td><td>MWAA Serverless 워크플로</td><td>Glue 작업 수집·실버·골드의 실행·조회·중지(정책에는 지금은 없는 시험 작업 <code>gongcha-dev-silver-rent-test</code>도 남아 있다), 운영 <code>workflows/</code> 읽기, 워크플로 로그</td><td><code>02</code></td></tr>
@@ -717,7 +716,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 <div class="card"><h3>수집은 원본을 지울 수 없다</h3><p>수집 역할의 원본 권한은 읽기·쓰기·멀티파트 중단뿐이다. 다시 받으면 덮어쓰기만 하고, 밀려난 판은 버전 관리로 남는다.</p><div class="where">정책 <code>ReadWriteRawBatch</code></div></div>
 <div class="card"><h3>지표는 정한 이름공간에만</h3><p>CloudWatch 지표 쓰기는 자원을 좁힐 수 없어 <code>*</code>지만, 조건으로 이름공간 <code>Gongcha/Batch</code>에만 쓰게 했다.</p><div class="where">수집 역할 <code>PutBatchSuccessMetric</code></div></div>
 <div class="card"><h3>일정은 함수 하나만 부른다</h3><p>Scheduler 역할은 수집 Lambda 하나만 호출할 수 있고, 신뢰 정책에 같은 계정 조건(<code>aws:SourceAccount</code>)을 걸어 다른 계정의 일정이 이 역할을 쓸 수 없다.</p><div class="where"><code>policies/trust/scheduler.json</code></div></div>
-<div class="card"><h3>지도 판정은 원본을 읽기만</h3><p>원본 버킷은 실시간 두 원천 경로만 읽고, 목록도 그 두 접두사로 조건을 걸었다. 쓰기는 지도 버킷 <code>live/</code>뿐이고 기준값 <code>base/</code>는 읽기만 한다.</p><div class="where">지도 역할 <code>ReadRawLive</code>, <code>WriteMapLive</code></div></div>
+<div class="card"><h3>지도 갱신은 원본을 읽기만</h3><p>원본 버킷은 실시간 두 원천 경로만 읽고, 목록도 그 두 접두사로 조건을 걸었다. 쓰기는 지도 버킷 <code>live/</code>뿐이고 기준값 <code>base/</code>는 읽기만 한다.</p><div class="where">지도 역할 <code>ReadRawLive</code>, <code>WriteMapLive</code></div></div>
 <div class="card"><h3>게시일 파일과 쿼리 결과만</h3><p>골드 역할은 운영 버킷에서 <code>state/last_published.json</code>과 Athena 결과 <code>athena-results/*</code>에만 쓸 수 있다. 스크립트(<code>glue-scripts/*</code>)는 읽기만 하고, 워크플로 정의(<code>workflows/*</code>)는 읽지도 쓰지도 못한다(버킷 목록 권한이 있어 파일 이름은 보인다).</p><div class="where">골드 역할 정책</div></div>
 <div class="card"><h3>목록 권한을 같이 주는 이유</h3><p>S3는 목록 권한(<code>s3:ListBucket</code>)이 없으면 없는 파일을 물었을 때 404 대신 403(권한 없음)을 돌려준다. 코드가 “파일 없음”을 정상으로 다룰 수 있게 목록 권한을 함께 준다.</p><div class="where">정책 이름 <code>…SoMissingKeysReturn404</code></div></div>
 </div>
@@ -821,7 +820,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 <tr><td>09</td><td><code>ALERT_EMAIL=… 09_alerts.sh</code></td><td>SNS 토픽 2개(<code>gongcha-dev-alerts</code>, <code>gongcha-dev-silver-alerts</code>), 메일 구독, 실패 규칙 2개(워크플로, 수집 작업), 골드 성공을 세는 규칙 1개(보내는 곳 없음), 경보(실시간 연속 실패, 매일 배치·골드 26시간 무성공)</td><td>—</td></tr>
 <tr><td>10</td><td><code>10_realtime.sh</code></td><td>수집 Lambda, 일정 그룹과 5분 일정 2개</td><td>02, 03</td></tr>
 <tr><td>11</td><td><code>11_mart_job.sh</code></td><td>골드 코드·SQL 업로드, 골드 Glue 작업, 배포된 daily 워크플로 끝에 <code>build_mart</code> 태스크 붙이기</td><td>02(<code>glue-etl</code>, <code>mwaa</code>), 06, 배포된 daily, 12(지도 버킷)</td></tr>
-<tr><td>12</td><td><code>12_map.sh</code></td><td>지도 버킷, 지도 판정 Lambda, 지도 갱신 지연 경보, 원본 버킷의 S3 알림</td><td>02(<code>lambda-map</code>), 09</td></tr>
+<tr><td>12</td><td><code>12_map.sh</code></td><td>지도 버킷, 지도 갱신 Lambda, 지도 갱신 지연 경보, 원본 버킷의 S3 알림</td><td>02(<code>lambda-map</code>), 09</td></tr>
 <tr><td>13</td><td><code>13_web.sh</code></td><td>웹 버킷, 조회 API Lambda, HTTP API, CloudFront, Cognito, 화면 파일</td><td>02(<code>lambda-api</code>), 12, 골드 마트</td></tr>
 <tr><td>14</td><td><code>14_operators.sh add|remove …</code></td><td>운영자 계정(IAM 사용자, Quick Reader, 로그인 계정)</td><td>13, Quick 대시보드, <code>gongcha-web-deploy</code> 그룹 권한과 IAM 사용자 만들기·지우기 권한(그룹에는 없다)</td></tr>
 </tbody></table></div>
@@ -936,7 +935,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 <li>“EventBridge Scheduler가 수집 Lambda를 호출합니다. 페이지 검증을 마친 응답을 회차별로 S3에 기록합니다.”(4장 실시간 원본 수집 줄)</li>
 <li>“최신 재고는 실시간 줄만 지나며 위 배치 절차를 거치지 않습니다. … 배치가 늦거나 실패해도 지도는 직전 기준값으로 계속 갱신됩니다. 실시간 응답은 Lambda 안에서 바로 확인합니다.”(4장)</li>
 </ul>
-<p>그래서 실시간 줄은 배치 워크플로와 실행 경로를 공유하지 않는다. 일정, 함수, 실행 역할이 따로이고, 같이 쓰는 것은 시크릿·알림 토픽·원본 버킷·공통 수집 모듈(<code>gongcha_openapi.py</code>)뿐이다. 배치 쪽에서는 실버(재고 정제 때 자정 회차 확인)와 골드 작업이 <code>raw/live/station_live/</code>를 읽기만 한다. 수집 다음 단계(지도 판정)는 S3 알림이 잇는다. 7장 <a href="#map-why">왜 S3 알림 + Lambda인가</a>에서 다룬다.</p>
+<p>그래서 실시간 줄은 배치 워크플로와 실행 경로를 공유하지 않는다. 일정, 함수, 실행 역할이 따로이고, 같이 쓰는 것은 시크릿·알림 토픽·원본 버킷·공통 수집 모듈(<code>gongcha_openapi.py</code>)뿐이다. 배치 쪽에서는 실버(재고 정제 때 자정 회차 확인)와 골드 작업이 <code>raw/live/station_live/</code>를 읽기만 한다. 수집 다음 단계(지도 갱신)는 S3 알림이 잇는다. 7장 <a href="#map-why">왜 S3 알림 + Lambda인가</a>에서 다룬다.</p>
 <div class="note"><b>워크플로로 돌리지 않는 다른 근거.</b> 기획안 8장은 MWAA Serverless가 “태스크마다 최소 1분이 과금”된다고 적었다. 하루 576번(원천 2개 × 288회차) 도는 몇 초짜리 일을 태스크로 돌리면 실제 실행보다 많이 과금된다. 이 계산은 기획안에 따로 적힌 이유가 아니라 요금 문장에서 끌어낸 것이다 <span class="est">추정</span>.</div>
 
 <h2 id="h-live-why-config">지금 설정</h2>
@@ -987,7 +986,7 @@ SPICE가 골드 테이블을 다시 읽는다. 재배치 시트의 최근 7일 �
 <p class="lead">함수 하나가 두 원천을 다 받는다. <b>받기 → 검사 → 회차 파일 저장 → <code>latest.json</code> 갱신 → 성공·실패 지표</b> 순서다. 검사에 하나라도 걸리면 파일을 쓰지 않고 실패 기록만 남긴다.</p>
 <div class="meta"><span>기준일 2026-12-14</span><span>근거: <code>src/lambda/live_collector/handler.py</code>, <code>src/common/gongcha_openapi.py</code>, 배포된 함수 묶음(<code>aws lambda get-function</code>), 경보 <code>gongcha-dev-live-station_live-failed</code>, 원본 버킷 알림 설정</span></div>
 
-<figure><div class="dg wide"><svg id="svg-live-flow" viewBox="0 0 1060 480" role="img" aria-label="live-collector 흐름. Scheduler가 5분마다 Lambda를 부르고, Lambda는 시크릿에서 키를 읽어 공공 API를 요청한다(대여소 재고는 1,000행씩 쪽마다). 검사를 통과하면 raw/live 회차 파일과 latest.json을 쓰고, 대여소 파일은 S3 알림으로 지도 판정 Lambda를 깨운다. 실패하면 failed 기록을 쓴다. 회차마다 로그 한 줄로 실패 지표를 남기고, 대여소가 3회 연속, 기상청이 12회 연속 실패하면 경보가 SNS 메일을 보낸다"></svg></div><figcaption>한 회차의 흐름. 지도 판정 Lambda를 깨우는 것은 대여소 파일뿐이다(알림 조건: 접두사 <code>raw/live/station_live/</code>, 접미사 <code>.jsonl.gz</code>).</figcaption></figure>
+<figure><div class="dg wide"><svg id="svg-live-flow" viewBox="0 0 1060 480" role="img" aria-label="live-collector 흐름. Scheduler가 5분마다 Lambda를 부르고, Lambda는 시크릿에서 키를 읽어 공공 API를 요청한다(대여소 재고는 1,000행씩 쪽마다). 검사를 통과하면 raw/live 회차 파일과 latest.json을 쓰고, 대여소 파일은 S3 알림으로 지도 갱신 Lambda를 깨운다. 실패하면 failed 기록을 쓴다. 회차마다 로그 한 줄로 실패 지표를 남기고, 대여소가 3회 연속, 기상청이 12회 연속 실패하면 경보가 SNS 메일을 보낸다"></svg></div><figcaption>한 회차의 흐름. 지도 갱신 Lambda를 깨우는 것은 대여소 파일뿐이다(알림 조건: 접두사 <code>raw/live/station_live/</code>, 접미사 <code>.jsonl.gz</code>).</figcaption></figure>
 
 <h2 id="h-live-collector-steps">순서</h2>
 <ol class="steps">
@@ -1057,7 +1056,7 @@ aws lambda invoke --function-name gongcha-dev-live-collector --cli-binary-format
   --payload '{"source":"station_live"}' out.json
 # 일정 멈추기(Lambda 코드·설정도 지금 저장소 것으로 같이 올라간다)
 SCHEDULE_STATE=DISABLED bash infra/10_realtime.sh</code></pre>
-<p><code>10_realtime.sh</code>는 일정 상태를 바꾸기 전에 저장소의 <code>handler.py</code>·<code>gongcha_openapi.py</code>를 묶어 Lambda 코드와 설정을 먼저 올린다. 저장소에 고친 코드가 있으면 일정만 끄려 해도 함께 배포된다. 손으로 부른 회차도 같은 이름의 파일을 덮어쓰고, 대여소 회차면 지도 판정을 깨운다. 일정을 멈추면 대여소 경보가 울린다(<a href="#live-missed">놓친 회차와 실패</a>의 경보 조건).</p>
+<p><code>10_realtime.sh</code>는 일정 상태를 바꾸기 전에 저장소의 <code>handler.py</code>·<code>gongcha_openapi.py</code>를 묶어 Lambda 코드와 설정을 먼저 올린다. 저장소에 고친 코드가 있으면 일정만 끄려 해도 함께 배포된다. 손으로 부른 회차도 같은 이름의 파일을 덮어쓰고, 대여소 회차면 지도 갱신을 깨운다. 일정을 멈추면 대여소 경보가 울린다(<a href="#live-missed">놓친 회차와 실패</a>의 경보 조건).</p>
 </article>
 
 <article data-page="live-missed">
@@ -1119,12 +1118,12 @@ SCHEDULE_STATE=DISABLED bash infra/10_realtime.sh</code></pre>
 <tbody>
 <tr><td><code>gongcha-dev-live-station_live-failed</code></td><td><code>Gongcha/Live</code> <code>Failed{Source=station_live}</code>, 5분 최댓값</td><td>5분 구간 3개 연속 1 이상(= 3회 연속 실패)</td><td>실패로 본다(<code>breaching</code>)</td><td>SNS <code>gongcha-dev-alerts</code>(울릴 때와 풀릴 때 모두)</td></tr>
 <tr><td><code>gongcha-dev-live-kma_aws_minute-failed</code></td><td><code>Gongcha/Live</code> <code>Failed{Source=kma_aws_minute}</code>, 5분 최댓값</td><td>5분 구간 12개 연속 1 이상(= 12회, 60분 연속 실패)</td><td>실패로 본다(<code>breaching</code>)</td><td>SNS <code>gongcha-dev-alerts</code>(울릴 때와 풀릴 때 모두)</td></tr>
-<tr><td><code>gongcha-dev-live-map-stale</code></td><td>지도 판정 Lambda의 성공한 실행 수(<code>Invocations − Errors</code>)</td><td>5분 구간 3개 연속 1 미만(= 15분 동안 성공한 실행 없음)</td><td>실패로 본다(<code>breaching</code>)</td><td>SNS <code>gongcha-dev-alerts</code>(울릴 때와 풀릴 때 모두)</td></tr>
+<tr><td><code>gongcha-dev-live-map-stale</code></td><td>지도 갱신 Lambda의 성공한 실행 수(<code>Invocations − Errors</code>)</td><td>5분 구간 3개 연속 1 미만(= 15분 동안 성공한 실행 없음)</td><td>실패로 본다(<code>breaching</code>)</td><td>SNS <code>gongcha-dev-alerts</code>(울릴 때와 풀릴 때 모두)</td></tr>
 </tbody></table></div>
 <ul>
 <li>대여소 경보는 지표가 15분 동안 안 들어와도 울린다. 스크립트 주석: “회차 기록이 아예 없으면(예약 중지, 시간 초과로 기록 전에 종료) 실패로 친다. 예약을 일부러 끄면 경보가 온다. 회복하면 OK 메일이 한 번 더 온다.” Lambda가 제한 시간 120초에 걸려 끊기면 실패 기록도 지표 줄도 남지 않으므로, 이런 회차는 이 경보로만 드러난다.</li>
 <li><b>기상청 경보는 12회(60분) 연속 실패일 때만 울린다(12-15 생성).</b> 지도 정각 판정은 ‘오늘 비’를 최근 60분(12회차) 매분 파일에서 찾는다(7장 <a href="#map-judgment">판정 규칙</a>). 그보다 오래 끊기면 모든 대여소가 ‘날씨 없음’이 되어 판정이 멈추므로 이 시점에 울리게 했다. 기상청은 짧은 실패가 잦다. 12-05~12-15 지표로 돌려 보면 3회 기준은 124번 울렸을 것이고, 최장 연속 실패가 10회(50분)라 12회 기준은 0번이다. 횟수는 <code>infra/09_alerts.sh</code>의 <code>KMA_FAIL_ROUNDS</code>(기본 12)다.</li>
-<li>지도 판정 경보는 7장 범위다. 알림 경로 전체와 대응 절차는 11장 <a href="#alerts">알림</a>에 있다.</li>
+<li>지도 갱신 경보는 7장 범위다. 알림 경로 전체와 대응 절차는 11장 <a href="#alerts">알림</a>에 있다.</li>
 </ul>
 
 <h2 id="h-live-missed-check">놓친 회차 찾기</h2>
@@ -2081,7 +2080,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <p>한 번 실행분은 약 0.45GB이고 3개만 남기므로 저장량은 늘지 않는다. 지도 기준값은 S3 수명 규칙 대신 이 단계에서 지운다. 코드 주석에 따르면 배치가 여러 날 실패해 <code>latest.json</code>이 오래된 실행본을 가리켜도 그 폴더가 날짜 때문에 지워지지 않게 하려는 것이다.</p>
 
 <h2 id="h-gold-publish-map">지도 기준값 내보내기</h2>
-<p>교체가 끝나면 바뀐 마트에서 지도 판정 Lambda와 웹 화면이 읽을 파일을 지도 버킷에 쓴다. Lambda는 Athena를 부르지 않고 이 파일만 읽는다. 파일 내용은 7장 <a href="#map-base-live">기준값과 최신 지도</a>에 있다.</p>
+<p>교체가 끝나면 바뀐 마트에서 지도 갱신 Lambda와 웹 화면이 읽을 파일을 지도 버킷에 쓴다. Lambda는 Athena를 부르지 않고 이 파일만 읽는다. 파일 내용은 7장 <a href="#map-base-live">기준값과 최신 지도</a>에 있다.</p>
 <table class="stack">
 <thead><tr><th>파일</th><th>원천 테이블</th></tr></thead>
 <tbody>
@@ -2583,11 +2582,11 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <article data-page="map-base-live">
 <p class="crumb">7장 실시간 지도</p>
 <h1>기준값과 최신 지도</h1>
-<p class="lead">지도 버킷 <code>gongcha-dev-map-786221173318</code>은 두 부분으로 나뉜다. <b><code>base/</code></b>는 골드 작업이 하루 한 번 쓰는 기준값이고, <b><code>live/</code></b>는 지도 판정 Lambda <code>gongcha-dev-map-publisher</code>가 5분마다 쓰는 최신 지도다. Lambda는 Athena를 부르지 않고 이 파일들만 읽는다.</p>
+<p class="lead">지도 버킷 <code>gongcha-dev-map-786221173318</code>은 두 부분으로 나뉜다. <b><code>base/</code></b>는 골드 작업이 하루 한 번 쓰는 기준값이고, <b><code>live/</code></b>는 지도 갱신 Lambda <code>gongcha-dev-map-publisher</code>가 5분마다 쓰는 최신 지도다. Lambda는 Athena를 부르지 않고 이 파일들만 읽는다.</p>
 <div class="meta"><span>기준일 2026-12-14</span><span>근거: <code>src/lambda/map_publisher/handler.py</code>, <code>src/glue/etl/build_mart.py</code>(<code>export_map_base</code>), <code>infra/12_map.sh</code>, <code>infra/s3/map-policy.json</code>, 지도 버킷 실제 객체(12-14 20:00 회차)</span></div>
 
 <button class="zoom" data-z="svg-map-files">크게 보기</button>
-<figure><div class="dg wide"><svg id="svg-map-files" viewBox="0 0 1060 400" role="img" aria-label="지도 버킷의 두 부분. 위쪽은 매일 골드 작업이 base 실행 폴더에 기준값 파일을 쓰고 마지막에 base/latest.json을 바꾼다. 아래쪽은 원본 버킷의 재고 파일 알림으로 지도 판정 Lambda가 돌아 live/latest.json과 회차별 사본을 쓴다. Lambda는 base/latest.json을 읽는다. 조회 Lambda는 live/latest.json과 base 아래만 읽어 로그인한 운영자에게 준다"></svg></div><figcaption>지도 버킷을 쓰는 쪽(왼쪽)과 읽는 쪽(오른쪽). 회차별 사본 <code>live/rounds/</code>는 조회 Lambda가 읽지 못한다(실행 역할과 <code>core.py</code>의 <code>MAP_KEYS</code>).</figcaption></figure>
+<figure><div class="dg wide"><svg id="svg-map-files" viewBox="0 0 1060 400" role="img" aria-label="지도 버킷의 두 부분. 위쪽은 매일 골드 작업이 base 실행 폴더에 기준값 파일을 쓰고 마지막에 base/latest.json을 바꾼다. 아래쪽은 원본 버킷의 재고 파일 알림으로 지도 갱신 Lambda가 돌아 live/latest.json과 회차별 사본을 쓴다. Lambda는 base/latest.json을 읽는다. 조회 Lambda는 live/latest.json과 base 아래만 읽어 로그인한 운영자에게 준다"></svg></div><figcaption>지도 버킷을 쓰는 쪽(왼쪽)과 읽는 쪽(오른쪽). 회차별 사본 <code>live/rounds/</code>는 조회 Lambda가 읽지 못한다(실행 역할과 <code>core.py</code>의 <code>MAP_KEYS</code>).</figcaption></figure>
 
 <h2 id="h-map-base-files">base/: 하루 한 번 바뀌는 기준값</h2>
 <p>골드 작업이 마트를 교체하고 나면, 바뀐 마트에서 파일을 뽑아 <code>base/{run_id}/</code>에 쓴다. 언제, 어떤 순서로 쓰는지는 <a href="#gold-publish">6장 게시와 교체</a>에 있다. 여기서는 파일 안에 무엇이 있는지를 본다. 크기와 행 수는 12-14 실행본 <code>20261214T065944</code>의 값이다. 12-18에 쓰는 실행본 <code>20261217T182207</code>은 대여소 2,735행, 이웃 55,042쌍이고, 압축 크기는 <code>stations</code> 135KB, <code>neighbors</code> 278KB, <code>usage</code> 259KB, <code>slot</code> 파일당 91~228KB다.</p>
@@ -2652,7 +2651,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 
 <h2 id="h-map-readers">누가 읽나</h2>
 <ul>
-<li><b>지도 판정 Lambda:</b> 회차마다 <code>base/latest.json</code>을 읽는다. <code>run_id</code>가 바뀌었을 때만 <code>stations</code>·<code>neighbors</code>를 다시 받는다. <code>slot/</code> 파일은 그 조건이 처음 필요할 때 받는다. 받은 기준값은 실행 환경이 살아 있는 동안 메모리에 둔다.</li>
+<li><b>지도 갱신 Lambda:</b> 회차마다 <code>base/latest.json</code>을 읽는다. <code>run_id</code>가 바뀌었을 때만 <code>stations</code>·<code>neighbors</code>를 다시 받는다. <code>slot/</code> 파일은 그 조건이 처음 필요할 때 받는다. 받은 기준값은 실행 환경이 살아 있는 동안 메모리에 둔다.</li>
 <li><b>운영자 웹:</b> 조회 API 경로 <code>/api/map/…</code>로 읽는다. 로그인 토큰이 있어야 하고, 조회 Lambda가 <code>live/latest.json</code>과 <code>base/*</code>만 읽어 준다(9장 <a href="#api">조회 API</a>). 재배치 화면은 <code>live/latest.json</code>을 60초마다 다시 받고, 회차가 바뀌었을 때만 다시 그린다(<code>web/js/relocation.js</code>의 <code>POLL_MS</code>). 기준값은 화면을 열 때 <code>base/latest.json</code>에서 실행 폴더를 찾아 필요한 파일만 한 번 읽는다. 재배치·폐쇄 검토의 <code>stations</code>는 <code>web/js/common.js</code>의 <code>loadStations</code>, 폐쇄 검토의 <code>neighbors</code>와 이용패턴의 <code>usage</code>는 각 화면 스크립트가 읽는다(9장 <a href="#request-flow">요청·응답 흐름</a>의 화면별 요청). 그래서 기준값이 바뀌어도 화면을 새로 열기 전까지는 처음 받은 파일을 쓴다. 게시본의 <code>unknown</code> 대여소는 웹이 그리지 않는다.</li>
 </ul>
 <p>버킷의 암호화, 퍼블릭 차단, 수명 규칙 같은 설정은 <a href="#s3-buckets">2장 S3 버킷</a>에 있다.</p>
@@ -2661,7 +2660,7 @@ SELECT IF(n &lt;&gt; st * 7 * 24, fail('station_week_hour 칸 수가 대여소 �
 <article data-page="map-why">
 <p class="crumb">7장 실시간 지도</p>
 <h1>왜 S3 알림 + Lambda인가</h1>
-<p class="lead">재고 파일이 원본 버킷에 생기면 S3 알림이 지도 판정 Lambda를 바로 부른다. 기획안 4장이 정한 방식이다. 이 쪽은 그 근거와, Lambda 설정값마다 남아 있는 이유를 모은다.</p>
+<p class="lead">재고 파일이 원본 버킷에 생기면 S3 알림이 지도 갱신 Lambda를 바로 부른다. 기획안 4장이 정한 방식이다. 이 쪽은 그 근거와, Lambda 설정값마다 남아 있는 이유를 모은다.</p>
 <div class="meta"><span>기준일 2026-12-14</span><span>근거: 기획안 4장(구현 단계 표 '최신 지도와 우선순위 게시', 실시간 줄 문단, 게시 전 확인 표), 팀 공유 문서 ‘실시간 지도 Lambda·S3 구성 계획’(2026-12-11, 저장소 밖 Claude 문서, 아래 ‘지도 구성 계획’), <code>docs/프로젝트/지도_계획_그림/README.md</code>, <code>docs/프로젝트/골드_테이블_설계.md</code>(21판), <code>infra/12_map.sh</code> 주석, <code>handler.py</code> 머리말, 실제 Lambda 설정</span></div>
 
 <h2 id="h-map-why-plan">기획안이 정한 것</h2>
@@ -3637,7 +3636,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <tr><td><code>lambda-collector</code><br>실시간 수집</td><td>읽기<br>쓰기</td><td>—</td><td>—</td><td>—</td><td>—</td><td>읽기</td><td>—</td></tr>
 <tr><td><code>glue-silver</code><br>실버 정제</td><td><b>전체</b></td><td><b>전체</b></td><td><b>전체</b></td><td><b>전체</b></td><td><b>전체</b></td><td>—</td><td><b>전체</b></td></tr>
 <tr><td><code>glue-etl</code><br>골드 마트</td><td>읽기</td><td>읽기<br>쓰기<br>지우기</td><td>읽기<br>쓰기<br>지우기</td><td>읽기<br>쓰기</td><td>—</td><td>—</td><td>작업 그룹만</td></tr>
-<tr><td><code>lambda-map</code><br>지도 판정</td><td>읽기</td><td>—</td><td>읽기<br>쓰기</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td><code>lambda-map</code><br>지도 갱신</td><td>읽기</td><td>—</td><td>읽기<br>쓰기</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
 <tr><td><code>lambda-api</code><br>웹 조회</td><td>—</td><td>읽기</td><td>읽기</td><td>읽기<br>쓰기</td><td>—</td><td>—</td><td>작업 그룹만</td></tr>
 <tr><td><code>mwaa</code><br>워크플로</td><td>—</td><td>—</td><td>—</td><td>읽기</td><td>—</td><td>—</td><td>—</td></tr>
 <tr><td><code>scheduler</code><br>5분 일정</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
@@ -3659,7 +3658,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <tr><td><code>mwaa</code></td><td>운영 <code>workflows/</code> 읽기</td><td>Glue 작업 4개 실행·조회·중지(<code>collect</code>, <code>silver-batch</code>, <code>etl-mart</code>, 지금은 없는 <code>silver-rent-test</code>)</td></tr>
 <tr><td><code>scheduler</code></td><td>—</td><td>Lambda <code>gongcha-dev-live-collector</code> 하나 호출</td></tr>
 <tr><td><code>sagemaker</code></td><td>관리형 <code>AmazonS3FullAccess</code>로 모든 버킷. 12-15부터 인라인 정책으로 원천 API 키 비밀값 읽기(과거 기상 자료 파일럿용)</td><td>관리형 <code>AmazonSageMakerFullAccess</code>(Athena 쿼리 실행·조회 포함)</td></tr>
-<tr><td><code>aws-quicksight-service-role-v0</code></td><td>분석 <code>cleaned/</code>, <code>mart/</code> 읽기(<code>gongcha-quick-analytics-read-policy</code>). 콘솔이 관리하는 <code>AWSQuickSightS3Policy</code>로 운영 버킷, <code>gongcha-dev-cleaned-…</code>, <code>gongcha-pre-cleaned-data-…</code> 읽기·쓰기, <code>sesac-sesac20-day62</code> 읽기</td><td>관리형 <code>AWSQuicksightAthenaAccess</code>(Athena 조회, Glue 카탈로그 읽기·만들기·고치기·지우기, <code>aws-athena-query-results-*</code> 버킷 읽기·쓰기), <code>AWSQuickSightIAMPolicy</code>(IAM 목록 조회)</td></tr>
+<tr><td><code>aws-quicksight-service-role-v0</code></td><td>분석 <code>cleaned/</code>, <code>mart/</code> 읽기(<code>gongcha-quick-analytics-read-policy</code>). 콘솔이 관리하는 <code>AWSQuickSightS3Policy</code>로 운영 버킷 읽기·쓰기, <code>sesac-sesac20-day62</code> 읽기(정책에 남은 <code>gongcha-dev-cleaned-…</code>·<code>gongcha-pre-cleaned-data-…</code>는 12-21에 지운 버킷)</td><td>관리형 <code>AWSQuicksightAthenaAccess</code>(Athena 조회, Glue 카탈로그 읽기·만들기·고치기·지우기, <code>aws-athena-query-results-*</code> 버킷 읽기·쓰기), <code>AWSQuickSightIAMPolicy</code>(IAM 목록 조회)</td></tr>
 </tbody></table></div>
 <p>Scheduler 역할과 Quick 서비스 역할을 뺀 공차 역할 8개는 CloudWatch Logs에 로그를 쓸 수 있다. 표에서는 뺐다.</p>
 
@@ -3670,7 +3669,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <tbody>
 <tr><td>원본 <code>raw</code></td><td>수집 두 역할(자기 접두사만), 실버, SageMaker</td><td>실버, SageMaker(둘 다 관리형 전체 권한 때문)</td><td>버전 관리가 켜져 있어 지운 판이 7일 남는다(수명 규칙 <code>expire-overwritten-versions-7d</code>)</td></tr>
 <tr><td>분석 <code>analytics</code></td><td>실버(인라인 정책은 <code>cleaned/</code>, 관리형 <code>AmazonS3FullAccess</code>로는 전체), 골드(마트·후보와 cleaned 테이블 2개), SageMaker</td><td>같음</td><td>버전 관리가 없어 바로 사라진다. 원본에서 다시 만들 수는 있다</td></tr>
-<tr><td>지도 <code>map</code></td><td>골드(<code>base/</code>), 지도 판정(<code>live/</code>), 실버, SageMaker</td><td>골드(<code>base/</code>), 실버, SageMaker</td><td>다음 판정(5분)과 다음 골드 실행(매일)이 다시 쓴다</td></tr>
+<tr><td>지도 <code>map</code></td><td>골드(<code>base/</code>), 지도 갱신(<code>live/</code>), 실버, SageMaker</td><td>골드(<code>base/</code>), 실버, SageMaker</td><td>다음 판정(5분)과 다음 골드 실행(매일)이 다시 쓴다</td></tr>
 <tr><td>운영 <code>ops</code></td><td>골드(Athena 결과, 게시일 파일), 웹 조회(Athena 결과), Quick(<code>AWSQuickSightS3Policy</code>), 실버, SageMaker</td><td>실버, SageMaker</td><td>스크립트와 워크플로 정의는 저장소에서 다시 올린다</td></tr>
 <tr><td>웹 <code>web</code></td><td>실버, SageMaker</td><td>실버, SageMaker</td><td>저장소에서 <code>13_web.sh</code>로 다시 올린다</td></tr>
 </tbody></table></div>
@@ -3709,7 +3708,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <tbody>
 <tr><td>1. CloudFront 공개 경로</td><td>웹 파일, <code>config.json</code>(VWorld 키, Cognito 로그인 주소와 앱 ID)</td><td>주소를 아는 누구나</td><td>HTTPS로만 받음. 웹 버킷에 올린 파일만 나간다. 자세히는 <a href="#cloudfront">9장 CloudFront</a></td></tr>
 <tr><td>2. 웹 API</td><td>지도 파일(<code>/api/map/…</code>: 대여소별 지금 판정과 기준값), 폐쇄 후보 계산 결과(<code>/api/closure</code>), Quick 그래프 주소(<code>/api/embed</code>)</td><td>Cognito로 로그인한 운영자</td><td>JWT 검사(토큰 없으면 401, CloudFront와 API 기본 주소 둘 다), 초당 10건·순간 20건, Lambda 동시 실행 5</td></tr>
-<tr><td>3. Quick</td><td>대시보드 그래프와 그 밑 자료. CSV 내보내기가 켜져 있어 표 자료를 파일로 받을 수 있다(<code>build_dashboard.py</code> 944행). Quick 서비스 역할은 분석 버킷 <code>cleaned/</code>·<code>mart/</code>, 운영 버킷, 그 밖 버킷 3개를 읽을 수 있고 원본 버킷은 못 읽는다(<a href="#permission-map">권한 지도</a>)</td><td>Quick 사용자 6명(관리자 1, 작성자 5)</td><td>공개 공유 꺼짐(<code>PublicSharingEnabled</code> False). 운영 대시보드는 링크 공유 없음(팀원 EDA 대시보드 6개는 계정 안 Quick 사용자 대상 링크 공유가 켜져 있다). 운영자 Reader 0명</td></tr>
+<tr><td>3. Quick</td><td>대시보드 그래프와 그 밑 자료. CSV 내보내기가 켜져 있어 표 자료를 파일로 받을 수 있다(<code>build_dashboard.py</code> 944행). Quick 서비스 역할은 분석 버킷 <code>cleaned/</code>·<code>mart/</code>, 운영 버킷, 계정 밖 버킷 <code>sesac-sesac20-day62</code>를 읽을 수 있고 원본 버킷은 못 읽는다(<a href="#permission-map">권한 지도</a>)</td><td>Quick 사용자 6명(관리자 1, 작성자 5)</td><td>공개 공유 꺼짐(<code>PublicSharingEnabled</code> False). 운영 대시보드는 링크 공유 없음(팀원 EDA 대시보드 6개는 계정 안 Quick 사용자 대상 링크 공유가 켜져 있다). 운영자 Reader 0명</td></tr>
 <tr><td>4. 메일 알림</td><td>실패한 작업·워크플로 이름과 상태</td><td>주제 <code>gongcha-dev-alerts</code>, <code>gongcha-dev-silver-alerts</code>에 각각 구독 확인된 메일 1곳</td><td>주제 정책이 계정 소유자(계정 안 <code>sns:Publish</code> 권한자)와 지정한 EventBridge 규칙·CloudWatch 경보에서만 보내기를 허용</td></tr>
 <tr><td>5. 원천 API 호출</td><td>원천 API 키. 서울 열린데이터광장은 <code>http://openapi.seoul.go.kr:8088</code>로 키를 주소 경로에 넣어 <b>평문 HTTP</b>로 보낸다. 기상청 API허브는 HTTPS 쿼리 <code>authKey</code>로 보낸다</td><td>서울시, 기상청</td><td>실패 로그에는 오류 종류와 HTTP 코드만 남기고 주소는 남기지 않는다</td></tr>
 <tr><td>6. 팀원 콘솔·CLI</td><td>버킷의 모든 파일, Athena 조회 결과</td><td>팀원 5명과 <code>sesac20</code>의 PC</td><td>IAM 로그인과 MFA. 팀 그룹 <code>gongcha-query-permissions</code>에 S3·Athena 전체 권한이 있어 버킷 제한은 없다</td></tr>
@@ -3729,9 +3728,9 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 
 <h2 id="h-data-exits-none">열려 있지 않은 길</h2>
 <div class="cards">
-<div class="card"><h3>버킷 공개 차단</h3><p>버킷 10개(12-17에 생긴 기상 임시 버킷 포함) 모두 공개 차단 네 가지(<code>BlockPublicAcls</code> 등)를 켰다. 버킷 10개 모두 ACL을 쓰지 않는다(<code>BucketOwnerEnforced</code>). 계정 단위 공개 차단은 설정되어 있지 않다.</p><div class="where"><code>s3api get-public-access-block</code>, <code>s3control get-public-access-block</code></div></div>
+<div class="card"><h3>버킷 공개 차단</h3><p>버킷 5개(12-21에 임시 버킷 5개를 지운 뒤) 모두 공개 차단 네 가지(<code>BlockPublicAcls</code> 등)를 켰다. 버킷 5개 모두 ACL을 쓰지 않는다(<code>BucketOwnerEnforced</code>). 계정 단위 공개 차단은 설정되어 있지 않다.</p><div class="where"><code>s3api get-public-access-block</code>, <code>s3control get-public-access-block</code></div></div>
 <div class="card"><h3>버킷 정책의 바깥 주체</h3><p>버킷 정책에 나오는 바깥 주체는 CloudFront 서비스뿐이고, 같은 계정(786221173318)의 CloudFront 배포 전체(<code>distribution/*</code>)로 조건을 걸었다(<a href="#cloudfront">9장 CloudFront</a>). 원본·운영·지도·웹 버킷은 HTTPS가 아닌 요청을 거부한다. 분석 버킷에는 버킷 정책이 없다.</p><div class="where">버킷 정책 <code>DenyInsecureTransport</code></div></div>
-<div class="card"><h3>Lambda를 부를 수 있는 쪽</h3><p>지도 판정은 원본 버킷의 S3 알림(같은 계정 조건)만, 조회 Lambda는 이 API(<code>2gbh3zuhkl</code>)의 <code>/api/*</code>만 부를 수 있다. 수집 Lambda는 리소스 정책이 없고 Scheduler 역할만 부른다.</p><div class="where"><code>lambda get-policy</code></div></div>
+<div class="card"><h3>Lambda를 부를 수 있는 쪽</h3><p>지도 갱신은 원본 버킷의 S3 알림(같은 계정 조건)만, 조회 Lambda는 이 API(<code>2gbh3zuhkl</code>)의 <code>/api/*</code>만 부를 수 있다. 수집 Lambda는 리소스 정책이 없고 Scheduler 역할만 부른다.</p><div class="where"><code>lambda get-policy</code></div></div>
 <div class="card"><h3>사람의 접근 키</h3><p>IAM 사용자 6명 모두 접근 키(장기 키)가 없다. CLI는 <code>aws login</code>(<code>SignInLocalDevelopmentAccess</code>)으로 잠깐 쓰는 키를 받는다. 루트 계정도 접근 키가 0개다.</p><div class="where"><code>iam list-access-keys</code>, <code>get-account-summary</code></div></div>
 </div>
 <p>로그인 없이 열린 길(1번)이 위험인지, 서울 키가 평문으로 나가는 것(5번)이 위험인지는 <a href="#known-risks">알려진 위험</a>에서 다룬다.</p>
@@ -3849,7 +3848,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <tr><td>운영자 웹 로그인에 MFA 없음</td><td>사용자 풀 MFA <code>OFF</code>(<a href="#login">9장</a>)</td><td>비밀번호가 새면 그것만으로 운영자 화면과 Quick 그래프를 볼 수 있다</td><td>사용자 풀에서 MFA를 선택 또는 필수로 켜면 된다</td><td>인프라 담당</td></tr>
 <tr><td>사용자 풀 삭제 보호 꺼짐</td><td><code>DeletionProtection</code> <code>INACTIVE</code></td><td>실수로 풀을 지우면 계정이 모두 사라지고 웹 설정을 다시 해야 한다</td><td>삭제 보호를 켜면 된다</td><td>인프라 담당</td></tr>
 <tr><td>계정 비밀번호 정책 없음</td><td><code>get-account-password-policy</code> → <code>NoSuchEntity</code></td><td>IAM 사용자가 짧은 비밀번호를 쓸 수 있다. 6명 모두 MFA가 있어 영향은 작다</td><td>길이·종류 규칙을 정하면 된다</td><td>학원 관리자</td></tr>
-<tr><td>계정 단위 공개 차단 없음</td><td><code>s3control get-public-access-block</code> → <code>NoSuchPublicAccessBlockConfiguration</code>. 버킷 10개는 각각 켜져 있다</td><td>새 버킷을 만들 때 공개 차단을 끄면 그 버킷은 공개될 수 있다</td><td>계정 단위로 켜면 된다</td><td>학원 관리자</td></tr>
+<tr><td>계정 단위 공개 차단 없음</td><td><code>s3control get-public-access-block</code> → <code>NoSuchPublicAccessBlockConfiguration</code>. 버킷 5개는 각각 켜져 있다</td><td>새 버킷을 만들 때 공개 차단을 끄면 그 버킷은 공개될 수 있다</td><td>계정 단위로 켜면 된다</td><td>학원 관리자</td></tr>
 <tr><td>분석 버킷에 HTTPS 전용 정책 없음</td><td><code>s3api get-bucket-policy --bucket gongcha-dev-analytics-786221173318</code> → <code>NoSuchBucketPolicy</code>. 다른 주요 버킷 4개에는 <code>DenyInsecureTransport</code>가 있다(<a href="#s3-buckets">2장 S3 버킷</a>)</td><td>암호화하지 않은 HTTP 요청도 IAM 권한만 있으면 받아들인다</td><td>다른 버킷과 같은 정책을 붙이면 된다</td><td>인프라 담당</td></tr>
 <tr><td>원천 API 키 자동 교체 없음</td><td><code>gongcha/dev/source-api-keys</code>의 자동 교체 꺼짐. 마지막 변경 12-07</td><td>키가 새도 다음 수동 교체 때까지 쓸 수 있다</td><td><a href="#secrets">2장 API 키 관리</a>의 “키를 바꾸는 방법”을 따른다</td><td>인프라 담당</td></tr>
 </tbody></table></div>
@@ -3978,7 +3977,7 @@ bash infra/14_operators.sh remove &lt;영문이름&gt; [...]</code></pre>
 <tr><td><code>/aws-glue/python-jobs/output</code></td><td>수집 Glue와 골드 Glue(둘 다 Python Shell 작업)의 출력. 수집은 원천마다 받을 구간(<code>window</code>)과 날짜별 행 수·결과(<code>outcome</code>)를 JSON 한 줄씩 남긴다. 스트림 이름 = Glue 실행 ID</td><td>14일</td><td>0.2MB</td><td><code>07_glue_jobs.sh</code></td></tr>
 <tr><td><code>/aws-glue/python-jobs/error</code></td><td>같은 작업의 오류 출력(예외 추적). 수집 실패 메일의 ‘오류 로그’ 주소가 여기를 가리킨다</td><td>14일</td><td>0.03MB</td><td><code>07_glue_jobs.sh</code></td></tr>
 <tr><td><code>/aws/lambda/gongcha-dev-live-collector</code></td><td>실시간 수집. 회차마다 결과 한 줄(<code>outcome</code>이 <code>saved</code> 또는 <code>not saved</code>, 기상청 보충은 <code>backfilled</code>·<code>backfill failed</code>)과 실패 지표 줄</td><td>14일</td><td>5.0MB</td><td><code>10_realtime.sh</code></td></tr>
-<tr><td><code>/aws/lambda/gongcha-dev-map-publisher</code></td><td>지도 판정. 회차마다 JSON 한 줄. <code>status</code>는 <code>published</code>, <code>skipped_not_newer</code>, <code>skipped_stale</code>, 알림에 회차가 없으면 <code>no_round</code>다. <code>published</code> 줄에는 <code>round</code>, <code>judged</code>(이 회차에서 정각 판정을 새로 했나), <code>hour_at</code>, <code>supply</code>(보충할 곳 수), <code>bytes</code>·<code>gzip_bytes</code>(게시본 크기), <code>unknown</code>(기준 없는 대여소 수), <code>ms</code>(걸린 시간)가 있다. 버린 줄(<code>skipped_not_newer</code>·<code>skipped_stale</code>)에는 <code>round</code>와 함께 지금 게시된 회차(<code>published</code>)나 같은 재고가 이어진 회차 수(<code>same_previous_rounds</code>)가, <code>no_round</code> 줄에는 받은 알림 원문(<code>event</code>)이 붙는다</td><td>14일</td><td>0.4MB</td><td><code>12_map.sh</code></td></tr>
+<tr><td><code>/aws/lambda/gongcha-dev-map-publisher</code></td><td>지도 갱신. 회차마다 JSON 한 줄. <code>status</code>는 <code>published</code>, <code>skipped_not_newer</code>, <code>skipped_stale</code>, 알림에 회차가 없으면 <code>no_round</code>다. <code>published</code> 줄에는 <code>round</code>, <code>judged</code>(이 회차에서 정각 판정을 새로 했나), <code>hour_at</code>, <code>supply</code>(보충할 곳 수), <code>bytes</code>·<code>gzip_bytes</code>(게시본 크기), <code>unknown</code>(기준 없는 대여소 수), <code>ms</code>(걸린 시간)가 있다. 버린 줄(<code>skipped_not_newer</code>·<code>skipped_stale</code>)에는 <code>round</code>와 함께 지금 게시된 회차(<code>published</code>)나 같은 재고가 이어진 회차 수(<code>same_previous_rounds</code>)가, <code>no_round</code> 줄에는 받은 알림 원문(<code>event</code>)이 붙는다</td><td>14일</td><td>0.4MB</td><td><code>12_map.sh</code></td></tr>
 <tr><td><code>/aws/lambda/gongcha-dev-api</code></td><td>운영자 웹의 조회 API</td><td>14일</td><td>0MB(집계 전)</td><td><code>13_web.sh</code></td></tr>
 <tr><td><code>/aws/mwaa-serverless/gongcha-dev</code></td><td>워크플로 공용 그룹. 일부 실행의 태스크 로그가 여기 있다(예: 12-08 03:00 매일 실행). 마지막 이벤트는 12-09</td><td>14일</td><td>0.2MB</td><td><code>08_mwaa_workflows.sh</code></td></tr>
 <tr><td><code>/aws/mwaa-serverless/gongcha-dev-batch-daily-yLlvdyBiZo/</code></td><td>매일 워크플로의 태스크 로그(12-07·12-12 실행 등). 스트림 이름 <code>workflow_id=…/run_id=&lt;실행 ID&gt;/task_id=&lt;태스크&gt;/attempt=&lt;시도&gt;.log</code></td><td>없음</td><td>0.3MB</td><td>MWAA Serverless</td></tr>
@@ -4018,7 +4017,7 @@ fields @timestamp, @message
 | filter @message like /Status: timeout/
 | sort @timestamp desc
 
-# 지도 판정: 결과별 횟수 (그룹 /aws/lambda/gongcha-dev-map-publisher)
+# 지도 갱신: 결과별 횟수 (그룹 /aws/lambda/gongcha-dev-map-publisher)
 filter ispresent(status)
 | stats count(*) by status
 
@@ -4184,11 +4183,11 @@ aws glue start-job-run --job-name gongcha-dev-etl-mart --arguments '{"--export-o
 <ol class="steps">
 <li><span class="what">지도 파일 시각</span>5분마다 바뀌어야 한다. 출력 시각은 UTC다(한국 시각은 +9시간). 아래 로그 명령의 시각도 UTC다.<pre><code>aws s3api head-object --bucket gongcha-dev-map-786221173318 --key live/latest.json \
   --query '[LastModified,ContentLength]'</code></pre></li>
-<li><span class="what">원본 회차 파일</span>원본에 새 회차가 있는지 본다. 없으면 수집 쪽, 있으면 지도 판정 쪽 문제다.<pre><code>aws s3 ls $RAW/raw/live/station_live/dt=$(TZ=Asia/Seoul date +%F)/ --recursive | tail -3
+<li><span class="what">원본 회차 파일</span>원본에 새 회차가 있는지 본다. 없으면 수집 쪽, 있으면 지도 갱신 쪽 문제다.<pre><code>aws s3 ls $RAW/raw/live/station_live/dt=$(TZ=Asia/Seoul date +%F)/ --recursive | tail -3
 aws s3 ls $RAW/raw/live_status/station_live/failed/dt=$(TZ=Asia/Seoul date +%F)/</code></pre></li>
 <li><span class="what">수집 쪽이면</span>실패 기록의 <code>error</code>를 본다. “response is not JSON”이나 시간 초과는 지금까지 원천 쪽 문제였고 저절로 회복했다(<a href="#incidents">장애 기록</a>). 예약이 켜져 있는지도 본다.<pre><code>aws scheduler get-schedule --group-name gongcha-dev --name gongcha-dev-station_live-5min --query '[State,ScheduleExpression]'</code></pre></li>
-<li><span class="what">지도 판정 쪽이면</span>지도 Lambda 로그의 <code>status</code>를 본다(<a href="#logs">로그</a>의 Logs Insights 예). <code>skipped_stale</code>이 이어지면 원천이 같은 응답을 되풀이하는 것이고, 오류가 이어지면 경보 메일이 함께 온다. 처리 규칙은 7장 <a href="#map-ordering">순서와 덮어쓰기</a>에 있다.</li>
-<li><span class="what">지도 판정 쪽 원인 나누기</span>
+<li><span class="what">지도 갱신 쪽이면</span>지도 Lambda 로그의 <code>status</code>를 본다(<a href="#logs">로그</a>의 Logs Insights 예). <code>skipped_stale</code>이 이어지면 원천이 같은 응답을 되풀이하는 것이고, 오류가 이어지면 경보 메일이 함께 온다. 처리 규칙은 7장 <a href="#map-ordering">순서와 덮어쓰기</a>에 있다.</li>
+<li><span class="what">지도 갱신 쪽 원인 나누기</span>
 <table class="stack">
 <thead><tr><th>보이는 것</th><th>원인</th><th>대응</th></tr></thead>
 <tbody>
@@ -4544,13 +4543,13 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <tr><td>Quick 계정·사용자 요금(청구 월 약 $381, 산정 0)</td><td>산정은 이 대시보드로 새로 늘어난 몫만 넣었다. 사용자 6명은 대시보드 전부터 계정에 있었고, 계정 요금도 산정에 넣지 않았다. 아래 ‘Quick 청구’ 참고.</td></tr>
 <tr><td>Lambda·CloudFront·Cognito·Scheduler(산정 $2.13, 청구 0)</td><td>산정은 무료 사용량을 빼지 않은 정가다. 실제로는 계정 무료 사용량 안이라 청구가 없다.</td></tr>
 <tr><td>Quick SPICE(산정 $0.25, 청구 0)</td><td>12월 청구에는 SPICE 용량 줄이 없다(11월 $0.001). 산정은 정가 $0.38/GB를 그대로 곱했다.</td></tr>
-<tr><td>S3(산정 $1.73, 청구 월 약 $3.41)</td><td>산정 밖의 저장·요청이 함께 청구된다. 12-14에 잰 버킷 합계는 64.2GB로, 산정의 49.03GB(12-11)보다 크다. Athena 결과 <code>athena-results/</code>가 14.75GB(산정 4.49GB)이고, 팀 분석용 <code>gongcha-pre-cleaned-data</code> 3.03GB와 분석 버킷 <code>ml/</code> 1.84GB는 산정에 없다.</td></tr>
+<tr><td>S3(산정 $1.73, 청구 월 약 $3.41)</td><td>산정 밖의 저장·요청이 함께 청구된다. 12-14에 잰 버킷 합계는 64.2GB로, 산정의 49.03GB(12-11)보다 크다. Athena 결과 <code>athena-results/</code>가 14.75GB(산정 4.49GB)이고, 팀 분석용 <code>gongcha-pre-cleaned-data</code> 3.03GB(12-21에 지움)와 분석 버킷 <code>ml/</code> 1.84GB는 산정에 없다.</td></tr>
 <tr><td>세금(청구의 10%)</td><td>산정은 세금 전 금액이다.</td></tr>
 <tr><td>개발·시험 실행</td><td>산정은 예약 실행만 넣었다. 12월 Glue 누계 $57.88 중 대부분이 12-07·12-08·12-10의 실버 개발 실행이다.</td></tr>
 </tbody></table>
 
 <h2 id="h-cost-silver">가장 큰 항목: 실버 Spark</h2>
-<p>Quick을 빼면 가장 큰 항목은 실버 정제 작업 <code>gongcha-dev-silver-batch</code>다. 산정 $25.64는 운영비 산정의 73%다. G.1X 워커 10개로 돌고(12-10 23:12~12-11 오전 실행만 40개였다), 매일 03:05쯤부터 태스크 6개가 차례로 돌아 약 16분 걸린다(5장 <a href="#silver-workflow">워크플로와 실행</a>. G.1X 1개 = 1 DPU, 5장 <a href="#silver-why">왜 Glue Spark인가</a>).</p>
+<p>Quick을 빼면 가장 큰 항목은 실버 정제 작업 <code>gongcha-dev-silver-batch</code>다. 산정 $25.64는 운영비 산정의 약 71%다. G.1X 워커 10개로 돌고(12-10 23:12~12-11 오전 실행만 40개였다), 매일 03:05쯤부터 태스크 6개가 차례로 돌아 약 16분 걸린다(5장 <a href="#silver-workflow">워크플로와 실행</a>. G.1X 1개 = 1 DPU, 5장 <a href="#silver-why">왜 Glue Spark인가</a>).</p>
 <table>
 <thead><tr><th>실행(한국 시각)</th><th class="n">DPU-초</th><th>비고</th></tr></thead>
 <tbody>
@@ -4626,7 +4625,7 @@ aws cognito-idp admin-set-user-password --user-pool-id ap-northeast-2_2Nr6LjnlO 
 <div class="scroll"><table class="stack">
 <thead><tr><th>항목</th><th>산정식(측정일)</th><th class="n">월(USD)</th><th>12-14 다시 잰 값</th></tr></thead>
 <tbody>
-<tr><td>S3 저장</td><td>49.27GB × $0.025(12-11: 원본 37.85, <code>athena-results/</code> 4.49, 분석 6.44, 지도 약 0.48(12-17 게시본 233KB × 7일분))</td><td class="n">1.23</td><td>버킷 합 64.2GB: 원본 37.99(<code>raw/</code> 28.91, <code>unused/</code> 9.08), 운영 14.75(대부분 <code>athena-results/</code>), 분석 8.30(<code>cleaned/</code> 6.31, <code>ml/</code> 1.84, <code>candidate/</code> 0.07, <code>mart/</code> 0.07), 팀 임시 <code>gongcha-pre-cleaned-data</code> 3.03, 지도 0.12</td></tr>
+<tr><td>S3 저장</td><td>49.27GB × $0.025(12-11: 원본 37.85, <code>athena-results/</code> 4.49, 분석 6.44, 지도 약 0.48(12-17 게시본 233KB × 7일분))</td><td class="n">1.23</td><td>버킷 합 64.2GB: 원본 37.99(<code>raw/</code> 28.91, <code>unused/</code> 9.08), 운영 14.75(대부분 <code>athena-results/</code>), 분석 8.30(<code>cleaned/</code> 6.31, <code>ml/</code> 1.84, <code>candidate/</code> 0.07, <code>mart/</code> 0.07), 팀 임시 <code>gongcha-pre-cleaned-data</code> 3.03(12-21에 지움), 지도 0.12</td></tr>
 <tr><td>S3 요청</td><td>쓰기 월 약 3.5만 건(실시간) + 골드 쓰기 약 2.7만 건·Athena 읽기 약 $0.05 + 기상청 놓친 회차 확인 조회 + 지도 몫 약 $0.10 <span class="est">추정</span></td><td class="n">0.47</td><td>청구는 하루 쓰기·목록 7.5천~9.8천 건, 읽기 5.1만~6.6만 건(산정 밖 팀 조회 포함)</td></tr>
 <tr><td>CloudWatch 사용자 지표</td><td><code>Gongcha/Live</code> 지표 2개 × $0.30 + <code>CollectSucceeded</code> 약 $0.03</td><td class="n">0.63</td><td>청구 하루 $0.0198(약 2개)</td></tr>
 <tr><td>CloudWatch 경보</td><td>경보 5개, 경보 지표 6개 × $0.10(지도 갱신 지연 경보는 지표 2개 계산식, 12-15)</td><td class="n">0.60</td><td>청구 하루 $0.0097(12-14, 경보 3개일 때)</td></tr>
@@ -4783,7 +4782,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 
 <h2 id="h-faq-screen">화면이 이상할 때</h2>
 <h3>지도가 5분이 지나도 안 바뀐다</h3>
-<p>지도 버킷 <code>live/latest.json</code>의 마지막 수정 시각을 먼저 본다. 원본 버킷에 새 회차 파일이 없으면 수집 쪽, 있으면 지도 판정 쪽 문제다. 원천이 같은 응답을 되풀이하면 지도 Lambda가 오류 없이 건너뛰므로 메일이 오지 않는다. → <a href="#runbook">대응 절차</a> ‘지도가 멈췄을 때’</p>
+<p>지도 버킷 <code>live/latest.json</code>의 마지막 수정 시각을 먼저 본다. 원본 버킷에 새 회차 파일이 없으면 수집 쪽, 있으면 지도 갱신 쪽 문제다. 원천이 같은 응답을 되풀이하면 지도 Lambda가 오류 없이 건너뛰므로 메일이 오지 않는다. → <a href="#runbook">대응 절차</a> ‘지도가 멈췄을 때’</p>
 <h3>Quick 그래프가 어제 자료가 아니다</h3>
 <p>시트의 ‘분석 자료 ○○까지’ 칸을 본다. 골드가 실패했으면 어제 마트가 그대로 남는다. 골드는 성공했는데 그래프만 오래됐으면 05:00 SPICE 새로고침을 본다. 새로고침 실패는 메일이 오지 않는다. 월 단위 그래프는 지난달 말까지가 정상이다. → <a href="#runbook">대응 절차</a> ‘Quick 그래프가 안 보이거나 오래됐을 때’</p>
 <h3>화면의 숫자는 언제 바뀌나</h3>
@@ -5276,9 +5275,9 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 </tbody></table></div>
 
 <h2 id="h-s3p-other">파이프라인 밖 버킷</h2>
-<p>계정에는 다음 버킷도 있다. 파이프라인 역할들은 이 버킷을 쓰지 않는다. 팀원 분석용 임시 자리이고, 공식 단계(원본·실버·골드)가 아니다.</p>
+<p>2026-12-21에 모두 지웠다. 지금 계정의 버킷은 파이프라인 버킷 5개(원본·운영·분석·지도·웹)뿐이다. 지운 버킷은 아래와 같다. 파이프라인 역할들은 이 버킷을 쓰지 않았고, 팀원 분석용 임시 자리였다(공식 단계인 원본·실버·골드가 아니다).</p>
 <div class="scroll"><table class="stack">
-<thead><tr><th>버킷</th><th>12-14 맨 위 경로</th><th>성격</th></tr></thead>
+<thead><tr><th>지운 버킷</th><th>맨 위 경로(12-14)</th><th>성격</th></tr></thead>
 <tbody>
 <tr><td><code>gongcha-dev-cleaned-786221173318</code></td><td><code>eda/</code>(<code>bus_bike/</code>, <code>metro_bike/</code>)</td><td>팀원 EDA 결과. 이전 판 7일, 미완료 멀티파트 7일 수명 규칙이 있다</td></tr>
 <tr><td><code>gongcha-pre-cleaned-data-786221173318</code></td><td><code>aws/</code>, <code>bus_monthly/</code>, <code>culture-events/</code>, <code>metro_monthly/</code>, <code>rent/</code></td><td>전처리 분석용 임시. 수명 규칙 없음</td></tr>
@@ -5286,6 +5285,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <tr><td><code>gongcha-temp-aws-hourly-cleaned</code></td><td>맨 위에 <code>kma_aws_hourly.zip</code> 하나(12-17 생성)</td><td>기상 자료 임시. 수명 규칙 없음</td></tr>
 <tr><td><code>aws-athena-query-results-ap-northeast-2-786221173318</code></td><td><code>silver-status/</code>, <code>kbo-silver-verification/</code>, 맨 위에 Athena 결과 파일(<code>.csv</code>·<code>.metadata</code>·<code>.txt</code>)</td><td>Athena 콘솔 기본 결과 버킷 이름 형식이다. 12-14 <code>primary</code> 작업 그룹에는 결과 위치가 설정돼 있지 않다. 우리 작업 그룹 <code>gongcha-dev</code>는 <code>ops/athena-results/</code>를 쓴다</td></tr>
 </tbody></table></div>
+<p>지운 버킷을 가리키던 것은 그대로 남아 있다. <code>gongcha_dev_raw</code>의 테이블 8개(<code>pre_cleaned_*</code> 5개, <code>pre_aws_daily</code>, <code>integrated_metro_monthly</code>, <code>station_coord_with_nearest_metro</code>), <code>gongcha_dev_cleaned</code>의 <code>eda_busbike_*</code> 6개, 이 테이블을 쓰던 팀원 EDA용 Quick 데이터 세트다. 이 테이블을 조회하면 <code>HIVE_FILESYSTEM_ERROR</code>가 난다(12-21 확인). 파이프라인과 운영 대시보드는 이 테이블을 읽지 않는다.</p>
 </article>
 
 <article data-page="repo-map">
@@ -5359,7 +5359,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <thead><tr><th>종류</th><th>이름·ID</th><th>비고</th></tr></thead>
 <tbody>
 <tr><td>S3 버킷</td><td><code>gongcha-dev-raw-786221173318</code>, <code>gongcha-dev-ops-786221173318</code>, <code>gongcha-dev-analytics-786221173318</code>, <code>gongcha-dev-map-786221173318</code>, <code>gongcha-dev-web-786221173318</code></td><td><a href="#s3-paths">S3 경로 모음</a></td></tr>
-<tr><td>Glue DB</td><td><code>gongcha_dev_raw</code>(테이블 31개), <code>gongcha_dev_analytics_cleaned</code>(8개), <code>gongcha_dev_candidate</code>(14개), <code>gongcha_dev_mart</code>(12개)</td><td>파이프라인 밖: <code>gongcha_dev_cleaned</code>(113개, 팀원 분석용. 12-18 조회), <code>default</code></td></tr>
+<tr><td>Glue DB</td><td><code>gongcha_dev_raw</code>(테이블 31개. 그중 8개는 12-21에 지운 버킷을 가리킨다), <code>gongcha_dev_analytics_cleaned</code>(8개), <code>gongcha_dev_candidate</code>(14개), <code>gongcha_dev_mart</code>(12개)</td><td>파이프라인 밖: <code>gongcha_dev_cleaned</code>(113개, 팀원 분석용. 12-18 조회), <code>default</code></td></tr>
 <tr><td>골드 테이블</td><td><code>station_info</code>, <code>dong_info</code>, <code>station_neighbor</code>, <code>station_weather_slot</code>, <code>station_metro_hour</code>, <code>station_week_hour</code>, <code>station_month</code>, <code>station_month_hour</code>, <code>dong_transit_month</code>, <code>trip_length_hist</code>, <code>weather_month_usage</code>, <code>mart_build_log</code></td><td><a href="#gold-tables">6장</a></td></tr>
 <tr><td>Athena 작업 그룹</td><td><code>gongcha-dev</code></td><td>결과 <code>s3://gongcha-dev-ops-786221173318/athena-results/</code></td></tr>
 <tr><td>Secrets Manager</td><td><code>gongcha/dev/source-api-keys</code></td><td>이름만 적는다. 값은 이 문서에 없다(<a href="#secrets">2장</a>)</td></tr>
@@ -5481,6 +5481,7 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-15 \
 <tr><td>12-20</td><td><b>인프라 변경(사용자 지시):</b> 지도 파일을 CloudFront <code>/map/*</code>(로그인 없이 열림)에서 조회 API <code>GET /api/map/{proxy+}</code>(JWT 검사) 뒤로 옮김. 조회 Lambda가 <code>MAP_KEYS</code>에 맞는 파일만 지도 버킷에서 읽어 gzip 그대로 보냄. 역할에 <code>ReadMapFiles</code>(<code>live/latest.json</code>, <code>base/*</code>) 추가, 지도 버킷 정책에서 CloudFront 읽기 삭제, CloudFront <code>/map/*</code> 동작·<code>map</code> 원본·함수 <code>gongcha-dev-map-path</code> 삭제, 화면 코드 주소 변경. 토큰 없이 <code>/api/map/…</code> 401, 옛 <code>/map/…</code> 403, 로그인한 세 화면 정상. 운영비 산정 $35.75 → $35.78(+$0.03 <span class="est">추정</span>)</td><td>1장 구성도·기획안과의 대응, 2장 S3 버킷·IAM 역할, 7장 기준값과 최신 지도, 8장 왜 Quick인가, 9장 전부, 10장 권한 지도·자료가 밖으로 나가는 길·알려진 위험, 13장 비용, 자주 묻는 질문, 용어, 부록</td></tr>
 <tr><td>12-21</td><td><b>웹 변경(사용자 지시):</b> 재배치 화면을 불러오는 순서를 바꿈. 지도 파일 3개를 차례로 받고 배경 타일까지 기다린 뒤에야 그래프 주소를 요청하던 것을, 그래프 주소·기준값·최신 지도를 함께 요청하고 배경 타일은 기다리지 않게 함(그래프는 첫 대여소가 정해진 뒤 넣음). 외부 스크립트 <code>defer</code>, 모듈 미리 받기, Quick 연결 미리 열기. 배경 타일을 기다리지 않는 것은 세 화면 공통. 로컬 비교로 그래프가 다 보이기까지 중간값 1.89초 → 1.66초. 배포 로그상 그래프 주소 요청이 첫 지도 요청보다 0.3~0.7초 늦게 나가던 몫이 줄어든다. 리소스·비용 변화 없음</td><td>9장 <a href="#request-flow">요청·응답 흐름</a></td></tr>
 <tr><td>12-21</td><td><b>인프라 변경(사용자 지시):</b> Quick 폐쇄 검토 데이터 세트 2개(<code>closure</code>, <code>clssel</code>)를 Athena 직접 조회에서 SPICE로 바꿈. SQL을 매개변수 없는 월별 줄로 새로 쓰고(713,197행·2,714,767행, 290MB·387MB), 고른 기간·반경은 계산 필드가, 선택한 후보·대안·0대 비율 중앙값은 웹이 매개변수(<code>clsStation</code>, <code>clsAlts</code>, <code>clsZeroMed</code> 등)로 넘김. 폐쇄 검토 시트에서 후보 계산이 필요한 지도·순위·후보 수·경계·선택한 대여소 표와 기간·하위 %·0대 비율 고르기를 뺌(대시보드 버전 28). 웹 <code>closure.js</code>는 그래프 주소를 먼저 받고 그래프는 첫 후보 목록 응답 뒤에 넣음. 조건 4개에서 옛 값과 같음. 로컬에서 그래프가 다 뜨기까지 7.1~9.9초 → 5.1초(후보 목록 캐시 없을 때). 운영비 산정 $35.78 → $36.00(+$0.22 <span class="est">추정</span>, SPICE 0.67 → 1.344GB)</td><td>1장 하루의 흐름, 6장 화면 날짜, 8장 Quick, 9장 웹·요청 순서, 12장 점검, 13장 비용, 부록 이름·용어</td></tr>
+<tr><td>12-21</td><td><b>인프라 변경(사용자 지시):</b> 파이프라인 밖 버킷 5개를 이전 판까지 비우고 지움(<code>gongcha-dev-cleaned-…</code>, <code>gongcha-pre-cleaned-data-…</code> 3.03GB, <code>gongcha-temp-raw-weather-aws</code>, <code>gongcha-temp-aws-hourly-cleaned</code>, <code>aws-athena-query-results-…</code>). 계정의 버킷은 10개 → 5개. 이 버킷을 가리키던 Glue 테이블 14개와 팀원 EDA용 Quick 데이터 세트는 그대로 둠</td><td>2장 계정과 이름, 10장 권한 지도·자료가 밖으로 나가는 길·알려진 위험, 13장 비용, 부록 S3 경로 모음·리소스 ID</td></tr>
 </tbody></table></div>
 </article>
 </main>
@@ -5568,7 +5569,7 @@ function addIcons(id,m,z=26){const sv=document.getElementById(id);if(!sv)return;
 /* 한눈에 보기 그림 */
 {const B=[
 [30,55,155,75,'공공 OpenAPI','대여 이력·재고 이력'],[215,55,155,75,'Glue 수집','MWAA 03:00 실행'],[400,55,155,75,'S3 원본','raw/batch/','st'],[585,55,155,75,'실버 정제','Glue Spark · cleaned/'],[770,55,155,75,'골드 마트','Athena SQL · 테이블 12개','k'],
-[30,225,155,75,'공공 OpenAPI','실시간 재고·매분 날씨'],[215,225,155,75,'Lambda 수집','Scheduler 5분'],[400,225,155,75,'S3 원본','raw/live/','st'],[585,225,155,75,'Lambda 지도 판정','S3 알림으로 실행'],[770,225,155,75,'S3 지도 버킷','base/ · live/latest.json','k'],
+[30,225,155,75,'공공 OpenAPI','실시간 재고·매분 날씨'],[215,225,155,75,'Lambda 수집','Scheduler 5분'],[400,225,155,75,'S3 원본','raw/live/','st'],[585,225,155,75,'Lambda 지도 갱신','S3 알림으로 실행'],[770,225,155,75,'S3 지도 버킷','base/ · live/latest.json','k'],
 [955,80,125,200,'운영자 웹','CloudFront|Cognito 로그인|Quick 그래프|지도·폐쇄 후보','k']];
 const A=[['M185 92H213'],['M370 92H398'],['M555 92H583'],['M740 92H768'],['M185 262H213'],['M370 262H398'],['M555 262H583','d'],['M740 250H768','g'],['M768 282H742','d','base/ 읽기',693,316],
 ['M847 130V223','g d','base/ 기준값 매일',855,182],['M925 100H953','g'],['M925 255H953','g']];
@@ -5595,7 +5596,7 @@ const B=[
 [C.src,652,BW,66,'기상청 AWS 매분','서울 29개 지점','','net'],
 [C.col,548,BW,66,'EventBridge','Scheduler · 5분마다','','eb'],
 [C.col,652,BW,74,'Lambda 수집','live-collector','','lambda'],
-[C.sil,640,BW,80,'Lambda 지도 판정','원본 S3 알림마다|map-publisher','k','lambda'],
+[C.sil,640,BW,80,'Lambda 지도 갱신','원본 S3 알림마다|map-publisher','k','lambda'],
 [C.pub,600,PW,120,'S3 지도 버킷','gongcha-dev-map-…|base/ 매일 기준값|live/latest.json 5분마다','k','s3'],
 [1676,80,200,74,'운영자 브라우저','주소 하나로 접속','','user'],
 [1790,196,BW,86,'CloudFront','경로별로 나눠 보냄|gongcha-dev-web','k','cf'],
@@ -5671,7 +5672,7 @@ $('#plan-rows').innerHTML=R.map(([a,b,s,id])=>`<tr><td>${a}</td><td>${b}</td><td
 [910,40,170,100,'CloudFront','기본 → 웹 버킷|/api → 조회 Lambda|→ 지도 2곳 읽기','k'],
 [910,180,170,100,'웹 버킷','gongcha-dev-web-…|화면 파일 13개','k'],
 [30,340,250,56,'glue-scripts/','수집·실버·골드 코드'],[300,340,250,56,'workflows/','워크플로 정의'],[570,340,250,56,'state/','last_published.json'],[840,340,240,56,'athena-results/','7일 뒤 삭제 · 14.8GB']];
-const A=[['M250 120H328','g','실버',270,112],['M560 120H638','g','골드',580,112],['M135 38V20H745V38','g','실시간 회차 → 지도 판정 Lambda (S3 알림)',300,16],['M850 90H908','g'],['M995 178V142','g']];
+const A=[['M250 120H328','g','실버',270,112],['M560 120H638','g','골드',580,112],['M135 38V20H745V38','g','실시간 회차 → 지도 갱신 Lambda (S3 알림)',300,16],['M850 90H908','g'],['M995 178V142','g']];
 $('#svg-buckets').innerHTML=defs('bk')+`<rect class="lane ops" x="10" y="305" width="1080" height="105" rx="10"/><text class="ln" x="24" y="328">운영 버킷 gongcha-dev-ops-… · 버전 관리 · 이전 판 30일</text>`+B.map(box).join('')+A.map(a=>arrow('bk',a)).join('')}
 
 /* 2장 스크립트 순서 그림 */
@@ -5697,7 +5698,7 @@ $('#svg-scripts').innerHTML=defs('sc')+B.map(box).join('')+A.map(a=>arrow('sc',a
 [540,160,200,56,'raw/live/','회차 파일 .jsonl.gz','st'],
 [540,230,200,50,'latest.json','다음 회차의 비교 기준','st'],
 [540,295,200,50,'failed/dt=…','실패 회차 기록','al'],
-[820,160,210,56,'지도 판정 Lambda','7장 · S3 알림','k'],
+[820,160,210,56,'지도 갱신 Lambda','7장 · S3 알림','k'],
 [240,395,230,60,'로그 한 줄(EMF)','Gongcha/Live Failed 0·1'],
 [540,395,200,60,'경보','대여소 3회 연속 실패','al'],
 [820,395,210,60,'SNS 메일','gongcha-dev-alerts']];
@@ -5890,7 +5891,7 @@ $$('figure .dg.wide svg[id]').forEach(v=>{const f=v.closest('figure');if(f.previ
 const A=[['M205 100H263','g'],['M505 100H573','g','마지막에',512,92],['M205 290H263','','S3 알림',212,282],
 ['M505 280L573 250','g'],['M505 300L573 335','g'],['M640 140L470 248','d','기준값 읽기',500,205],
 ['M785 100L838 125','d'],['M785 245L838 150','d'],['M937 175V263','g']];
-$('#svg-map-files').innerHTML=defs('mf')+`<rect class="lane" x="10" y="15" width="790" height="165" rx="10"/><text class="ln" x="24" y="36">매일 · 골드 작업이 쓴다</text><rect class="lane live" x="10" y="195" width="790" height="195" rx="10"/><text class="ln" x="24" y="216">5분마다 · 지도 판정 Lambda가 쓴다</text><rect class="lane ops" x="815" y="15" width="240" height="375" rx="10"/><text class="ln" x="829" y="36">읽는 쪽</text>`+B.map(box).join('')+A.map(a=>arrow('mf',a)).join('')}
+$('#svg-map-files').innerHTML=defs('mf')+`<rect class="lane" x="10" y="15" width="790" height="165" rx="10"/><text class="ln" x="24" y="36">매일 · 골드 작업이 쓴다</text><rect class="lane live" x="10" y="195" width="790" height="195" rx="10"/><text class="ln" x="24" y="216">5분마다 · 지도 갱신 Lambda가 쓴다</text><rect class="lane ops" x="815" y="15" width="240" height="375" rx="10"/><text class="ln" x="829" y="36">읽는 쪽</text>`+B.map(box).join('')+A.map(a=>arrow('mf',a)).join('')}
 
 /* 7장 정각 판정 그림 */
 {const B=[
@@ -6128,10 +6129,10 @@ D.map(([n,a,b],i)=>{const y=66+i*46;return `<text x="${X0-14}" y="${y+21}" text-
 `<rect class="lane ops" x="20" y="540" width="1060" height="52" rx="10"/><text x="40" y="562" style="${T};font-weight:700">막대에서 뺀 것: Quick 계정 · 사용자 요금</text><text x="40" y="582" style="${M}">산정 0 · 청구 하루 $12.71 × 30 = $381.29 (계정 요금 $8.06 + 사용자 6명 $4.65, 하루 기준)</text>`}
 /* end:ch13 */
 /* 구성도 아이콘 */
-addIcons('svg-overview',{"공공 OpenAPI": ["doc", "net"], "Glue 수집": "glue", "S3 원본": "s3", "실버 정제": "glue", "골드 마트": "glue", "Lambda 수집": "lambda", "Lambda 지도 판정": "lambda", "S3 지도 버킷": "s3", "운영자 웹": "user"},20);
+addIcons('svg-overview',{"공공 OpenAPI": ["doc", "net"], "Glue 수집": "glue", "S3 원본": "s3", "실버 정제": "glue", "골드 마트": "glue", "Lambda 수집": "lambda", "Lambda 지도 갱신": "lambda", "S3 지도 버킷": "s3", "운영자 웹": "user"},20);
 addIcons('svg-buckets',{"원본 버킷": "s3", "분석 버킷": "s3", "지도 버킷": "s3", "웹 버킷": "s3", "CloudFront": "cf"});
 addIcons('svg-scripts',{"01 S3": "s3", "02 IAM": "iam", "03 시크릿": "sm", "04 최초 적재": "s3", "05 카탈로그": "cat", "06 Athena": "athena", "07 수집 작업": "glue", "08 워크플로": "mwaa", "09 알림": "sns", "10 실시간": "lambda", "11 골드 작업": "glue", "12 지도": "lambda", "Quick": "quick", "13 웹": "cf", "14 운영자": "cognito"},18);
-addIcons('svg-live-flow',{"Scheduler": "eb", "live-collector": "lambda", "공공 OpenAPI": "net", "Secrets Manager": "sm", "raw/live/": "s3", "latest.json": "s3", "failed/dt=…": "s3", "지도 판정 Lambda": "lambda", "로그 한 줄(EMF)": "cw", "경보": "cw", "SNS 메일": "sns"});
+addIcons('svg-live-flow',{"Scheduler": "eb", "live-collector": "lambda", "공공 OpenAPI": "net", "Secrets Manager": "sm", "raw/live/": "s3", "latest.json": "s3", "failed/dt=…": "s3", "지도 갱신 Lambda": "lambda", "로그 한 줄(EMF)": "cw", "경보": "cw", "SNS 메일": "sns"});
 addIcons('svg-map-files',{"골드 작업": "glue", "base/{run_id}/": "s3", "base/latest.json": "s3", "원본 버킷": "s3", "map-publisher": "lambda", "live/latest.json": "s3", "live/rounds/dt=…/": "s3", "조회 Lambda": "lambda", "운영자 웹": "user"},18);
 addIcons('svg-web-paths',{"운영자 브라우저": "user", "CloudFront": "cf", "웹 버킷": "s3", "지도 버킷": "s3", "HTTP API": "apigw", "조회 Lambda": "lambda", "Cognito": "cognito"});
 addIcons('svg-web-flow',{"브라우저": "user", "CloudFront · S3": "cf", "Cognito": "cognito", "HTTP API · Lambda": "apigw", "Quick": "quick"},24);
