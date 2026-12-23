@@ -27,8 +27,8 @@
   <rect width="1200" height="795" fill="#FFFFFF"/>
 
   <!-- Header -->
-  <text x="32" y="36" class="title">골드 마트 12표 구성 지도 (합계 12표 · 103열)</text>
-  <text x="32" y="60" class="subtitle">2026-12-11 구축 실측 행 수 (run_id 20261210T162108 · Glue gongcha_dev_mart) · 묶음별 표 이름·한 행·행 수·열 수·사용 화면</text>
+  <text x="32" y="36" class="title">골드 마트 12표 구성 지도 (합계 12표 · 109열)</text>
+  <text x="32" y="60" class="subtitle">2026-12-11 21판 실측 행 수 (run_id 20261211T015632 · Glue gongcha_dev_mart) · 묶음별 표 이름·한 행·행 수·열 수·사용 화면</text>
 
   <!-- ==================== TOP ROW: 기준 (3표) ==================== -->
   <rect x="32" y="78" width="1136" height="148" rx="8" fill="#F4F6F3" stroke="#55B649" stroke-width="1.8"/>
@@ -39,7 +39,7 @@
   <rect x="48" y="116" width="356" height="96" rx="6" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1.2"/>
   <rect x="48" y="116" width="5" height="96" rx="2" fill="#2F7A2B"/>
   <text x="64" y="138" class="mono-b">station_info</text>
-  <text x="392" y="138" text-anchor="end" class="stat">2,746행 · 19열</text>
+  <text x="392" y="138" text-anchor="end" class="stat">2,745행 · 19열</text>
   <text x="64" y="158" class="small-b">대여소 기준</text>
   <text x="64" y="177" class="small">한 행: 대여소 1곳</text>
   <rect x="64" y="186" width="84" height="20" rx="4" fill="#EEF7EC"/>
@@ -59,7 +59,7 @@
   <rect x="796" y="116" width="356" height="96" rx="6" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1.2"/>
   <rect x="796" y="116" width="5" height="96" rx="2" fill="#2F7A2B"/>
   <text x="812" y="138" class="mono-b">station_neighbor</text>
-  <text x="1140" y="138" text-anchor="end" class="stat">55,914행 · 3열</text>
+  <text x="1140" y="138" text-anchor="end" class="stat">55,874행 · 3열</text>
   <text x="812" y="158" class="small-b">가까운 대여소 쌍</text>
   <text x="812" y="177" class="small">한 행: 대여소 × 1km 안 다른 대여소</text>
   <rect x="812" y="186" width="90" height="20" rx="4" fill="#F4F6F3" stroke="#D3D9D0"/>
@@ -77,14 +77,14 @@
   <!-- ==================== MIDDLE ROW: 3 SCREEN GROUPS ==================== -->
   <!-- Col A: 재배치 (3표) -->
   <rect x="32" y="272" width="352" height="338" rx="8" fill="#FDF6F6" stroke="#D94343" stroke-width="1.5"/>
-  <text x="48" y="298" class="grp-title c-red">재배치 (3표 · 20열)</text>
+  <text x="48" y="298" class="grp-title c-red">재배치 (3표 · 23열)</text>
   <text x="368" y="298" text-anchor="end" class="small">재배치 화면</text>
 
   <!-- station_weather_slot -->
   <rect x="46" y="310" width="324" height="94" rx="6" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1.2"/>
   <rect x="46" y="310" width="5" height="94" rx="2" fill="#D94343"/>
   <text x="58" y="331" class="mono-b">station_weather_slot</text>
-  <text x="360" y="331" text-anchor="end" class="stat">1,047,360행 · 10열</text>
+  <text x="360" y="331" text-anchor="end" class="stat">1,046,904행 · 10열</text>
   <text x="58" y="351" class="small-b">비슷한 날의 시간대 프로필</text>
   <text x="58" y="370" class="small">한 행: 대여소 × 평일·주말 × 강수일</text>
   <text x="58" y="388" class="small">× 기온 구간 × 시간</text>
@@ -93,16 +93,16 @@
   <rect x="46" y="414" width="324" height="90" rx="6" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1.2"/>
   <rect x="46" y="414" width="5" height="90" rx="2" fill="#D94343"/>
   <text x="58" y="435" class="mono-b">station_metro_hour</text>
-  <text x="360" y="435" text-anchor="end" class="stat">121,992행 · 6열</text>
+  <text x="360" y="435" text-anchor="end" class="stat">65,880행 · 9열</text>
   <text x="58" y="455" class="small-b">반경 안 지하철역 시간대별 이용량</text>
-  <text x="58" y="474" class="small">한 행: 대여소 × 반경(300·500·1000m)</text>
-  <text x="58" y="492" class="small">× 시간</text>
+  <text x="58" y="474" class="small">한 행: 대여소 × 시간</text>
+  <text x="58" y="492" class="small">(반경 300·500·1000m는 열)</text>
 
   <!-- station_week_hour -->
   <rect x="46" y="514" width="324" height="82" rx="6" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1.2"/>
   <rect x="46" y="514" width="5" height="82" rx="2" fill="#D94343"/>
   <text x="58" y="535" class="mono-b">station_week_hour</text>
-  <text x="360" y="535" text-anchor="end" class="stat">461,328행 · 4열</text>
+  <text x="360" y="535" text-anchor="end" class="stat">461,160행 · 4열</text>
   <text x="58" y="555" class="small-b">지난 7일 시간별 재고</text>
   <text x="58" y="575" class="small">한 행: 대여소 × 지난 7일 × 시간</text>
 
@@ -115,7 +115,7 @@
   <rect x="420" y="310" width="324" height="126" rx="6" fill="#FFFFFF" stroke="#2F7A2B" stroke-width="1.8"/>
   <rect x="420" y="310" width="5" height="126" rx="2" fill="#2F7A2B"/>
   <text x="434" y="332" class="mono-b">station_month</text>
-  <text x="734" y="332" text-anchor="end" class="stat">108,894행 · 20열</text>
+  <text x="734" y="332" text-anchor="end" class="stat">108,855행 · 20열</text>
   <text x="434" y="353" class="small-b">대여소 월별 이용·재고</text>
   <text x="434" y="373" class="small">한 행: 대여소 × 월 (다 찬 달 41개월)</text>
   <rect x="434" y="388" width="248" height="32" rx="5" fill="#EEF7EC" stroke="#55B649" stroke-width="1"/>
@@ -125,7 +125,7 @@
   <rect x="420" y="448" width="324" height="90" rx="6" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1.2"/>
   <rect x="420" y="448" width="5" height="90" rx="2" fill="#E79A4B"/>
   <text x="434" y="470" class="mono-b">station_month_hour</text>
-  <text x="734" y="470" text-anchor="end" class="stat">2,573,692행 · 4열</text>
+  <text x="734" y="470" text-anchor="end" class="stat">2,612,520행 · 4열</text>
   <text x="434" y="490" class="small-b">대여소 월별 24시간 이용</text>
   <text x="434" y="510" class="small">한 행: 대여소 × 월 × 시간</text>
   <rect x="434" y="518" width="76" height="18" rx="4" fill="#FDF8F0" stroke="#E79A4B" stroke-width="0.8"/>
@@ -141,7 +141,7 @@
 
   <!-- Col C: 이용패턴 (3표) -->
   <rect x="816" y="272" width="352" height="338" rx="8" fill="#F8F5FA" stroke="#794698" stroke-width="1.5"/>
-  <text x="832" y="298" class="grp-title c-purple">이용패턴 (3표 · 26열)</text>
+  <text x="832" y="298" class="grp-title c-purple">이용패턴 (3표 · 29열)</text>
   <text x="1152" y="298" text-anchor="end" class="small">이용패턴 화면</text>
 
   <!-- dong_transit_month -->
@@ -157,7 +157,7 @@
   <rect x="830" y="414" width="324" height="90" rx="6" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1.2"/>
   <rect x="830" y="414" width="5" height="90" rx="2" fill="#794698"/>
   <text x="842" y="435" class="mono-b">trip_length_hist</text>
-  <text x="1144" y="435" text-anchor="end" class="stat">572,972행 · 8열</text>
+  <text x="1144" y="435" text-anchor="end" class="stat">575,246행 · 8열</text>
   <text x="842" y="455" class="small-b">이용시간·거리 분포</text>
   <text x="842" y="474" class="small">한 행: 월 × 행정동 × 지표(시간·거리)</text>
   <text x="842" y="492" class="small">× 구간</text>
@@ -166,7 +166,7 @@
   <rect x="830" y="514" width="324" height="82" rx="6" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1.2"/>
   <rect x="830" y="514" width="5" height="82" rx="2" fill="#794698"/>
   <text x="842" y="535" class="mono-b">weather_month_usage</text>
-  <text x="1144" y="535" text-anchor="end" class="stat">16,974행 · 12열</text>
+  <text x="1144" y="535" text-anchor="end" class="stat">16,933행 · 15열</text>
   <text x="842" y="555" class="small-b">날씨와 월별 이용량</text>
   <text x="842" y="575" class="small">한 행: 월 × 행정동</text>
 
@@ -193,5 +193,5 @@
   <text x="1076" y="729" text-anchor="middle" class="pill c-green">세 화면 머리 기준일</text>
 
   <!-- Footnote -->
-  <text x="32" y="778" class="small">※ 실측 행 수는 2026-12-11 실행 보고서(run_id 20261210T162108) 기준 · 골드 데이터 11표 합계 5,381,482행 (전체 12표 · 103열)</text>
+  <text x="32" y="778" class="small">※ 실측 행 수는 2026-12-11 21판 실행(run_id 20261211T015632) 기준 · 골드 데이터 11표 합계 5,365,727행 (전체 12표 · 109열)</text>
 </svg>

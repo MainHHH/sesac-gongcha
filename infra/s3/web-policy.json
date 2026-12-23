@@ -1,0 +1,24 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyInsecureTransport",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:*",
+      "Resource": ["arn:aws:s3:::__BUCKET_WEB__", "arn:aws:s3:::__BUCKET_WEB__/*"],
+      "Condition": {"Bool": {"aws:SecureTransport": "false"}}
+    },
+    {
+      "Sid": "AllowCloudFrontReadInThisAccount",
+      "Effect": "Allow",
+      "Principal": {"Service": "cloudfront.amazonaws.com"},
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::__BUCKET_WEB__/*",
+      "Condition": {
+        "StringEquals": {"AWS:SourceAccount": "__ACCOUNT_ID__"},
+        "ArnLike": {"AWS:SourceArn": "arn:aws:cloudfront::__ACCOUNT_ID__:distribution/*"}
+      }
+    }
+  ]
+}

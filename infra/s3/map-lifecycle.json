@@ -1,0 +1,16 @@
+{
+  "Rules": [
+    {
+      "ID": "expire-live-rounds-7d",
+      "Status": "Enabled",
+      "Filter": {"Prefix": "live/rounds/"},
+      "Expiration": {"Days": 7}
+    },
+    {
+      "ID": "abort-incomplete-multipart-1d",
+      "Status": "Enabled",
+      "Filter": {"Prefix": ""},
+      "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 1}
+    }
+  ]
+}

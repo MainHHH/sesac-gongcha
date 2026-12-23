@@ -150,7 +150,7 @@
   <!-- Step ① -->
   <rect x="36" y="382" width="732" height="34" rx="5" fill="#F4F6F3"/>
   <text x="46" y="404" class="small-b">① 오늘 날씨</text>
-  <text x="140" y="404" class="small-d">대여소별 대응 기상 지점 — <tspan class="small-b c-blue">강수: 최신 매분 RN-DAY &gt; 0</tspan> · <tspan class="small-b c-orange">기온: 최근 24시간 정각 24개 TA 평균</tspan></text>
+  <text x="140" y="404" class="small-d">대여소별 대응 기상 지점 — <tspan class="small-b c-blue">강수: 최신 매분 RN-DAY ≥ 1mm</tspan> · <tspan class="small-b c-orange">기온: 최근 24시간 정각 24개 TA 평균</tspan></text>
 
   <!-- Step ② -->
   <rect x="36" y="421" width="732" height="48" rx="5" fill="#F4F6F3"/>

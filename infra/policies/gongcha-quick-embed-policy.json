@@ -1,0 +1,11 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EmbedOwnQuickUserOnly",
+      "Effect": "Allow",
+      "Action": "quicksight:GenerateEmbedUrlForRegisteredUser",
+      "Resource": "arn:aws:quicksight:ap-northeast-2:786221173318:user/default/jmlee-user"
+    }
+  ]
+}

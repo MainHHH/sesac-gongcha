@@ -8,6 +8,16 @@
       "Resource": "*"
     },
     {
+      "Sid": "ReadClassicMwaa",
+      "Effect": "Allow",
+      "Action": [
+        "airflow:ListEnvironments",
+        "airflow:GetEnvironment",
+        "airflow:ListTagsForResource"
+      ],
+      "Resource": "*"
+    },
+    {
       "Sid": "PassRolesToMwaaServerless",
       "Effect": "Allow",
       "Action": "iam:PassRole",

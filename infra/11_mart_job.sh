@@ -1,12 +1,16 @@
 #!/bin/bash
 # 마트(골드) 정기 실행. 여러 번 실행해도 안전하다.
 #   1) 실행기와 SQL을 ops 버킷 glue-scripts/mart/에 올린다 (src/glue/etl/build_mart.py, sql/cleaned·mart/*.sql)
-#   2) Glue Python Shell 작업 gongcha-dev-etl-mart를 만들거나 설정을 맞춘다 (0.0625 DPU, 60분)
+#   2) Glue Python Shell 작업 gongcha-dev-etl-mart를 만들거나 설정을 맞춘다 (0.0625 DPU, 60분).
+#      마트를 교체한 뒤 지도 버킷 base/에 지도 기준값을 내보낸다(--map-bucket, 버킷은 12_map.sh가 만든다)
+#      그다음 게시일 기록 ops state/last_published.json을 쓴다(--state-uri, 수집 작업이 재처리 구간의 기준으로 읽음, 2026-12-14)
 #   3) 배포된 매일 워크플로 gongcha-dev-batch-daily 끝에 build_mart 태스크를 붙인다.
 #      실버 마지막 태스크(catalog_silver_stock_hourly)가 성공해야 돌므로 실버가 실패한 날은 골드를 건너뛰고 어제 마트를 그대로 둔다.
 #      배포된 정의는 silver 작업자가 ops workflows/silver-auto/에 올린 것이라, 그 정의를 받아 태스크만 더해
-#      workflows/silver-auto/releases/{날짜}-mart/daily.yaml로 올리고 update-workflow 한다. 이미 붙어 있으면 건너뛴다.
+#      workflows/silver-auto/releases/{날짜}-mart/daily.yaml로 올리고 update-workflow 한다. 이미 붙어 있으면 그 태스크의 재시도 횟수만 0으로 맞춘다.
 #      silver 작업자가 daily를 다시 배포해 태스크가 빠지면 이 스크립트를 다시 실행하면 된다.
+#      재시도는 하지 않는다(retries 0, 2026-12-14). 검증 탈락처럼 같은 결과가 나올 실패에 7분짜리 빌드를 한 번 더 돌지 않게.
+#      일시 장애면 다음 날 실행이나 수동 실행(aws glue start-job-run)으로 다시 만든다.
 # 앞 단계: 02_iam_roles.sh glue-etl mwaa (작업 실행 역할, 워크플로가 이 작업을 실행할 권한)
 # SKIP_WORKFLOW=1 이면 1)·2)만 한다.
 set -euo pipefail
@@ -27,7 +31,7 @@ aws s3 sync "$REPO/sql/" "$BASE/sql/" --exclude "*" --include "cleaned/*.sql" --
 log "실행기와 SQL 업로드: $BASE/"
 
 # 2) 작업 만들기 또는 고치기
-DEFAULT_ARGS=$(printf '{"--sql-s3":"%s/sql/","--keep":"3"}' "$BASE")
+DEFAULT_ARGS=$(printf '{"--sql-s3":"%s/sql/","--keep":"3","--map-bucket":"%s","--state-uri":"s3://%s/state/last_published.json"}' "$BASE" "$BUCKET_MAP" "$BUCKET_OPS")
 COMMAND=$(printf '{"Name":"pythonshell","ScriptLocation":"%s/build_mart.py","PythonVersion":"3.9"}' "$BASE")
 DESC="Gongcha mart (gold) build: silver supplements, candidate, validate, publish"
 if aws glue get-job --job-name "$JOB" >/dev/null 2>&1; then
@@ -50,11 +54,19 @@ arn=$(aws mwaa-serverless list-workflows --query "Workflows[?Name=='$WORKFLOW'].
 tmp="$(mktemp -d)"
 aws mwaa-serverless get-workflow --workflow-arn "$arn" --output json > "$tmp/wf.json"
 python3 - "$tmp/wf.json" "$tmp/daily.yaml" "$JOB" "$AFTER_TASK" <<'EOF'
-import json, sys
+import json, re, sys
 wf, out, job, after = sys.argv[1:5]
 text = json.load(open(wf))["WorkflowDefinition"]
 if "\n    build_mart:\n" in text:
-    print("already")
+    # 이미 붙어 있으면 재시도 횟수만 맞춘다(2026-12-14 retries 1 → 0)
+    i = text.index("\n    build_mart:\n")
+    j = re.compile(r"\n {2,4}\S").search(text, i + 1).start()
+    block = text[i:j].replace("\n      retries: 1\n", "\n      retries: 0\n")
+    if block == text[i:j]:
+        print("already")
+        sys.exit(0)
+    open(out, "w").write(text[:i] + block + text[j:])
+    print("retries 0")
     sys.exit(0)
 if f"\n    {after}:\n" not in text or text.count("\n  catchup:") != 1:
     sys.exit(f"정의 형식이 예상과 다릅니다: {after} 태스크나 catchup 줄을 찾지 못함")
@@ -73,7 +85,7 @@ task = f"""    build_mart:
       wait_for_completion: true
       update_config: false
       replace_script_file: false
-      retries: 1
+      retries: 0
       retry_delay:
         __type__: datetime.timedelta
         seconds: 300

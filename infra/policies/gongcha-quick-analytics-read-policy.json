@@ -18,6 +18,15 @@
         "s3:GetObjectVersion"
       ],
       "Resource": "arn:aws:s3:::__BUCKET_ANALYTICS__/cleaned/*"
+    },
+    {
+      "Sid": "ReadMartPrefix",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:GetObjectVersion"
+      ],
+      "Resource": "arn:aws:s3:::__BUCKET_ANALYTICS__/mart/*"
     }
   ]
 }

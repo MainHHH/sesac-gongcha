@@ -50,7 +50,7 @@
   <!-- Axis 2: Rain -->
   <rect x="48" y="224" width="314" height="54" rx="6" fill="#FFFFFF" stroke="#75B9D6" stroke-width="1.2"/>
   <text x="60" y="244" class="small-b c-blue">강수 여부 (2)</text>
-  <text x="60" y="265" class="tiny">비 온 날(일강수 &gt; 0) · 비 안 온 날</text>
+  <text x="60" y="265" class="tiny">비 온 날(일강수 1mm 이상) · 비 안 온 날</text>
   <rect x="282" y="232" width="68" height="22" rx="4" fill="#EEF7EC" stroke="#55B649" stroke-width="1"/>
   <text x="316" y="247" text-anchor="middle" class="pill c-green">비 안 옴</text>
 
@@ -70,7 +70,7 @@
   <rect x="48" y="370" width="314" height="66" rx="6" fill="#EEF7EC" stroke="#2F7A2B" stroke-width="1.5"/>
   <text x="60" y="392" class="small-b c-green">2 × 2 × 4 = 대여소마다 최대 16조건</text>
   <text x="60" y="413" class="small">선택 예시: <tspan class="small-b">평일 · 비 안 옴 · 15~25℃</tspan></text>
-  <text x="350" y="427" text-anchor="end" class="small-b c-green">→ 189일</text>
+  <text x="350" y="427" text-anchor="end" class="small-b c-green">→ 197일</text>
 
   <!-- Arrow 1 -> 2 -->
   <line x1="378" y1="266" x2="412" y2="266" stroke="#2F7A2B" stroke-width="2.2" marker-end="url(#arr-green)"/>
@@ -104,23 +104,23 @@
 
   <text x="448" y="256" class="mono-b">day_count</text>
   <text x="596" y="256" class="tiny">조건 해당 날 수</text>
-  <text x="754" y="256" text-anchor="end" class="body-b c-green">189일</text>
+  <text x="754" y="256" text-anchor="end" class="body-b c-green">197일</text>
 
   <text x="448" y="282" class="mono-b">rent_count</text>
   <text x="596" y="282" class="tiny">8시 대여 합계</text>
-  <text x="754" y="282" text-anchor="end" class="body-b">1,488건</text>
+  <text x="754" y="282" text-anchor="end" class="body-b">1,550건</text>
 
   <text x="448" y="308" class="mono-b">return_count</text>
   <text x="596" y="308" class="tiny">8시 반납 합계</text>
-  <text x="754" y="308" text-anchor="end" class="body-b">552건</text>
+  <text x="754" y="308" text-anchor="end" class="body-b">570건</text>
 
   <text x="448" y="334" class="mono-b">stock_obs_count</text>
   <text x="596" y="334" class="tiny">재고 관측 시간 수</text>
-  <text x="754" y="334" text-anchor="end" class="body-b">188시간</text>
+  <text x="754" y="334" text-anchor="end" class="body-b">196시간</text>
 
   <text x="448" y="360" class="mono-b">stock_zero_count</text>
   <text x="596" y="360" class="tiny">0대였던 시간 수</text>
-  <text x="754" y="360" text-anchor="end" class="body-b c-red">34시간</text>
+  <text x="754" y="360" text-anchor="end" class="body-b c-red">35시간</text>
 
   <!-- Storage principle callout -->
   <rect x="432" y="388" width="336" height="48" rx="6" fill="#FFFFFF" stroke="#55B649" stroke-width="1.2"/>
@@ -141,20 +141,20 @@
   <rect x="838" y="146" width="314" height="84" rx="6" fill="#F4F6F3" stroke="#D3D9D0" stroke-width="1"/>
   <text x="852" y="168" class="small-b">하루 평균 대여</text>
   <text x="852" y="188" class="small"><tspan class="mono">rent_count</tspan> ÷ <tspan class="mono">day_count</tspan></text>
-  <text x="852" y="216" class="body">1,488 ÷ 189 = <tspan class="big-num">7.9건</tspan></text>
+  <text x="852" y="216" class="body">1,550 ÷ 197 = <tspan class="big-num">7.9건</tspan></text>
 
   <!-- Formula 2: Avg return + net outflow -->
   <rect x="838" y="242" width="314" height="96" rx="6" fill="#F4F6F3" stroke="#D3D9D0" stroke-width="1"/>
   <text x="852" y="264" class="small-b">하루 평균 반납</text>
   <text x="852" y="284" class="small"><tspan class="mono">return_count</tspan> ÷ <tspan class="mono">day_count</tspan></text>
-  <text x="852" y="310" class="body">552 ÷ 189 = <tspan class="big-num">2.9건</tspan></text>
+  <text x="852" y="310" class="body">570 ÷ 197 = <tspan class="big-num">2.9건</tspan></text>
   <text x="852" y="330" class="tiny c-red">→ 8시에 하루 평균 약 5대 빠져나감</text>
 
   <!-- Formula 3: Zero ratio -->
   <rect x="838" y="350" width="314" height="84" rx="6" fill="#FDF3F3" stroke="#D94343" stroke-width="1.2"/>
   <text x="852" y="372" class="small-b c-red">0대 비율</text>
   <text x="852" y="392" class="small"><tspan class="mono">stock_zero_count</tspan> ÷ <tspan class="mono">stock_obs_count</tspan></text>
-  <text x="852" y="420" class="body">34 ÷ 188 = <tspan class="big-num c-red">18.1%</tspan></text>
+  <text x="852" y="420" class="body">35 ÷ 196 = <tspan class="big-num c-red">17.9%</tspan></text>
 
   <!-- ==================== BOTTOM SECTION (y=470..762) ==================== -->
   <!-- Left Card: Compare other conditions at same station 8시 -->
@@ -172,23 +172,23 @@
   <!-- Row 1: Weekday, No Rain -->
   <rect x="50" y="568" width="518" height="44" rx="4" fill="#EEF7EC" stroke="#55B649" stroke-width="1.2"/>
   <text x="62" y="595" class="small-b c-green">평일 · 비 안 옴 · 15~25℃</text>
-  <text x="266" y="595" text-anchor="end" class="small-b">189일</text>
-  <text x="400" y="595" text-anchor="end" class="small-b">1,488건 (7.9건)</text>
-  <text x="556" y="595" text-anchor="end" class="small-b c-green">34/188시간 (18.1%)</text>
+  <text x="266" y="595" text-anchor="end" class="small-b">197일</text>
+  <text x="400" y="595" text-anchor="end" class="small-b">1,550건 (7.9건)</text>
+  <text x="556" y="595" text-anchor="end" class="small-b c-green">35/196시간 (17.9%)</text>
 
   <!-- Row 2: Weekday, Rain -->
   <rect x="50" y="618" width="518" height="44" rx="4" fill="#FFFFFF" stroke="#75B9D6" stroke-width="1.2"/>
   <text x="62" y="645" class="small-b c-blue">평일 · 비 옴 · 15~25℃</text>
-  <text x="266" y="645" text-anchor="end" class="small-b">81일</text>
-  <text x="400" y="645" text-anchor="end" class="small-b">346건 (4.3건)</text>
-  <text x="556" y="645" text-anchor="end" class="small-b c-blue">20/76시간 (26.3%)</text>
+  <text x="266" y="645" text-anchor="end" class="small-b">73일</text>
+  <text x="400" y="645" text-anchor="end" class="small-b">284건 (3.9건)</text>
+  <text x="556" y="645" text-anchor="end" class="small-b c-blue">19/68시간 (27.9%)</text>
 
   <!-- Row 3: Weekend, No Rain -->
   <rect x="50" y="668" width="518" height="44" rx="4" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1.2"/>
   <text x="62" y="695" class="small-b">주말 · 비 안 옴 · 15~25℃</text>
-  <text x="266" y="695" text-anchor="end" class="small-b">76일</text>
-  <text x="400" y="695" text-anchor="end" class="small-b">129건 (1.7건)</text>
-  <text x="556" y="695" text-anchor="end" class="small-b">26/75시간</text>
+  <text x="266" y="695" text-anchor="end" class="small-b">77일</text>
+  <text x="400" y="695" text-anchor="end" class="small-b">131건 (1.7건)</text>
+  <text x="556" y="695" text-anchor="end" class="small-b">26/76시간 (34.2%)</text>
 
   <text x="50" y="742" class="small">• 조건을 축으로 나누므로 오늘 날씨·요일에 맞는 예상 이용량과 0대 비율을 바로 조회</text>
 
@@ -200,20 +200,20 @@
   <!-- Box 1: Day sum -->
   <rect x="632" y="534" width="518" height="54" rx="6" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1"/>
   <text x="646" y="556" class="small-b">날 수 합</text>
-  <text x="646" y="576" class="small">189 + 139 + 133 + 159</text>
-  <text x="1136" y="567" text-anchor="end" class="big-num">620일</text>
+  <text x="646" y="576" class="small">162 + 138 + 197 + 149</text>
+  <text x="1136" y="567" text-anchor="end" class="big-num">646일</text>
 
   <!-- Box 2: Rent sum / day sum -->
   <rect x="632" y="594" width="518" height="56" rx="6" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1"/>
   <text x="646" y="616" class="small-b">하루 평균 대여</text>
-  <text x="646" y="637" class="small">(1,488 + 1,105 + 915 + 703) ÷ 620 = 4,211 ÷ 620</text>
-  <text x="1136" y="627" text-anchor="end" class="big-num">6.8건</text>
+  <text x="646" y="637" class="small">(712 + 935 + 1,550 + 1,162) ÷ 646 = 4,359 ÷ 646</text>
+  <text x="1136" y="627" text-anchor="end" class="big-num">6.7건</text>
 
   <!-- Box 3: Zero sum / obs sum -->
   <rect x="632" y="656" width="518" height="56" rx="6" fill="#FFFFFF" stroke="#D3D9D0" stroke-width="1"/>
   <text x="646" y="678" class="small-b c-red">0대 비율</text>
-  <text x="646" y="699" class="small">(34 + 31 + 9 + 7) ÷ (188 + 129 + 133 + 159) = 81 ÷ 609</text>
-  <text x="1136" y="689" text-anchor="end" class="big-num c-red">13.3%</text>
+  <text x="646" y="699" class="small">(7 + 9 + 35 + 33) ÷ (162 + 138 + 196 + 138) = 84 ÷ 634</text>
+  <text x="1136" y="689" text-anchor="end" class="big-num c-red">13.2%</text>
 
   <text x="632" y="742" class="small-b c-green">✓ 분자끼리·분모끼리 더해 나누므로 구간을 합쳐도 비율 왜곡이 없다</text>
 </svg>

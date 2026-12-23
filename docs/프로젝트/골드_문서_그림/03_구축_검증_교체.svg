@@ -41,10 +41,10 @@
   <text x="56" y="119" text-anchor="middle" class="small-b c-white">1</text>
   <text x="78" y="120" class="step-title">원천별 마지막 날로 기준일 정하기</text>
   <line x1="48" y1="136" x2="364" y2="136" stroke="#D3D9D0" stroke-width="1"/>
-  <text x="48" y="158" class="small">• 대여·재고 끝 날: <tspan class="mono-b">2026-12-09</tspan></text>
+  <text x="48" y="158" class="small">• 대여·재고 끝 날: <tspan class="mono-b">2026-12-10</tspan></text>
   <text x="48" y="180" class="small">• 다 찬 달 · 버스·지하철: <tspan class="mono-b">2026-11</tspan></text>
   <text x="48" y="202" class="small">• 기상 일자료 끝 날: <tspan class="mono-b">2026-09-30</tspan></text>
-  <text x="48" y="224" class="small">• 대여소 목록: <tspan class="mono-b">2026-12-11 01시</tspan></text>
+  <text x="48" y="224" class="small">• 대여소 목록: <tspan class="mono-b">2026-12-11 09시</tspan></text>
   <text x="48" y="246" class="small">• 행정동 경계: <tspan class="mono-b">2025</tspan>년판 (426개 동)</text>
 
   <!-- Arrow 1 -> 2 -->
@@ -87,8 +87,8 @@
   <text x="56" y="351" text-anchor="middle" class="small-b c-white">4</text>
   <text x="78" y="352" class="step-title c-green">표마다 검증 SQL 실행</text>
   <line x1="48" y1="368" x2="364" y2="368" stroke="#D3D9D0" stroke-width="1"/>
-  <text x="48" y="390" class="small-b">후보 보조 2표 + 골드 11표 (13회 · 59항목)</text>
-  <text x="48" y="411" class="small">실버 보충 포함 <tspan class="small-b c-green">전체 15회 · 66개 확인 항목</tspan></text>
+  <text x="48" y="390" class="small-b">후보 보조 2표 + 골드 11표 (13회 · 66항목)</text>
+  <text x="48" y="411" class="small">실버 보충 포함 <tspan class="small-b c-green">전체 15회 · 73개 확인 항목</tspan></text>
   <text x="48" y="435" class="small">• 행 수 범위 · 기본 키(PK) 중복 여부</text>
   <text x="48" y="456" class="small">• 필수 열 빈 값 · 합계 일치 · 자료 끝 날</text>
   <text x="48" y="484" class="small-b c-red">※ 항목 1개라도 실패하면 즉시 중단</text>
@@ -102,14 +102,14 @@
   <rect x="426" y="320" width="348" height="186" rx="8" fill="#EEF7EC" stroke="#2F7A2B" stroke-width="1.8"/>
   <circle cx="450" cy="346" r="13" fill="#2F7A2B"/>
   <text x="450" y="351" text-anchor="middle" class="small-b c-white">5</text>
-  <text x="472" y="352" class="step-title c-green">마트 복사 · 테이블 경로 교체</text>
+  <text x="472" y="352" class="step-title c-green">마트 복사 · 표 위치 교체</text>
   <line x1="442" y1="368" x2="758" y2="368" stroke="#C5DFC1" stroke-width="1"/>
   <rect x="442" y="380" width="316" height="46" rx="5" fill="#FFFFFF" stroke="#55B649" stroke-width="1.2"/>
   <text x="454" y="399" class="small-b">S3 파일 복사 (골드 11표)</text>
   <text x="454" y="418" class="mono-sm">candidate/{run_id}/ → mart/{table}/{run_id}/</text>
 
   <rect x="442" y="436" width="316" height="54" rx="5" fill="#FFFFFF" stroke="#55B649" stroke-width="1.2"/>
-  <text x="454" y="457" class="small-b">Glue 마트 표 경로 교체</text>
+  <text x="454" y="457" class="small-b">Glue 표 위치만 교체 (지우지 않음)</text>
   <text x="454" y="478" class="small"><tspan class="mono-b">gongcha_dev_mart</tspan> 11표가 새 경로 참조</text>
 
   <!-- Arrow 5 -> 6 -->
@@ -134,19 +134,19 @@
 
   <rect x="32" y="540" width="348" height="86" rx="8" fill="#FDF3F3" stroke="#D94343" stroke-width="1.6"/>
   <text x="48" y="566" class="body-b c-red">실행 멈춤 · 기존 마트 그대로 유지</text>
-  <text x="48" y="590" class="small">• 마트 복사·경로 교체 수행 안 함 (화면 무영향)</text>
+  <text x="48" y="590" class="small">• 마트 복사·위치 교체 수행 안 함 (화면 무영향)</text>
   <text x="48" y="612" class="small">• <tspan class="mono-b">mart_build_log</tspan>에 <tspan class="mono-b c-red">rejected</tspan>로 실패 이력 남김</text>
 
   <!-- ==================== SCREEN HEADER USAGE BOX BELOW 5 & 6 ==================== -->
   <line x1="994" y1="506" x2="994" y2="536" stroke="#2F7A2B" stroke-width="2" marker-end="url(#arr-green)"/>
   <rect x="426" y="540" width="742" height="86" rx="8" fill="#FFFFFF" stroke="#55B649" stroke-width="1.5"/>
   <text x="446" y="566" class="body-b c-green">화면 머리 기준일 연결 (최신 published 행의 data_to)</text>
-  <text x="446" y="591" class="small">• <tspan class="small-b">재배치 화면</tspan>: <tspan class="mono">station_info</tspan> 재고 끝 날 (<tspan class="mono-b">2026-12-09</tspan>)  ·  <tspan class="small-b">폐쇄 검토 화면</tspan>: <tspan class="mono">station_month</tspan> 다 찬 달 (<tspan class="mono-b">2026-11</tspan>)</text>
+  <text x="446" y="591" class="small">• <tspan class="small-b">재배치 화면</tspan>: <tspan class="mono">station_info</tspan> 재고 끝 날 (<tspan class="mono-b">2026-12-10</tspan>)  ·  <tspan class="small-b">폐쇄 검토 화면</tspan>: <tspan class="mono">station_month</tspan> 다 찬 달 (<tspan class="mono-b">2026-11</tspan>)</text>
   <text x="446" y="613" class="small">• <tspan class="small-b">이용패턴 화면</tspan>: <tspan class="mono">station_month</tspan>(<tspan class="mono-b">2026-11</tspan>) · <tspan class="mono">weather_month_usage</tspan> 기상(<tspan class="mono-b">2026-09</tspan>) · <tspan class="mono">dong_transit_month</tspan>(<tspan class="mono-b">2026-11</tspan>)</text>
 
   <!-- ==================== EXECUTION REPORT SUMMARY BAR ==================== -->
   <rect x="32" y="646" width="1136" height="58" rx="8" fill="#EEF7EC" stroke="#2F7A2B" stroke-width="1.6"/>
-  <text x="52" y="672" class="body-b c-green">2026-12-11 실행 보고서 실적</text>
-  <text x="272" y="672" class="mono-b">run_id 20261210T162108</text>
-  <text x="52" y="694" class="body">Athena 쿼리 <tspan class="body-b c-green">109개</tspan>  ·  총 스캔량 <tspan class="body-b c-green">10.43 GB</tspan>  ·  Athena 실행 <tspan class="body-b c-green">4.8분</tspan>  ·  전체 소요 <tspan class="body-b c-green">8.0분</tspan>  ·  검증 <tspan class="body-b c-green">15회(66항목) 통과</tspan>  ·  결과 <tspan class="mono-b c-green">published</tspan></text>
+  <text x="52" y="672" class="body-b c-green">2026-12-11 21판 실행 실적</text>
+  <text x="272" y="672" class="mono-b">run_id 20261211T015632 · 실버 보충 2표는 09시 정기 실행본 재사용</text>
+  <text x="52" y="694" class="body">Athena 쿼리 <tspan class="body-b c-green">78개</tspan>  ·  총 스캔량 <tspan class="body-b c-green">11.39 GB</tspan>  ·  Athena 실행 <tspan class="body-b c-green">3.7분</tspan>  ·  전체 소요 <tspan class="body-b c-green">5.9분</tspan>  ·  검증 <tspan class="body-b c-green">15회(73항목) 통과</tspan>  ·  결과 <tspan class="mono-b c-green">published</tspan></text>
 </svg>

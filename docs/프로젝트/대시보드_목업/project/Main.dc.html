@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>재배치 화면</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6F3}
+a{color:#2E7D32}a:hover{color:#1B5E20}
+.card{background:#fff;border:1px solid #E1E5DF;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+.h{margin:0 0 4px;font-size:15px;font-weight:700;color:#1D2420}
+.sub{margin:0;font-size:12px;color:#5B6660}
+.lab{font-size:12px;font-weight:700;color:#3E4943;margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:13px;min-height:36px;padding:0 12px;border:1px solid #D3D9D0;border-radius:18px;background:#fff;color:#1D2420;cursor:pointer}
+.chip.on{background:#E8F5E3;border-color:#55B649;color:#1F5F1A;font-weight:700}
+.chip.sm{min-height:32px;font-size:12px;padding:0 10px}
+.ax{font-size:11px;color:#5B6660}
+.kpi{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border:1px solid #E1E5DF;border-radius:8px;min-width:0}
+.kpi b{font-size:20px}
+.tile{border:1px solid #E1E5DF;border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0;margin:0;box-sizing:border-box}
+.dot{width:10px;height:10px;border-radius:5px;display:inline-block;flex:none}
+.key{display:flex;align-items:center;gap:6px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-size:12px;color:#5B6660;font-weight:500;padding:8px;border-bottom:1px solid #E1E5DF;white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid #EEF1EC;color:#6B756F;vertical-align:top}
+td small{display:block;font-size:11px;color:#7A847E;margin-top:2px}
+tr.sel td{background:#F1F8EE}
+</style>
+</helmet>
+<div style="font-family:'Noto Sans KR',sans-serif;color:#1D2420;min-height:100vh">
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;padding:12px 24px;background:#fff;border-bottom:1px solid #E1E5DF">
+<div style="display:flex;align-items:center;gap:10px"><span style="width:28px;height:28px;border-radius:8px;background:#55B649;display:inline-block"></span><strong style="font-size:17px">공차</strong><span style="font-size:13px;color:#5B6660">따릉이 운영 지원</span></div>
+<nav aria-label="화면 이동" style="display:flex;flex-wrap:wrap;gap:4px">
+<a href="Main.dc.html" style="padding:8px 14px;border-radius:8px;background:#E8F5E3;color:#1F5F1A;font-weight:700;font-size:14px;text-decoration:none">재배치</a>
+<a href="Closure.dc.html" style="padding:8px 14px;border-radius:8px;color:#3E4943;font-size:14px;text-decoration:none">폐쇄 검토</a>
+<a href="Usage.dc.html" style="padding:8px 14px;border-radius:8px;color:#3E4943;font-size:14px;text-decoration:none">이용패턴</a>
+</nav>
+<div style="margin-left:auto;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:#5B6660"><span>실시간 재고 [hh:mm] 갱신</span><span>분석 자료 [YYYY-MM-DD]까지</span></div>
+</header>
+
+<div style="display:flex;flex-wrap:wrap;gap:16px;padding:16px 24px;align-items:flex-start">
+<!-- 왼쪽: 필터 -->
+<aside class="card" style="flex:0 1 280px;display:flex;flex-direction:column;gap:20px">
+<div><p class="h">필터</p></div>
+
+<section><p class="lab">재배치 기준</p>
+<div style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin-top:8px;font-size:12px;color:#3E4943;align-items:center">
+<span class="dot" style="background:#C62828"></span><span>보충할 곳: 2시간 뒤 예상 재고가 0대 미만</span>
+<span class="dot" style="background:#2E7D32"></span><span>회수할 곳: [hh]시 재고와 2시간 뒤 예상 재고가 모두 [N]대 이상</span>
+</div>
+<p class="lab" style="margin:12px 0 6px">회수할 곳 기준 N</p>
+<div class="chips"><button class="chip sm">3대</button><button class="chip sm on">5대</button><button class="chip sm">10대</button></div>
+<p class="lab" style="margin:12px 0 6px">재배치 짝 거리</p>
+<div class="chips"><button class="chip sm">500m</button><button class="chip sm on">1km</button></div>
+</section>
+
+<div style="height:1px;background:#E1E5DF"></div>
+<p class="sub" style="margin:-8px 0 -8px">아래 조건은 보충할 곳만 좁힙니다. 회수할 곳은 전체에서 찾습니다</p>
+<section><label for="f-zero" class="lab" style="display:block">과거에 0대였던 시간이 많은 곳</label>
+<div class="chips" style="margin-bottom:8px"><button class="chip sm on">0대 시간 비율</button><button class="chip sm">빈 날 비율</button></div>
+<input id="f-zero" type="range" style="width:100%;accent-color:#55B649">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><p class="sub">[ ]% 이상</p><label for="f-zero-p" class="sub" style="display:flex;gap:6px;align-items:center">기간 <select id="f-zero-p" style="font:inherit;font-size:12px;min-height:32px"><option>최근 30일</option><option>최근 90일</option></select></label></div>
+<p class="sub" style="margin-top:6px">빈 날 = 0대가 1시간 이상인 날</p></section>
+
+<section><p class="lab">지하철과 가까운 곳</p><div class="chips"><button class="chip sm">전체</button><button class="chip sm">300m</button><button class="chip sm on">500m</button><button class="chip sm">1km</button></div>
+</section>
+
+<button style="font:inherit;font-size:13px;min-height:40px;border:1px solid #D3D9D0;border-radius:8px;background:#fff;color:#3E4943;cursor:pointer">조건 초기화</button>
+</aside>
+
+<main style="flex:999 1 640px;min-width:0;display:flex;flex-direction:column;gap:16px">
+<!-- 위: 가운데 지도 + 오른쪽 순위 -->
+<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch">
+<section class="card" style="flex:3 1 520px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center"><div><p class="h">실시간 재고</p><p class="sub">점 색 [hh]시 기준 · 0대 테두리는 5분마다</p></div>
+<div class="chips"><button class="chip on">현재 재고</button><button class="chip on">재배치 짝</button></div></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">
+<div class="kpi"><span class="sub">보충할 곳</span><b style="color:#C62828">[ ]곳</b></div>
+<div class="kpi"><span class="sub">회수할 곳</span><b style="color:#2E7D32">[ ]곳</b></div>
+<div class="kpi"><span class="sub">지금 0대</span><b>[ ]곳</b></div>
+<div class="kpi"><span class="sub">부족 예상 합계</span><b>[ ]대</b></div>
+</div>
+<div style="height:560px;border-radius:8px;background:#E9EDE7;border:1px dashed #C3CBC0;display:flex;align-items:center;justify-content:center;color:#6B756F;font-size:14px">서울 지도 · 운영 대여소 2,700여 곳</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:#3E4943">
+<span class="key"><span class="dot" style="background:#C62828"></span>보충할 곳</span>
+<span class="key"><span class="dot" style="background:#2E7D32"></span>회수할 곳</span>
+<span class="key"><span class="dot" style="background:#9AA59E"></span>그 외</span>
+<span class="key"><span class="dot" style="background:#fff;box-shadow:inset 0 0 0 2px #1D2420"></span>지금 0대 (테두리)</span>
+<span class="key"><span style="width:22px;height:2px;background:#1D2420"></span>회수 → 보충 (선택한 대여소)</span>
+</div>
+</section>
+
+<section class="card" style="flex:2 1 380px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><p class="h">재배치 순위</p><p class="sub">[hh]시 기준 · 2시간 뒤 많이 모자라는 순</p></div></div>
+<div style="overflow:auto;max-height:660px">
+<table>
+<thead><tr><th>순위</th><th>보충할 곳</th><th>회수할 곳</th><th>거리</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="12"><tr class="{{r.cls}}"><td style="color:#1D2420;font-weight:700">{{r.n}}</td><td style="color:#1D2420">[대여소명]<span style="{{r.tagStyle}}">{{r.tag}}</span><small>재고 [ ]대 · 부족 예상 [ ]대</small></td><td style="{{r.pc}}">{{r.pn}}<small>{{r.ps}}</small></td><td style="white-space:nowrap">{{r.d}}</td></tr></sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+
+<!-- 아래: 선택한 대여소의 판단 자료 -->
+<section class="card" style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-start">
+<div><p class="h">선택한 대여소: [대여소명] <span style="font-size:12px;font-weight:700;color:#C62828;border:1px solid #C62828;border-radius:10px;padding:1px 8px;margin-left:6px">보충할 곳</span></p><p class="sub">[자치구] [행정동] · 거치대 [ ]개</p></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px">
+<span class="kpi" style="padding:6px 10px"><span class="sub">지금 재고</span><b style="font-size:14px">[ ]대</b></span>
+<span class="kpi" style="padding:6px 10px"><span class="sub">부족 예상 ([hh]시 기준)</span><b style="font-size:14px;color:#C62828">[ ]대</b></span>
+<span class="kpi" style="padding:6px 10px"><span class="sub">가장 가까운 역</span><b style="font-size:14px">[역명] [ ]m</b></span>
+<span class="kpi" style="padding:6px 10px"><span class="sub">0대 시간 비율 ([최근 30일])</span><b style="font-size:14px">[ ]%</b></span>
+<span class="kpi" style="padding:6px 10px"><span class="sub">빈 날 ([최근 30일])</span><b style="font-size:14px">[ ]% ([ ]/[ ]일)</b></span>
+</div></div>
+
+<!-- 회수할 곳 후보 · 주변도 함께 비는지 (지금 재고 기준) -->
+<div style="display:flex;flex-wrap:wrap;gap:14px">
+<div class="tile" style="flex:3 1 440px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline"><p class="lab" style="margin:0">회수할 곳 후보 ([1km] 안 · [hh]시 기준)</p></div>
+<div style="overflow-x:auto"><table>
+<thead><tr><th>대여소</th><th>2시간 뒤 예상 재고</th><th>재고 / 거치대</th><th>거리</th></tr></thead>
+<tbody><sc-for list="{{pairs}}" as="p" hint-placeholder-count="3"><tr class="{{p.cls}}"><td style="color:#1D2420">[대여소명]<small>[행정동]</small></td><td style="color:#1D2420">[ ]대</td><td>[ ]/[ ]대</td><td style="white-space:nowrap">[ ]m</td></tr></sc-for></tbody>
+</table></div>
+</div>
+
+<div class="tile" style="flex:2 1 320px;align-self:flex-start">
+<p class="lab" style="margin:0">주변도 함께 비는지 (지금)</p>
+<div style="display:grid;grid-template-columns:70px 1fr 92px;gap:10px;align-items:center;font-size:13px">
+<span>300m 안</span><div style="height:16px;background:#EEF1EC;border-radius:3px"><div style="height:100%;width:50%;background:#C62828;border-radius:3px"></div></div><span>[ ]곳 중 [ ]곳</span>
+<span>500m 안</span><div style="height:16px;background:#EEF1EC;border-radius:3px"><div style="height:100%;width:33%;background:#C62828;border-radius:3px"></div></div><span>[ ]곳 중 [ ]곳</span>
+</div>
+</div>
+</div>
+
+<!-- 비슷한 날 조건 -->
+<div style="display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:10px 12px;background:#F6F8F5;border-radius:8px">
+<span class="lab" style="margin:0">비슷한 날 = 오늘 조건</span>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><span style="font-size:12px;border:1px solid #C3CBC0;border-radius:12px;padding:3px 10px;background:#fff;color:#1D2420">기온 [5~15℃] · [ ]℃</span><span style="font-size:12px;border:1px solid #C3CBC0;border-radius:12px;padding:3px 10px;background:#fff;color:#1D2420">비 [안 옴] · [ ]mm</span><span style="font-size:12px;border:1px solid #C3CBC0;border-radius:12px;padding:3px 10px;background:#fff;color:#1D2420">[평일]</span></div>
+<p class="sub" style="flex:1 1 220px">과거 [ ]일 ([15~25℃] 합침)</p>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:14px">
+<figure class="tile" style="flex:3 1 440px">
+<figcaption class="lab" style="margin:0">24시간 따릉이·지하철 이용량 (비슷한 날)</figcaption>
+<div style="display:flex;gap:6px;align-items:stretch">
+<span class="ax" style="writing-mode:vertical-rl;text-orientation:sideways;transform:rotate(180deg);text-align:center;color:#2F7A2B">따릉이 하루 평균 (건)</span>
+<svg viewBox="0 0 400 170" preserveAspectRatio="none" style="flex:1;height:170px;border-left:1px solid #C3CBC0;border-right:1px solid #C3CBC0;border-bottom:1px solid #C3CBC0" role="img" aria-label="24시간 따릉이 이용량과 지하철 이용량 선 그래프 자리">
+<polyline fill="none" stroke="#794698" stroke-width="1.6" stroke-dasharray="5 4" points="0.0,156.1 17.4,160.0 34.8,160.0 52.2,160.0 69.6,159.2 87.0,153.8 104.3,132.2 121.7,59.7 139.1,15.0 156.5,82.9 173.9,113.7 191.3,118.4 208.7,115.3 226.1,113.7 243.5,109.1 260.9,101.4 278.3,82.9 295.7,50.5 313.0,32.0 330.4,81.3 347.8,106.0 365.2,113.7 382.6,123.0 400.0,138.4"></polyline>
+<polyline fill="none" stroke="#55B649" stroke-width="2.4" points="0.0,149.1 17.4,152.7 34.8,156.4 52.2,160.0 69.6,160.0 87.0,156.4 104.3,138.3 121.7,87.5 139.1,44.0 156.5,83.9 173.9,105.6 191.3,112.9 208.7,105.6 226.1,105.6 243.5,98.4 260.9,91.1 278.3,65.8 295.7,24.0 313.0,15.0 330.4,69.4 347.8,98.4 365.2,116.5 382.6,127.4 400.0,138.3"></polyline>
+<path d="M139.1 44 l0.01 0" stroke="#fff" stroke-width="13" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+<path d="M139.1 44 l0.01 0" stroke="#1D2420" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+</svg>
+<span class="ax" style="writing-mode:vertical-rl;text-orientation:sideways;text-align:center;color:#794698">지하철 하루 평균 (명)</span>
+</div>
+<div class="ax" style="display:flex;justify-content:space-between;padding:0 18px 0 22px"><span>0시</span><span>6</span><span>12</span><span>18</span><span>23시</span></div>
+<div class="ax" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px">
+<span style="color:#2F7A2B">━ 따릉이 이용량 (대여+반납)</span><span style="color:#794698">- - 지하철 이용량 (승차+하차)</span><span>● 지금 시각</span></div>
+<p class="ax" style="margin:0">지하철: [500m] 안 [역명], [역명] · 최근 12개월 평균 (날씨·요일 구분 없음)</p>
+</figure>
+
+<figure class="tile" style="flex:2 1 320px">
+<figcaption class="lab" style="margin:0">24시간 0대 비율 (비슷한 날)</figcaption>
+<div style="display:flex;gap:6px"><span class="ax" style="writing-mode:vertical-rl;text-orientation:sideways;transform:rotate(180deg);text-align:center">0대 비율(%)</span>
+<div style="flex:1;display:flex;align-items:flex-end;gap:3px;height:170px;border-left:1px solid #C3CBC0;border-bottom:1px solid #C3CBC0;padding:0 4px">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="24"><div style="flex:1;height:{{b.h}}%;background:{{b.c}};border-radius:2px 2px 0 0"></div></sc-for>
+</div></div>
+<div class="ax" style="display:flex;justify-content:space-between;padding-left:24px"><span>0시</span><span>6</span><span>12</span><span>18</span><span>23시</span></div>
+<div class="ax" style="display:flex;flex-wrap:wrap;gap:6px 14px"><span class="key"><span class="dot" style="background:#C62828;border-radius:2px"></span>순위에 쓴 2시간 ([hh]시부터)</span></div>
+</figure>
+</div>
+
+<figure class="tile">
+<figcaption class="lab" style="margin:0">지난 일주일 0대였던 시간</figcaption>
+<div style="display:flex;gap:6px">
+<div class="ax" style="display:grid;grid-template-rows:repeat(7,1fr);gap:2px;height:150px;white-space:nowrap"><span>[12/02 화]</span><span>[12/03 수]</span><span>[12/04 목]</span><span>[12/05 금]</span><span>[12/06 토]</span><span>[12/07 일]</span><span>[12/08 월]</span></div>
+<div style="flex:1;display:grid;grid-template-columns:repeat(24,minmax(0,1fr));grid-template-rows:repeat(7,1fr);gap:2px;height:150px">
+<sc-for list="{{week}}" as="c" hint-placeholder-count="168"><div style="background:{{c.c}};border-radius:2px"></div></sc-for>
+</div></div>
+<div class="ax" style="display:flex;justify-content:space-between;padding-left:76px"><span>0시</span><span>6</span><span>12</span><span>18</span><span>23시</span></div>
+<div class="ax" style="display:flex;flex-wrap:wrap;gap:6px 14px"><span class="key"><span class="dot" style="background:#C62828;border-radius:2px"></span>0대</span><span class="key"><span class="dot" style="background:#E3E8E0;border-radius:2px"></span>1대 이상</span><span class="key"><span class="dot" style="background:#fff;border:1px solid #C3CBC0;border-radius:2px"></span>미관측 (빈 칸)</span></div>
+</figure>
+
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1870}}'>
+class Component extends DCLogic {
+renderVals() {
+var shape = [8,6,5,5,6,10,30,62,78,48,26,22,24,26,28,34,50,72,60,36,22,18,20,14];
+var now = 8;
+var zero = { 1: [7,8,18], 2: [8,17,18], 3: [7,8,9,18], 4: [8,18,19], 5: [], 6: [14,15], 7: [8] };
+var miss = { 3: [2,3], 6: [4] };
+var week = [];
+for (var d = 1; d <= 7; d++) {
+  for (var h = 0; h < 24; h++) {
+    var c = '#E3E8E0';
+    if ((zero[d] || []).indexOf(h) >= 0) c = '#C62828';
+    if ((miss[d] || []).indexOf(h) >= 0) c = '#FFFFFF';
+    week.push({ c: c });
+  }
+}
+return {
+rows: [1,2,3,4,5,6,7,8,9,10,11,12].map(function (n) { var z = n <= 4, none = n === 7; return { n: n, cls: n === 1 ? 'sel' : '', pc: none ? 'color:#7A847E' : 'color:#1D2420', pn: none ? '–' : '[대여소명]', ps: none ? '고른 거리 안 회수할 곳 없음' : '재고 [ ]대 · 2시간 뒤 예상 [ ]대', d: none ? '' : '[ ]m', tag: z ? '0대' : '', tagStyle: z ? 'margin-left:6px;font-size:11px;font-weight:700;color:#C62828;border:1px solid #C62828;border-radius:8px;padding:0 6px' : 'display:none' }; }),
+bars: shape.map(function (h, i) { return { h: h, c: i === now || i === now + 1 ? '#C62828' : '#C9D2C5' }; }),
+week: week,
+pairs: [1,2,3].map(function (n) { return { n: n, cls: n === 1 ? 'sel' : '' }; })
+};
+}
+}
+</script>
+</body>
+</html>

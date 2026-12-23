@@ -1,0 +1,22 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllEventBridge",
+      "Effect": "Allow",
+      "Action": ["events:*", "schemas:*", "scheduler:*", "pipes:*"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "PassRolesToEventBridge",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": ["events.amazonaws.com", "scheduler.amazonaws.com", "pipes.amazonaws.com"]
+        }
+      }
+    }
+  ]
+}

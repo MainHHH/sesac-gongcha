@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이용패턴 · 공차</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/usage.css">
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/amazon-quicksight-embedding-sdk@2.12.1/dist/quicksight-embedding-js-sdk.min.js"></script>
+<script type="module" src="js/usage.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i></i><strong>공차</strong><span>따릉이 운영 지원</span></div>
+  <nav class="tabs" aria-label="화면 이동">
+    <a href="relocation.html">재배치</a>
+    <a href="closure.html">폐쇄 검토</a>
+    <a class="on" href="usage.html" aria-current="page">이용패턴</a>
+  </nav>
+  <div class="data-to"><span id="to-rent">분석 자료 –</span><span id="to-etc"></span></div>
+</header>
+
+<div class="layout">
+  <aside class="card cond" aria-label="보기 조건">
+    <p class="h">보기 조건</p>
+    <section>
+      <p class="lab">기간</p>
+      <div class="chips" id="period-chips">
+        <button class="chip" data-period="최근 12개월">최근 12개월</button>
+        <button class="chip" data-period="전체" id="chip-all">전체</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label for="u-from" class="sub">시작</label><select id="u-from"></select>
+        <label for="u-to" class="sub">끝</label><select id="u-to"></select>
+      </div>
+      <p class="sub" style="margin-top:6px">시작·끝을 바꾸면 그 기간으로 봅니다</p>
+    </section>
+    <section>
+      <p class="lab">지역</p>
+      <div class="chips" id="scope-chips">
+        <button class="chip" data-scope="서울 전체">서울 전체</button>
+        <button class="chip" data-scope="행정동">행정동</button>
+      </div>
+      <div class="stack" style="margin-top:10px">
+        <label for="u-gu" class="sub">자치구</label><select id="u-gu"></select>
+        <label for="u-dong" class="sub">행정동</label><select id="u-dong"></select>
+      </div>
+      <p class="sub" style="margin-top:6px">지도나 순위표에서 눌러도 고를 수 있습니다</p>
+    </section>
+    <div class="now" id="now"></div>
+    <button class="btn" id="reset">조건 초기화</button>
+  </aside>
+
+  <main>
+    <div class="kpis" id="kpis">
+      <div class="card kpi"><p class="sub">기간 이용량 (대여+반납)</p><p class="v" id="k-total">–</p></div>
+      <div class="card kpi"><p class="sub">월평균 이용량</p><p class="v" id="k-month">–</p></div>
+      <div class="card kpi"><p class="sub">운영 대여소</p><p class="v" id="k-st">–</p></div>
+      <div class="card kpi"><p class="sub">평균 사용시간</p><p class="v" id="k-min">–</p></div>
+      <div class="card kpi"><p class="sub">평균 이동거리</p><p class="v" id="k-km">–</p></div>
+    </div>
+
+    <div class="cols map-rank">
+      <section class="card map-card">
+        <p class="h">행정동별 이용량</p>
+        <p class="sub" id="map-sub">하루 평균 · 눌러서 행정동을 고릅니다</p>
+        <div id="map" role="img" aria-label="서울 행정동 이용량 지도"></div>
+        <div class="legend">
+          <span>낮음</span><span class="ramp" id="ramp"></span><span>높음</span>
+          <span class="none"><i></i>운영 대여소 없음</span>
+        </div>
+      </section>
+      <section class="card rank-card">
+        <p class="h">행정동 순위</p>
+        <p class="sub">이용량이 많은 순 · 하루 평균 · 고른 행정동이 10위 밖이면 맨 위에도 보입니다</p>
+        <div class="rank-wrap"><table>
+          <thead><tr><th class="num">순위</th><th>행정동</th><th class="num">이용량</th><th class="num">대여소</th><th class="num">1곳당 (건/일)</th></tr></thead>
+          <tbody id="rank"></tbody>
+        </table></div>
+      </section>
+    </div>
+
+    <div data-q="pat_month" data-h="360"></div>
+
+    <div class="cols">
+      <div class="group">
+        <div class="q-head"><div class="chips" id="dist-chips">
+          <button class="chip" data-dist="사용시간">사용시간</button>
+          <button class="chip" data-dist="이동거리">이동거리</button>
+        </div></div>
+        <div data-q="pat_tmin" data-h="420" data-dist="사용시간"></div>
+        <div data-q="pat_tmin_stat" data-h="160" data-dist="사용시간"></div>
+        <div data-q="pat_tdst" data-h="420" data-dist="이동거리" data-lazy></div>
+        <div data-q="pat_tdst_stat" data-h="160" data-dist="이동거리" data-lazy></div>
+      </div>
+      <div class="group">
+        <div data-q="pat_transit" data-h="320"></div>
+        <div data-q="pat_dist" data-h="340"></div>
+        <div data-q="pat_dist_n" data-h="190"></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="q-head"><div class="chips" id="weather-chips">
+        <button class="chip" data-weather="따릉이 – 기온">따릉이 – 기온</button>
+        <button class="chip" data-weather="따릉이 – 강수량">따릉이 – 강수량</button>
+      </div></div>
+      <div data-q="pat_wtemp" data-h="380" data-weather="따릉이 – 기온"></div>
+      <div data-q="pat_wrain" data-h="380" data-weather="따릉이 – 강수량" data-lazy></div>
+      <div data-q="pat_rainbox" data-h="160"></div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

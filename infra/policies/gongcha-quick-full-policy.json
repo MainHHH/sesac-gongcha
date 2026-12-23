@@ -1,0 +1,31 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllQuickActions",
+      "Effect": "Allow",
+      "Action": "quicksight:*",
+      "Resource": "*"
+    },
+    {
+      "Sid": "KeepQuickAccount",
+      "Effect": "Deny",
+      "Action": [
+        "quicksight:DeleteAccountSubscription",
+        "quicksight:Unsubscribe",
+        "quicksight:UpdateAccountSettings"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadCost",
+      "Effect": "Allow",
+      "Action": [
+        "ce:GetCostAndUsage",
+        "ce:GetCostForecast",
+        "ce:GetDimensionValues"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

@@ -1,10 +1,12 @@
 #!/bin/bash
 # 배치 조율 (기획안 4장): MWAA Serverless 워크플로 2개. 여러 번 실행해도 안전하다.
 #   gongcha-dev-batch-daily      매일 03:00 KST  rent, stock_hourly, station (kbo_games는 2026-12-09~12-10 수집 후 제외)
-#   gongcha-dev-batch-monthly    매월 7일 04:00 KST  bus_monthly, metro_monthly, metro_station_master, bus_stop_locations,
+#   gongcha-dev-batch-monthly    매월 7일 01:00 KST  bus_monthly, metro_monthly, metro_station_master, bus_stop_locations,
 #                                kma_station_info (기상청 지점정보, 실행 전날 기준 목록), kma_aws_daily (기상청 월보, 약 3개월 늦게 발간되어 최근 4개월을 본다)
 #   (gongcha-dev-batch-quarterly는 2026-12-10 직장인구 수집 중단으로 정의와 워크플로를 지웠다.)
-# 인자로 YAML 파일을 주면 그 워크플로만 배포한다. 예: ./08_mwaa_workflows.sh ../src/workflows/gongcha-dev-batch-alert-test.yaml
+# 배포할 YAML 파일을 인자로 준다. 예: ./08_mwaa_workflows.sh ../src/workflows/gongcha-dev-batch-alert-test.yaml
+#   인자 없이 실행하면 멈춘다(2026-12-14). 예전에는 전부 배포했는데, 그러면 아래처럼 배포된 실버·골드 태스크가 지워진다.
+#   배포된 정의가 silver-auto/에서 온 워크플로는 덮어쓰지 않고 멈춘다. 정말 저장소 정의로 덮으려면 OVERWRITE_DEPLOYED=1.
 # 주의(2026-12-09): 배포된 daily·monthly는 이 저장소의 수집 태스크에 silver 작업자가 실버 태스크를 더한 정의다
 #   (ops workflows/silver-auto/*.yaml). 이 스크립트로 daily·monthly를 배포하면 실버 태스크가 빠진다. 수집 태스크를 바꿀 때는
 #   배포된 정의(aws mwaa-serverless get-workflow)에 같은 변경을 더해 silver-auto에 새 파일로 올리고 update-workflow 한다.
@@ -27,18 +29,23 @@ aws logs create-log-group --log-group-name "$LOG_GROUP" 2>/dev/null || true
 aws logs put-retention-policy --log-group-name "$LOG_GROUP" --retention-in-days 14 2>/dev/null \
   || log "경고: 로그 보존 기간을 설정하지 못했습니다: $LOG_GROUP"
 
-files=("$@")
-[ ${#files[@]} -eq 0 ] && files=("$REPO"/src/workflows/*.yaml)
-for file in "${files[@]}"; do
+[ $# -gt 0 ] || { log "배포할 YAML 파일을 인자로 주세요 (src/workflows/*.yaml). 머리말 주의 참고"; exit 1; }
+for file in "$@"; do
   [ -f "$file" ] || { log "파일이 없습니다: $file"; exit 1; }
   name="$(basename "$file" .yaml)"
+  arn=$(aws mwaa-serverless list-workflows --query "Workflows[?Name=='$name'].WorkflowArn | [0]" --output text 2>/dev/null || echo None)
+  if [ -n "$arn" ] && [ "$arn" != "None" ] && [ "${OVERWRITE_DEPLOYED:-}" != "1" ]; then
+    deployed=$(aws mwaa-serverless get-workflow --workflow-arn "$arn" --query DefinitionS3Location.ObjectKey --output text)
+    case "$deployed" in
+      workflows/silver-auto/*) log "멈춤: $name 배포 정의($deployed)에 실버·골드 태스크가 있어 덮어쓰지 않습니다"; exit 1 ;;
+    esac
+  fi
   key="workflows/$name.yaml"
   aws s3 cp "$file" "s3://$BUCKET_OPS/$key" --only-show-errors
   version=$(aws s3api head-object --bucket "$BUCKET_OPS" --key "$key" --query VersionId --output text)
   location="Bucket=$BUCKET_OPS,ObjectKey=$key,VersionId=$version"
   extra=()
   [ -n "${TRIGGER_MODE:-}" ] && extra+=(--trigger-mode "$TRIGGER_MODE")
-  arn=$(aws mwaa-serverless list-workflows --query "Workflows[?Name=='$name'].WorkflowArn | [0]" --output text 2>/dev/null || echo None)
   if [ -n "$arn" ] && [ "$arn" != "None" ]; then
     aws mwaa-serverless update-workflow --workflow-arn "$arn" --definition-s3-location "$location" \
       --role-arn "$ROLE_ARN" --logging-configuration "LogGroupName=$LOG_GROUP" ${extra[@]+"${extra[@]}"} >/dev/null

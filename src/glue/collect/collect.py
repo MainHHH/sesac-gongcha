@@ -13,13 +13,17 @@ Arguments (--name value; Glue's own system arguments are ignored):
                     Daily and observed-month sources start 3 days before a base date (see --window_base),
                     or 3 days before the process date when there is no base yet.
                     Monthly published sources take the two months before the process date's month.
-    --window_base   collected (default): the latest partition already in raw/batch_status for the source.
-                        Normally the window is 4 days. It also reaches back to the earliest day (or month)
-                        within the last GAP_LOOKBACK_DAYS (months: GAP_LOOKBACK_MONTHS) that has no status record, so a day that keeps
-                        failing while later days succeed is retried (and keeps alerting) instead of being
-                        dropped once it falls out of the 4-day window.
-                        Temporary rule until the publish step exists (2026-11-29).
-                    published: the last published date read from --state_uri (기획안 4장, after the publish step).
+    --window_base   published (default for day sources when --state_uri is set, 2026-12-14): the last published
+                        date read from --state_uri (기획안 4장). The gold job (build_mart.py) writes it after the
+                        mart is swapped and the map baseline is exported, so a day whose publish failed stays in
+                        the window until a publish succeeds. The window never starts more than GAP_LOOKBACK_DAYS
+                        before the process date, so a day that keeps failing (which also stops the publish) cannot
+                        widen the window forever; after that it is dropped like in collected mode (2026-12-14).
+                    collected (default otherwise, and for observed-month sources): the latest partition already in
+                        raw/batch_status for the source. This was the temporary rule before the publish step.
+                    In both modes the window also reaches back to the earliest day (or month) within the last
+                    GAP_LOOKBACK_DAYS (months: GAP_LOOKBACK_MONTHS) that has no status record, so a day that keeps
+                    failing while later days succeed is retried (and keeps alerting) instead of being dropped.
     --state_uri     s3://bucket/key of {"last_published_date": "YYYY-MM-DD"} (for --window_base published)
     --plan_only     "true" to print the window and units and stop (nothing is collected or written)
     --raw_bucket    S3 bucket to write to
@@ -184,6 +188,14 @@ def last_collected(source, target):
     return max(found) if found else None
 
 
+def window_mode(source, args):
+    """collected or published. Day sources follow the published date once the state object is configured;
+    observed-month sources keep the collected base (their months are not tied to the daily publish)."""
+    if args.get('window_base'):
+        return args['window_base']
+    return 'published' if SOURCES[source][1] == 'day' and args.get('state_uri') else 'collected'
+
+
 def window(source, args, target):
     """(first, last) dates of the run, and the base date used. Snapshot sources ignore it."""
     kind = SOURCES[source][1]
@@ -200,17 +212,19 @@ def window(source, args, target):
         elif kind in ('snapshot', 'season'):
             first = last
         else:
-            mode = args.get('window_base', 'collected')
-            gap = None
+            mode = window_mode(source, args)
+            found = collected_dates(source, target)
+            gap = earliest_gap(source, found, last)
             if mode == 'collected':
-                found = collected_dates(source, target)
                 base = max(found) if found else None
-                gap = earliest_gap(source, found, last)
             elif mode == 'published':
                 base = read_state(args.get('state_uri'))
             else:
                 raise SystemExit('--window_base must be collected or published')
             first = min(base or last, last) - timedelta(days=REPROCESS_DAYS)
+            if mode == 'published':
+                # 실패한 날이 게시를 막고 있으면 게시일이 멈춘다. 구간이 날마다 넓어지지 않게 빈 날 확인 범위까지만 본다
+                first = max(first, last - timedelta(days=GAP_LOOKBACK_DAYS - 1))
             if gap and gap < first:
                 print(json.dumps({'note': f'{source}: missing partition from {gap}; window starts there'}))
                 first = gap
@@ -450,7 +464,7 @@ def main(argv):
     first, last, base = window(source, args, target)
     todo = list(units(source, first, last))
     print(json.dumps({'source': source, 'window': [str(first), str(last)], 'base': str(base) if base else None,
-                      'window_base': args.get('window_base', 'collected'), 'units': [v for v, _ in todo]}))
+                      'window_base': window_mode(source, args), 'units': [v for v, _ in todo]}))
     if args.get('plan_only', 'false').lower() == 'true':
         return
     if not todo:

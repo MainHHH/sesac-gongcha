@@ -1,0 +1,191 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>공차 웹 배포 후 요청·응답 흐름</title><meta name="claude:search" content="따릉이 운영 지원 웹을 AWS에 배포했을 때 사용자 요청이 CloudFront, Cognito, API Gateway, Lambda, Athena, Quick을 거쳐 응답되는 흐름과, 로그인 계정(Cognito)·Quick 사용자·IAM 사용자의 연결 관계를 그린 구성도입니다. 번호가 붙은 화살표와 번호별 요청·응답 표, 오류 코드 표, 화면별 요청 표가 있습니다. 아키텍처 다이어그램, 요청 흐름도에 해당합니다."><style>:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#171717,#e8eaed);--sub:light-dark(#5f6670,#a3aab3);--cd:light-dark(#ffffff,#1c1f24);--mu:light-dark(#f4f5f7,#24282e);--bd:light-dark(#d9dce1,#3a3f47)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip}
+.flow{max-width:1180px;margin:0 auto;padding:28px 20px 40px}
+.flow h1{font-size:30px;line-height:1.15;margin:0 0 8px}
+.flow .lead{font-size:15px;color:var(--sub);margin:0 0 18px;max-width:70ch;line-height:1.6}
+.flow h3{font-size:16px!important;margin:26px 0 8px!important}
+.scroll{overflow-x:auto}.scroll table{min-width:720px}.scroll table.mini{min-width:0}
+
+:where(.flow){font-family:'Pretendard','Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;color:var(--ink)}
+.flow svg{width:100%;height:auto;display:block}
+.flow .aws{fill:none;stroke:#e8912d;stroke-width:1.4;stroke-dasharray:6 4}
+.flow .zone{font-size:12px;fill:#c26d10;font-weight:600}
+.flow .bx{fill:var(--cd);stroke:var(--bd);stroke-width:1.3}
+.flow .bx.me{stroke:#2563eb;stroke-width:1.8}
+.flow .bx.ext{stroke-dasharray:4 3}
+.flow .bx.bg{fill:var(--mu);stroke-dasharray:4 3}
+.flow .bx.cf{fill:var(--mu)}
+.flow .row{fill:var(--cd);stroke:var(--bd)}
+.flow .t{font-size:13px;font-weight:600;text-anchor:middle;fill:var(--ink)}
+.flow .s{font-size:11px;text-anchor:middle;fill:var(--sub)}
+.flow .lb{font-size:11px;fill:var(--sub)}
+.flow .bgt{font-size:11px;fill:#8a8f98}
+.flow .rq{fill:none;stroke:#2563eb;stroke-width:1.8}
+.flow .bgl{fill:none;stroke:#9aa0a6;stroke-width:1.3;stroke-dasharray:5 4}
+.flow .nb{fill:#2563eb}
+.flow .nt{font-size:10px;font-weight:700;fill:#fff;text-anchor:middle}
+.flow .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:6px 0 14px}
+.flow .legend i{display:inline-block;width:22px;border-top:2px solid #2563eb;vertical-align:middle;margin-right:6px}
+.flow .legend i.g{border-top:2px dashed #9aa0a6}
+.flow table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:4px}
+.flow th,.flow td{border-bottom:1px solid var(--bd);padding:7px 8px;text-align:left;vertical-align:top}
+.flow th{font-weight:600;color:var(--sub);font-size:12px}
+.flow td:nth-child(2){white-space:nowrap}
+.flow td.n{white-space:nowrap;font-weight:700;color:#2563eb}
+.flow code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px}
+.flow h3{font-size:14px;margin:18px 0 6px}
+.flow .mini td{padding:5px 8px}
+</style></head><body><div class="flow"><h1>배포 후 요청·응답 흐름</h1><p class="lead">공차 따릉이 운영 지원 웹(재배치·폐쇄 검토·이용패턴)을 AWS에 올렸을 때, 사용자 요청이 어디를 거쳐 어떤 응답을 받는지 보여 줍니다. 2026-12-14 배포 기준(<code>https://d15dww9dukbqr9.cloudfront.net</code>, 지도 파일 경로는 2026-12-20 기준)이며, 그래프는 로그인한 사람과 같은 이름의 Quick 계정으로 발급합니다. 아래 둘째 그림이 로그인 계정·Quick 계정·IAM 사용자의 연결입니다.</p>
+<svg viewBox="0 0 1130 620" role="img" aria-label="배포 후 요청 흐름 구성도">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9aa0a6"/></marker></defs>
+<rect class="aws" x="215" y="95" width="895" height="520" rx="12"/>
+<text class="zone" x="232" y="116" text-anchor="start">AWS 서울 리전 (ap-northeast-2)</text>
+<rect class="bx me" x="20" y="100" width="150" height="420" rx="8"/>
+<text class="t" x="95.0" y="304.0">운영자 브라우저</text>
+<text class="s" x="95.0" y="320.0">화면 3개</text>
+<text class="s" x="95.0" y="334.0">MapLibre 지도</text>
+<text class="s" x="95.0" y="348.0">Quick 임베딩 SDK</text>
+<rect class="bx ext" x="20" y="20" width="150" height="50" rx="8"/>
+<text class="t" x="95.0" y="39.0">VWorld</text>
+<text class="s" x="95.0" y="55.0">배경 지도 타일</text>
+<rect class="bx cf" x="250" y="185" width="170" height="290" rx="8"/>
+<text class="t" x="335" y="207" text-anchor="middle">CloudFront</text>
+<text class="s" x="335" y="222" text-anchor="middle">주소 하나 · HTTPS</text>
+<rect class="row" x="262" y="232" width="146" height="40" rx="6"/>
+<text class="t" x="335" y="249" text-anchor="middle">기본 경로</text>
+<text class="s" x="335" y="264" text-anchor="middle">캐시 O</text>
+<rect class="row" x="262" y="392" width="146" height="40" rx="6"/>
+<text class="t" x="335" y="409" text-anchor="middle">/api/*</text>
+<text class="s" x="335" y="424" text-anchor="middle">캐시 끔</text>
+<rect class="bx" x="250" y="115" width="170" height="50" rx="8"/>
+<text class="t" x="335.0" y="134.0">Cognito</text>
+<text class="s" x="335.0" y="150.0">로그인 · 토큰 발급</text>
+<rect class="bx" x="490" y="232" width="160" height="40" rx="8"/>
+<text class="t" x="570.0" y="256.0">웹 버킷 (S3)</text>
+<rect class="bx" x="490" y="282" width="160" height="46" rx="8"/>
+<text class="t" x="570.0" y="299.0">지도 버킷 (S3)</text>
+<text class="s" x="570.0" y="315.0">base/ · live/</text>
+<rect class="bx" x="490" y="385" width="160" height="54" rx="8"/>
+<text class="t" x="570.0" y="406.0">API Gateway (HTTP)</text>
+<text class="s" x="570.0" y="422.0">토큰 검사 · 호출 제한</text>
+<rect class="bx" x="720" y="385" width="160" height="54" rx="8"/>
+<text class="t" x="800.0" y="406.0">조회 Lambda</text>
+<text class="s" x="800.0" y="422.0">core.py</text>
+<rect class="bx" x="940" y="385" width="155" height="54" rx="8"/>
+<text class="t" x="1017.5" y="406.0">Athena</text>
+<text class="s" x="1017.5" y="422.0">gongcha-dev 작업 그룹</text>
+<rect class="bx" x="940" y="282" width="155" height="46" rx="8"/>
+<text class="t" x="1017.5" y="299.0">골드 마트 (S3)</text>
+<text class="s" x="1017.5" y="315.0">station_month 등</text>
+<rect class="bx" x="940" y="480" width="155" height="54" rx="8"/>
+<text class="t" x="1017.5" y="501.0">Quick</text>
+<text class="s" x="1017.5" y="517.0">로그인한 사람의 계정</text>
+<text class="s" x="1017.5" y="531.0">SPICE 그래프</text>
+<rect class="bx bg" x="720" y="185" width="160" height="46" rx="8"/>
+<text class="t" x="800.0" y="202.0">골드 매일 작업</text>
+<text class="s" x="800.0" y="218.0">build_mart · 03:00</text>
+<rect class="bx bg" x="720" y="282" width="160" height="46" rx="8"/>
+<text class="t" x="800.0" y="299.0">지도 게시 Lambda</text>
+<text class="s" x="800.0" y="315.0">실시간 원본 · 5분</text>
+<path class="bgl" d="M880,208 L1017,208 L1017,282" marker-end="url(#ag)"/>
+<path class="bgl" d="M745,231 L745,255 L650,300" marker-end="url(#ag)"/>
+<path class="bgl" d="M720,305 L650,305" marker-end="url(#ag)"/>
+<path class="bgl" d="M1095,305 L1105,305 L1105,507 L1095,507" marker-end="url(#ag)"/>
+<text class="bgt" x="1116" y="406" text-anchor="middle" transform="rotate(90 1116 406)">SPICE 05:00 새로고침</text>
+<text class="bgt" x="800" y="175" text-anchor="middle">자료를 미리 채우는 작업 (요청과 무관)</text>
+<path class="rq" d="M95,100 L95,70" marker-end="url(#ah)"/>
+<circle class="nb" cx="110" cy="86" r="10"/><text class="nt" x="110" y="90">3</text>
+<path class="rq" d="M170,140 L250,140" marker-end="url(#ah)"/>
+<circle class="nb" cx="210" cy="140" r="10"/><text class="nt" x="210" y="144">2</text>
+<path class="rq" d="M170,252 L262,252" marker-end="url(#ah)"/>
+<circle class="nb" cx="210" cy="252" r="10"/><text class="nt" x="210" y="256">1</text>
+<path class="rq" d="M408,252 L490,252" marker-end="url(#ah)"/>
+<path class="rq" d="M170,412 L262,412" marker-end="url(#ah)"/>
+<circle class="nb" cx="210" cy="412" r="14"/><text class="nt" x="210" y="416">4·5·7</text>
+<path class="rq" d="M408,412 L490,412" marker-end="url(#ah)"/>
+<path class="rq" d="M650,412 L720,412" marker-end="url(#ah)"/>
+<path class="rq" d="M760,385 L760,355 L570,355 L570,328" marker-end="url(#ah)"/>
+<circle class="nb" cx="665" cy="355" r="10"/><text class="nt" x="665" y="359">4</text>
+<path class="rq" d="M880,402 L940,402" marker-end="url(#ah)"/>
+<circle class="nb" cx="910" cy="392" r="10"/><text class="nt" x="910" y="396">7</text>
+<path class="rq" d="M1017,385 L1017,328" marker-end="url(#ah)"/>
+<path class="rq" d="M800,439 L800,507 L940,507" marker-end="url(#ah)"/>
+<circle class="nb" cx="800" cy="470" r="10"/><text class="nt" x="800" y="474">5</text>
+<path class="rq" d="M95,520 L95,585 L1017,585 L1017,534" marker-end="url(#ah)"/>
+<circle class="nb" cx="560" cy="585" r="10"/><text class="nt" x="560" y="589">6</text>
+<text class="lb" x="560" y="604" text-anchor="middle">그래프 화면(iframe)은 브라우저가 Quick에서 직접 받음</text>
+</svg>
+<div class="legend"><span><i></i>요청 방향 (응답은 같은 길로 되돌아옴)</span><span><i class="g"></i>자료를 미리 채우는 배경 작업</span></div>
+<h3>번호별 요청과 응답</h3>
+<div class="scroll"><table><tr><th>#</th><th>요청</th><th>거치는 곳</th><th>응답</th><th>언제</th></tr><tr><td class="n">①</td><td><b>화면 열기</b></td><td>브라우저 → CloudFront 기본 경로 → 웹 버킷</td><td>HTML·JS·CSS, <code>config.json</code>(VWorld 키·로그인 설정). 브라우저가 매번 바뀌었는지만 묻고 안 바뀌었으면 304</td><td>처음 한 번</td></tr><tr><td class="n">②</td><td><b>로그인</b></td><td>브라우저 → Cognito 로그인 화면</td><td>액세스 토큰(JWT, 1시간·12시간까지 자동 연장). 브라우저 탭이 보관했다가 ④·⑤·⑦ 요청 머리에 붙임. 자가 가입 끔, 관리자가 만든 계정만</td><td>처음 한 번 · 만료 시</td></tr><tr><td class="n">③</td><td><b>배경 지도</b></td><td>브라우저 → VWorld (AWS 밖)</td><td>지도 타일 그림. 확대·이동할 때마다 필요한 칸만</td><td>지도 움직일 때</td></tr><tr><td class="n">④</td><td><b>대여소 점·재고</b></td><td>브라우저 → CloudFront <code>/api/map/…</code> → API Gateway(토큰 검사) → 조회 Lambda → 지도 버킷</td><td><code>base/latest.json</code> → 대여소·이웃 목록·이용패턴 자료(<code>usage.json.gz</code>, 골드가 매일 씀), <code>live/latest.json</code> 지금 재고·판정. Lambda가 버킷 파일을 gzip 그대로 넘김. 토큰이 없으면 401, 허용 목록 밖(<code>live/rounds/</code> 등)은 400. 2026-12-19까지는 CloudFront <code>/map/*</code>가 로그인 없이 바로 내줬음</td><td>재배치는 60초마다 확인(회차는 5분마다)</td></tr><tr><td class="n">⑤</td><td><b>그래프 주소 받기</b></td><td>브라우저 → CloudFront <code>/api/embed</code> → API Gateway → 조회 Lambda → Quick</td><td>API Gateway가 토큰을 확인하고 Lambda가 토큰의 이름과 같은 Quick 계정으로 그래프별 임베드 주소를 받아 돌려줌(아래 연결 그림). 사람마다 달라서 캐시 안 함</td><td>화면 열 때 · 주소 만료 시</td></tr><tr><td class="n">⑥</td><td><b>그래프 그리기</b></td><td>브라우저 → Quick (주소로 직접)</td><td>Quick이 SPICE(매일 05:00 새로고침)에서 그래프를 그려 iframe으로 보여줌. 보기 조건을 바꾸면 SDK가 iframe에 값만 넘김 → 다시 ⑤를 하지 않음</td><td>⑤ 직후</td></tr><tr><td class="n">⑦</td><td><b>폐쇄 후보 조회</b></td><td>브라우저 → CloudFront <code>/api/closure</code> → API Gateway → 조회 Lambda → Athena → 골드 마트</td><td>조건(기간·0대 비율·반경)에 맞는 후보 목록 JSON(gzip, 약 70KB). 같은 조건은 Lambda가 10분 기억해 Athena를 건너뜀. 20초 넘으면 조회를 멈추고 504</td><td>폐쇄 검토에서 조건 바꿀 때</td></tr></table></div>
+<h3>로그인 계정 · Quick 계정 · IAM 사용자의 연결</h3>
+<p class="lead" style="font-size:13.5px;margin-bottom:8px">세 계정은 서로 다른 서비스에 따로 있는 별개의 계정입니다. Quick과 IAM은 AWS가 공식으로 묶어 두었고, 로그인 계정과 Quick은 <b>이름이 같다는 것</b>만으로 조회 Lambda가 이어 줍니다. 예는 팀원 <code>whcho-user</code>(세 계정 이름이 같음).</p>
+<svg viewBox="0 0 1130 400" role="img" aria-label="로그인 계정, Quick 계정, IAM 사용자의 연결 그림">
+<defs><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e8912d"/></marker></defs>
+<rect class="bx me" x="20" y="40" width="150" height="120" rx="8"/>
+<text class="t" x="95" y="94">운영자 브라우저</text>
+<text class="s" x="95" y="112">아이디·비밀번호 입력</text>
+<rect class="bx" x="240" y="25" width="250" height="150" rx="8"/>
+<text class="t" x="365" y="50">① 로그인 계정 (Cognito)</text>
+<text class="s" x="365" y="70">사용자 풀 gongcha-dev-operators</text>
+<text class="s" x="365" y="92">이름 whcho-user</text>
+<text class="s" x="365" y="108">고유 ID 84c83d5c-… (따로 생김)</text>
+<text class="s" x="365" y="130">웹 전용 비밀번호 · AWS 권한 없음</text>
+<text class="s" x="365" y="146">관리자가 만든 계정만 (가입 없음)</text>
+<rect class="bx" x="560" y="25" width="230" height="150" rx="8"/>
+<text class="t" x="675" y="50">조회 Lambda</text>
+<text class="s" x="675" y="70">gongcha-dev-api</text>
+<text class="s" x="675" y="92">토큰의 username → 같은 이름의</text>
+<text class="s" x="675" y="108">Quick 사용자 주소를 만듦</text>
+<text class="s" x="675" y="130">역할 허용 목록에 있는 이름만</text>
+<text class="s" x="675" y="146">gongcha-op-* · 팀원 5명</text>
+<rect class="bx" x="860" y="25" width="250" height="150" rx="8"/>
+<text class="t" x="985" y="50">② Quick 사용자</text>
+<text class="s" x="985" y="70">이름 whcho-user · Author</text>
+<text class="s" x="985" y="92">고유 ID federated/iam/AIDA3ODT…</text>
+<text class="s" x="985" y="114">대시보드 공유 = 볼 수 있는 범위</text>
+<text class="s" x="985" y="136">Author: 팀원 5명 (요금 이미 냄)</text>
+<text class="s" x="985" y="152">Reader: 운영자 gongcha-op-* (월 $3/명)</text>
+<rect class="bx" x="860" y="255" width="120" height="110" rx="8"/>
+<text class="t" x="920" y="282">③ IAM 사용자</text>
+<text class="s" x="920" y="302">whcho-user</text>
+<text class="s" x="920" y="318">AIDA3ODT…</text>
+<text class="s" x="920" y="338">AWS 콘솔 로그인</text>
+<text class="s" x="920" y="354">웹에선 권한 안 씀</text>
+<rect class="bx ext" x="990" y="255" width="120" height="110" rx="8"/>
+<text class="t" x="1050" y="282">또는 이메일</text>
+<text class="t" x="1050" y="298">Quick 사용자</text>
+<text class="s" x="1050" y="320">IAM 없이 만듦</text>
+<text class="s" x="1050" y="336">외부 사람용</text>
+<text class="s" x="1050" y="352">(월 $3/명)</text>
+<path class="rq" d="M170,100 L240,100" marker-end="url(#ah)"/>
+<text class="lb" x="205" y="90" text-anchor="middle">로그인</text>
+<path class="rq" d="M490,100 L560,100" marker-end="url(#ah)"/>
+<text class="lb" x="525" y="90" text-anchor="middle">토큰</text>
+<path class="rq" d="M790,100 L860,100" marker-end="url(#ah)"/>
+<text class="lb" x="825" y="90" text-anchor="middle">같은 이름</text>
+<path d="M920,175 L920,255" fill="none" stroke="#e8912d" stroke-width="2.2" marker-end="url(#ao)"/>
+<text class="lb" x="912" y="210" text-anchor="end">AWS가 묶음</text>
+<text class="lb" x="912" y="226" text-anchor="end">Quick ID 안에 IAM ID</text>
+<path d="M1050,175 L1050,255" fill="none" stroke="#e8912d" stroke-width="1.6" stroke-dasharray="5 4"/>
+<rect class="bx bg" x="240" y="230" width="550" height="135" rx="8"/>
+<text class="t" x="515" y="256">웹에서 그래프가 뜨려면 세 가지가 맞아야 함</text>
+<text class="s" x="515" y="282">ⓐ 로그인 계정 이름 = Quick 사용자 이름 (다르면 Quick 계정을 못 찾음)</text>
+<text class="s" x="515" y="302">ⓑ 그 이름이 조회 Lambda 역할 허용 목록에 있음 (없으면 403)</text>
+<text class="s" x="515" y="322">ⓒ 그 Quick 사용자에게 대시보드가 공유돼 있음</text>
+<text class="s" x="515" y="346">IAM 사용자는 Quick 사용자를 IAM 방식으로 만들 때만 필요</text>
+</svg>
+<div class="legend"><span><i></i>요청 방향 · 이름으로 이어짐 (우리 코드)</span><span><i style="border-top-color:#e8912d"></i>AWS가 공식으로 묶은 신원</span></div>
+<h3>지금 계정 (2026-12-14)</h3>
+<table class="mini"><tr><th>이름</th><th>로그인 계정</th><th>Quick</th><th>IAM</th><th>웹 그래프</th></tr>
+<tr><td>whcho-user · jymoon-user · bskim-user · jmlee-user · hghong-user</td><td>있음</td><td>Author (공유됨)</td><td>있음</td><td>뜸</td></tr>
+<tr><td>sesac20 (Quick 관리자)</td><td>없음</td><td>Admin</td><td>있음</td><td>웹 로그인 안 함 · 허용 목록에도 없음</td></tr>
+<tr><td>gongcha-op-&lt;이름&gt; (운영자, 등록 전)</td><td colspan="3"><code>infra/14_operators.sh add</code>가 셋을 한 번에 만듦 (Reader 월 $3/명)</td><td>등록 후 뜸</td></tr></table>
+<h3>오류 응답 (⑤·⑦)</h3>
+<table class="mini"><tr><th>코드</th><th>어디서</th><th>뜻</th></tr><tr><td class="n">401</td><td>API Gateway</td><td>토큰이 없거나 만료됨 → 다시 로그인</td></tr><tr><td class="n">429</td><td>API Gateway</td><td>호출 제한 넘음 → 잠시 뒤 다시</td></tr><tr><td class="n">400</td><td>조회 Lambda</td><td>조건 형식이 틀림(기간·비율 등)</td></tr><tr><td class="n">504</td><td>조회 Lambda</td><td>Athena 20초 초과 → 조회 중지</td></tr><tr><td class="n">403</td><td>조회 Lambda</td><td>⑤에서 로그인 이름과 같은 Quick 계정이 없거나 허용 목록에 없음 → "Quick 계정이 등록되지 않았습니다"</td></tr><tr><td class="n">502</td><td>조회 Lambda</td><td>그 밖의 오류. 상세는 로그에만, 화면엔 "서버 오류"</td></tr></table>
+<h3>화면별로 쓰는 요청</h3>
+<table class="mini"><tr><td><b>재배치</b></td><td>① ② ③ ④(base·live) ⑤ ⑥</td></tr><tr><td><b>폐쇄 검토</b></td><td>① ② ③ ④(base) ⑤ ⑥ ⑦</td></tr><tr><td><b>이용패턴</b></td><td>① ② ③ ④(base) ⑤ ⑥ (숫자 칸·지도·순위는 ④의 <code>usage.json.gz</code>)</td></tr></table>
+</div></body></html>

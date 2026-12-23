@@ -74,3 +74,24 @@ FROM (
     count_if(rent_count < 0 OR return_count < 0 OR bikes < 0 OR hour NOT BETWEEN 0 AND 23) AS bad
   FROM `{{db}}`.`station_hour`
 )
+
+-- @validate
+-- 최근 30일 중 대여나 재고가 비었거나 크게 모자란 날이 있으면 실패한다(2026-12-14). 실버에 하루가 빠지면 합계끼리의
+-- 교차 검증은 통과하고 그날이 '이용 0건'으로 마트에 들어가므로 날짜별로 본다. 실패하면 게시하지 않아 게시일도 멈춘다.
+-- 기준: 대여가 있는 대여소 1,500곳, 재고 관측(대여소×시간) 40,000칸(약 2,000곳×20시간).
+-- 2025년 이후 실제 최소는 2,301곳, 68,376칸(2026-12-14 조회)이라 폭설 같은 날에도 넉넉하다.
+WITH cal AS (
+  SELECT 'rent' AS k, CAST(t AS date) AS d FROM UNNEST(sequence(date '{{rent_end}}' - INTERVAL '29' DAY, date '{{rent_end}}', INTERVAL '1' DAY)) AS x(t)
+  UNION ALL
+  SELECT 'stock', CAST(t AS date) FROM UNNEST(sequence(date '{{stock_end}}' - INTERVAL '29' DAY, date '{{stock_end}}', INTERVAL '1' DAY)) AS x(t)
+),
+day AS (
+  SELECT obs_date, count(DISTINCT IF(rent_count > 0, station_id)) AS rs, count_if(bikes IS NOT NULL) AS kc
+  FROM `{{db}}`.`station_hour`
+  WHERE ym >= date_format(least(date '{{rent_end}}', date '{{stock_end}}') - INTERVAL '29' DAY, '%Y-%m')
+  GROUP BY obs_date
+)
+SELECT IF(count(*) = 0, 'ok',
+          fail('station_hour 최근 30일 중 자료가 모자란 날: ' || array_join(array_agg(cal.k || ' ' || CAST(cal.d AS varchar) ORDER BY cal.d), ', ')))
+FROM cal LEFT JOIN day ON day.obs_date = cal.d
+WHERE (cal.k = 'rent' AND coalesce(day.rs, 0) < 1500) OR (cal.k = 'stock' AND coalesce(day.kc, 0) < 40000)
