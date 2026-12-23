@@ -1,0 +1,23 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ManageOperatorQuickUsers",
+      "Effect": "Allow",
+      "Action": ["quicksight:RegisterUser", "quicksight:DescribeUser", "quicksight:DeleteUser", "quicksight:UpdateUser"],
+      "Resource": "arn:aws:quicksight:ap-northeast-2:786221173318:user/default/gongcha-op-*"
+    },
+    {
+      "Sid": "ListQuickUsers",
+      "Effect": "Allow",
+      "Action": ["quicksight:ListUsers"],
+      "Resource": "arn:aws:quicksight:ap-northeast-2:786221173318:user/default/*"
+    },
+    {
+      "Sid": "ShareOpsDashboard",
+      "Effect": "Allow",
+      "Action": ["quicksight:DescribeDashboardPermissions", "quicksight:UpdateDashboardPermissions"],
+      "Resource": "arn:aws:quicksight:ap-northeast-2:786221173318:dashboard/gongcha-ops-dashboard"
+    }
+  ]
+}

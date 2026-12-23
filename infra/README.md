@@ -81,6 +81,10 @@ Quick이 S3·Athena 자료를 읽을 때 쓰는 역할 `service-role/aws-quicksi
 - `events:*`, `schemas:*`, `scheduler:*`, `pipes:*` 전부, EventBridge·Scheduler·Pipes로 넘기는 `iam:PassRole`.
 - 이 정책 때문에 아래 "실버 검증 경보 권한"의 EventBridge 제한(규칙 이름 `gongcha-dev-silver-*`, 대상은 실버 토픽만)은 더 이상 실제로 걸리지 않는다. 다른 팀의 규칙도 고치거나 지울 수 있다.
 
+### SNS 전체 권한 (jymoon-user)
+2026-12-21 사용자 결정(전체 권한)으로 인라인 정책 `gongcha-sns-full-policy`(`policies/gongcha-sns-full-policy.json`, `sns:*` 전부)를 넣었다. 요청은 실버 토픽의 `sns:ListTagsForResource`(콘솔 화면 캡처용)였다. 관리형 정책 한도(10개) 때문에 `AmazonSNSFullAccess` 대신 인라인으로 썼다.
+- 이 정책 때문에 "실버 검증 경보 권한"의 SNS 제한(구독은 이메일만, 토픽 정책은 실버 토픽만)도 더 이상 걸리지 않는다. 모든 토픽의 정책·구독을 바꾸거나 지우고, 직접 게시(`sns:Publish`)할 수 있다.
+
 ### 실버 역할의 정책을 직접 고치는 권한
 전처리 자동화 작업자가 두 역할의 인라인 정책을 직접 고칠 수 있도록 고객 관리형 정책 `gongcha-edit-silver-roles-policy`를 만들어 `jymoon-user`에 연결했다(2026-12-08, 사용자 결정). 내용은 `policies/gongcha-edit-silver-roles-policy.json`에 있다.
 - `iam:GetRolePolicy`, `iam:PutRolePolicy`: `gongcha-dev-glue-silver-role`, `gongcha-dev-mwaa-role`만. 삭제(`DeleteRolePolicy`)와 관리형 정책 연결(`AttachRolePolicy`)은 없다.

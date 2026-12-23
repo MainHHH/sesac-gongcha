@@ -8,6 +8,8 @@
 #   gongcha-dev-lambda-collector-role : 실시간 수집 Lambda
 #   gongcha-dev-lambda-map-role       : 지도 갱신 Lambda gongcha-dev-map-publisher. 원본 raw/live/의 재고·매분 기상은 읽기만,
 #                                       쓰기는 지도 버킷 live/ 안에서만 (기준값 base/는 읽기만)
+#   gongcha-dev-lambda-api-role       : 조회 API Lambda gongcha-dev-api. Quick 임베드 주소는 운영자 Reader(gongcha-op-*)와 팀원 Author 5명으로만,
+#                                       Athena는 폐쇄 검토에 쓰는 마트 표 세 개만 읽고 결과는 운영 버킷 athena-results/에
 #   gongcha-dev-scheduler-role        : EventBridge Scheduler가 실시간 수집 Lambda를 호출할 때
 #   gongcha-dev-mwaa-role             : MWAA Serverless 워크플로가 Glue 작업을 실행할 때
 # 인자로 역할 이름(접두사 제외)을 주면 그 역할만 맞춘다: bash infra/02_iam_roles.sh lambda-collector scheduler
@@ -39,6 +41,7 @@ wanted glue-silver      && ensure_role "${PREFIX}-glue-silver-role"      "$HERE/
 wanted glue-etl         && ensure_role "${PREFIX}-glue-etl-role"         "$HERE/policies/trust/glue.json"               batch    jmlee-user
 wanted lambda-collector && ensure_role "${PREFIX}-lambda-collector-role" "$HERE/policies/trust/lambda.json"             realtime 홍현기
 wanted lambda-map       && ensure_role "${PREFIX}-lambda-map-role"       "$HERE/policies/trust/lambda.json"             realtime jmlee-user
+wanted lambda-api       && ensure_role "${PREFIX}-lambda-api-role"       "$HERE/policies/trust/lambda.json"             serving  jmlee-user
 wanted scheduler        && ensure_role "${PREFIX}-scheduler-role"        "$HERE/policies/trust/scheduler.json"          realtime 홍현기
 wanted mwaa             && ensure_role "${PREFIX}-mwaa-role"             "$HERE/policies/trust/airflow-serverless.json" batch    조우현
 true
