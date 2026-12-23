@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>이용패턴 화면</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6F3}
+a{color:#2E7D32}a:hover{color:#1B5E20}
+.card{background:#fff;border:1px solid #E1E5DF;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+.h{margin:0 0 4px;font-size:15px;font-weight:700;color:#1D2420}
+.sub{margin:0;font-size:12px;color:#5B6660}
+.lab{font-size:12px;font-weight:700;color:#3E4943;margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:13px;min-height:36px;padding:0 12px;border:1px solid #D3D9D0;border-radius:18px;background:#fff;color:#1D2420;cursor:pointer}
+.chip.on{background:#E8F5E3;border-color:#55B649;color:#1F5F1A;font-weight:700}
+.ax{font-size:11px;color:#5B6660}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-size:12px;color:#5B6660;font-weight:500;padding:8px;border-bottom:1px solid #E1E5DF;white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid #EEF1EC;color:#6B756F;white-space:nowrap}
+tr.sel td{background:#F1F8EE;color:#1D2420;font-weight:700}
+table.cnt th,table.cnt td{padding:6px 4px;font-size:11.5px}
+</style>
+</helmet>
+<div style="font-family:'Noto Sans KR',sans-serif;color:#1D2420;min-height:100vh">
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;padding:12px 24px;background:#fff;border-bottom:1px solid #E1E5DF">
+<div style="display:flex;align-items:center;gap:10px"><span style="width:28px;height:28px;border-radius:8px;background:#55B649;display:inline-block"></span><strong style="font-size:17px">공차</strong><span style="font-size:13px;color:#5B6660">따릉이 운영 지원</span></div>
+<nav aria-label="화면 이동" style="display:flex;flex-wrap:wrap;gap:4px">
+<a href="Main.dc.html" style="padding:8px 14px;border-radius:8px;color:#3E4943;font-size:14px;text-decoration:none">재배치</a>
+<a href="Closure.dc.html" style="padding:8px 14px;border-radius:8px;color:#3E4943;font-size:14px;text-decoration:none">폐쇄 검토</a>
+<a href="Usage.dc.html" style="padding:8px 14px;border-radius:8px;background:#E8F5E3;color:#1F5F1A;font-weight:700;font-size:14px;text-decoration:none">이용패턴</a>
+</nav>
+<div style="margin-left:auto;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:#5B6660"><span>분석 자료 [YYYY-MM]까지</span><span>기상 [YYYY-MM] · 버스·지하철 [YYYY-MM]까지</span></div>
+</header>
+
+<div style="display:flex;flex-wrap:wrap;gap:16px;padding:16px 24px;align-items:flex-start">
+<aside class="card" style="flex:1 1 260px;max-width:320px;display:flex;flex-direction:column;gap:20px">
+<div><p class="h">보기 조건</p></div>
+<section><p class="lab">기간</p>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<label for="u-from" class="sub">시작</label><select id="u-from" style="font:inherit;font-size:13px;min-height:36px"><option>[YYYY-MM]</option></select>
+<label for="u-to" class="sub">끝</label><select id="u-to" style="font:inherit;font-size:13px;min-height:36px"><option>[YYYY-MM]</option></select>
+</div>
+<div class="chips" style="margin-top:8px"><button class="chip">최근 12개월</button><button class="chip on">전체 (2023-07~)</button></div></section>
+<section><p class="lab">지역</p><div class="chips"><button class="chip on">서울 전체</button><button class="chip">행정동</button></div>
+<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
+<label for="u-gu" class="sub">자치구</label><select id="u-gu" style="font:inherit;font-size:13px;min-height:36px;width:100%"><option>[자치구 선택]</option></select>
+<label for="u-dong" class="sub">행정동</label><select id="u-dong" style="font:inherit;font-size:13px;min-height:36px;width:100%"><option>[행정동 선택]</option></select>
+</div>
+</section>
+<button style="font:inherit;font-size:13px;min-height:40px;border:1px solid #D3D9D0;border-radius:8px;background:#fff;color:#3E4943;cursor:pointer">조건 초기화</button>
+</aside>
+
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+<div class="card"><p class="sub">기간 이용량 (대여+반납)</p><p style="margin:6px 0 0;font-size:28px;font-weight:700">[ ]건</p></div>
+<div class="card"><p class="sub">월평균 이용량</p><p style="margin:6px 0 0;font-size:28px;font-weight:700">[ ]건</p></div>
+<div class="card"><p class="sub">운영 대여소</p><p style="margin:6px 0 0;font-size:28px;font-weight:700">[ ]곳</p></div>
+<div class="card"><p class="sub">평균 사용시간</p><p style="margin:6px 0 0;font-size:28px;font-weight:700">[ ]분</p></div>
+<div class="card"><p class="sub">평균 이동거리</p><p style="margin:6px 0 0;font-size:28px;font-weight:700">[ ]km</p></div>
+</div>
+
+<figure class="card" style="margin:0;display:flex;flex-direction:column;gap:10px">
+<figcaption style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center"><div><p class="h">월별 이용량</p><p class="sub">대여+반납 · 지금 운영 중인 대여소 기준</p></div></figcaption>
+<div style="display:flex;gap:6px"><span class="ax" style="writing-mode:vertical-rl;text-orientation:sideways;transform:rotate(180deg);text-align:center">이용량(건)</span>
+<div style="flex:1;display:flex;align-items:flex-end;gap:3px;height:200px;border-left:1px solid #C3CBC0;border-bottom:1px solid #C3CBC0;padding:0 4px">
+<sc-for list="{{months}}" as="m" hint-placeholder-count="41"><div style="flex:1;height:{{m.h}}%;background:#55B649;opacity:.85;border-radius:2px 2px 0 0"></div></sc-for>
+</div></div>
+<div class="ax" style="display:flex;justify-content:space-between;padding-left:24px"><span>2023-07</span><span>2024-01</span><span>2024-07</span><span>2025-01</span><span>2025-07</span><span>2026-01</span><span>2026-07</span><span>[끝 달]</span></div>
+</figure>
+
+<div style="display:flex;flex-wrap:wrap;gap:16px">
+<figure class="card" style="flex:1 1 380px;margin:0;display:flex;flex-direction:column;gap:10px;align-self:flex-start">
+<figcaption style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center"><div><p class="h">사용시간·이동거리 분포</p></div>
+<div class="chips"><button class="chip on">사용시간</button><button class="chip">이동거리</button></div></figcaption>
+<div style="display:flex;gap:6px"><span class="ax" style="writing-mode:vertical-rl;text-orientation:sideways;transform:rotate(180deg);text-align:center">건수</span>
+<div style="flex:1;display:flex;align-items:flex-end;gap:2px;height:200px;border-left:1px solid #C3CBC0;border-bottom:1px solid #C3CBC0;padding:0 4px">
+<sc-for list="{{hist}}" as="b" hint-placeholder-count="13"><div style="flex:1;height:{{b.h}}%;background:#55B649;opacity:.7"></div></sc-for>
+</div></div>
+<div class="ax" style="display:flex;justify-content:space-between;padding-left:24px"><span>0분</span><span>30</span><span>60</span><span>90</span><span>120분 이상</span></div>
+<p class="sub">평균 [ ]분 · 중앙값 약 [ ]분</p>
+</figure>
+
+<figure class="card" style="flex:1 1 380px;margin:0;display:flex;flex-direction:column;gap:10px">
+<figcaption><p class="h">따릉이·버스·지하철 이용량</p><p class="sub">시간대별 · 요일 구분 없음</p></figcaption>
+<div style="display:flex;gap:6px"><span class="ax" style="writing-mode:vertical-rl;text-orientation:sideways;transform:rotate(180deg);text-align:center">상대 크기 (각자 최대 = 100)</span>
+<svg viewBox="0 0 300 160" preserveAspectRatio="none" style="flex:1;height:160px;border-left:1px solid #C3CBC0;border-bottom:1px solid #C3CBC0" role="img" aria-label="시간대별 선 그래프 자리">
+<polyline fill="none" stroke="#55B649" stroke-width="2.4" points="0,150 39,146 65,90 85,55 104,100 143,105 182,96 209,50 235,78 261,110 300,140"></polyline>
+<polyline fill="none" stroke="#D94343" stroke-width="2" points="0,155 39,150 65,70 85,35 104,95 143,100 182,92 209,40 235,80 261,115 300,148"></polyline>
+<polyline fill="none" stroke="#794698" stroke-width="2" stroke-dasharray="5 4" points="0,156 39,152 65,60 85,22 104,98 143,104 182,95 209,28 235,82 261,118 300,150"></polyline>
+</svg></div>
+<div class="ax" style="display:flex;justify-content:space-between;padding-left:24px"><span>0시</span><span>6</span><span>12</span><span>18</span><span>23시</span></div>
+<div class="ax" style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px"><span style="color:#2F7A2B">— 따릉이 이용량</span><span style="color:#9E2B2B">— 버스 이용량</span><span style="color:#794698">- - 지하철 이용량</span></div>
+<div style="border-top:1px solid #EEF1EC;padding-top:10px"><p class="lab" style="margin:0 0 2px">지하철역·버스 정류소까지 거리별 대여소당 월평균 이용량</p></div>
+<div style="display:flex;gap:6px"><span class="ax" style="writing-mode:vertical-rl;text-orientation:sideways;transform:rotate(180deg);text-align:center">월평균 이용 (건)</span>
+<div style="flex:1;display:flex;align-items:flex-end;gap:10px;height:130px;border-left:1px solid #C3CBC0;border-bottom:1px solid #C3CBC0;padding:0 6px">
+<sc-for list="{{bands}}" as="b" hint-placeholder-count="6"><div style="flex:1;display:flex;align-items:flex-end;gap:2px;height:100%"><div style="flex:1;height:{{b.m}}%;background:#794698;opacity:.9;border-radius:2px 2px 0 0"></div><div style="flex:1;height:{{b.b}}%;background:#D94343;opacity:.9;border-radius:2px 2px 0 0"></div></div></sc-for>
+</div></div>
+<div class="ax" style="display:flex;gap:10px;padding:0 6px 0 30px"><sc-for list="{{bands}}" as="b" hint-placeholder-count="6"><div style="flex:1;text-align:center;color:#1D2420">{{b.lab}}</div></sc-for></div>
+<div class="ax" style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px"><span style="color:#794698">■ 지하철역까지</span><span style="color:#9E2B2B">■ 버스 정류소까지</span></div>
+<div style="overflow-x:auto"><table class="cnt" style="font-size:12px">
+<thead><tr><th>대여소 수</th><th>100m 안</th><th>100~200m</th><th>200~300m</th><th>300~500m</th><th>500m~1km</th><th>1km 이상</th></tr></thead>
+<tbody><tr><td style="color:#794698">지하철</td><td>[ ]곳</td><td>[ ]곳</td><td>[ ]곳</td><td>[ ]곳</td><td>[ ]곳</td><td>[ ]곳</td></tr><tr><td style="color:#9E2B2B">버스</td><td>[ ]곳</td><td>[ ]곳</td><td>[ ]곳</td><td>[ ]곳</td><td>[ ]곳</td><td>[ ]곳</td></tr></tbody>
+</table></div>
+<p class="sub">대여소가 5곳 미만인 구간은 참고만 하세요</p>
+</figure>
+</div>
+
+<figure class="card" style="margin:0;display:flex;flex-direction:column;gap:8px">
+<figcaption style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center"><div><p class="h">기온·강수와 이용량 (월별)</p></div>
+<div class="chips" role="tablist" aria-label="비교 대상"><button class="chip on" role="tab" aria-selected="true">따릉이 – 기온</button><button class="chip" role="tab" aria-selected="false">따릉이 – 강수량</button></div></figcaption>
+<div style="display:flex;gap:6px;align-items:stretch">
+<span class="ax" style="writing-mode:vertical-rl;text-orientation:sideways;transform:rotate(180deg);text-align:center;color:#2F7A2B">따릉이 하루 평균 이용 (건)</span>
+<svg viewBox="0 0 600 180" preserveAspectRatio="none" style="flex:1;height:180px;border-left:1px solid #C3CBC0;border-right:1px solid #C3CBC0;border-bottom:1px solid #C3CBC0;overflow:visible" role="img" aria-label="월별 따릉이 이용량과 기온 선 그래프 자리">
+<line x1="0" x2="600" y1="137.6" y2="137.6" stroke="#E79A4B" stroke-opacity=".5" stroke-dasharray="2 3"></line>
+<polyline fill="none" stroke="#55B649" stroke-width="2" points="0.0,55.9 15.0,61.0 30.0,47.1 45.0,56.7 60.0,80.6 75.0,89.6 90.0,99.7 105.0,108.3 120.0,89.9 135.0,76.9 150.0,63.2 165.0,44.0 180.0,46.9 195.0,55.0 210.0,51.5 225.0,56.3 240.0,78.7 255.0,90.5 270.0,102.0 285.0,94.5 300.0,86.8 315.0,73.5 330.0,57.9 345.0,39.3 360.0,48.4 375.0,52.7 390.0,41.0 405.0,46.4 420.0,73.6 435.0,90.9 450.0,94.3 465.0,99.0 480.0,88.6 495.0,70.9 510.0,53.0 525.0,35.4 540.0,47.8 555.0,46.6 570.0,43.0 585.0,46.3 600.0,66.3"></polyline><circle cx="0.0" cy="55.9" r="2.6" fill="#55B649"></circle><circle cx="15.0" cy="61.0" r="2.6" fill="#55B649"></circle><circle cx="30.0" cy="47.1" r="2.6" fill="#55B649"></circle><circle cx="45.0" cy="56.7" r="2.6" fill="#55B649"></circle><circle cx="60.0" cy="80.6" r="2.6" fill="#55B649"></circle><circle cx="75.0" cy="89.6" r="2.6" fill="#55B649"></circle><circle cx="90.0" cy="99.7" r="2.6" fill="#55B649"></circle><circle cx="105.0" cy="108.3" r="2.6" fill="#55B649"></circle><circle cx="120.0" cy="89.9" r="2.6" fill="#55B649"></circle><circle cx="135.0" cy="76.9" r="2.6" fill="#55B649"></circle><circle cx="150.0" cy="63.2" r="2.6" fill="#55B649"></circle><circle cx="165.0" cy="44.0" r="2.6" fill="#55B649"></circle><circle cx="180.0" cy="46.9" r="2.6" fill="#55B649"></circle><circle cx="195.0" cy="55.0" r="2.6" fill="#55B649"></circle><circle cx="210.0" cy="51.5" r="2.6" fill="#55B649"></circle><circle cx="225.0" cy="56.3" r="2.6" fill="#55B649"></circle><circle cx="240.0" cy="78.7" r="2.6" fill="#55B649"></circle><circle cx="255.0" cy="90.5" r="2.6" fill="#55B649"></circle><circle cx="270.0" cy="102.0" r="2.6" fill="#55B649"></circle><circle cx="285.0" cy="94.5" r="2.6" fill="#55B649"></circle><circle cx="300.0" cy="86.8" r="2.6" fill="#55B649"></circle><circle cx="315.0" cy="73.5" r="2.6" fill="#55B649"></circle><circle cx="330.0" cy="57.9" r="2.6" fill="#55B649"></circle><circle cx="345.0" cy="39.3" r="2.6" fill="#55B649"></circle><circle cx="360.0" cy="48.4" r="2.6" fill="#55B649"></circle><circle cx="375.0" cy="52.7" r="2.6" fill="#55B649"></circle><circle cx="390.0" cy="41.0" r="2.6" fill="#55B649"></circle><circle cx="405.0" cy="46.4" r="2.6" fill="#55B649"></circle><circle cx="420.0" cy="73.6" r="2.6" fill="#55B649"></circle><circle cx="435.0" cy="90.9" r="2.6" fill="#55B649"></circle><circle cx="450.0" cy="94.3" r="2.6" fill="#55B649"></circle><circle cx="465.0" cy="99.0" r="2.6" fill="#55B649"></circle><circle cx="480.0" cy="88.6" r="2.6" fill="#55B649"></circle><circle cx="495.0" cy="70.9" r="2.6" fill="#55B649"></circle><circle cx="510.0" cy="53.0" r="2.6" fill="#55B649"></circle><circle cx="525.0" cy="35.4" r="2.6" fill="#55B649"></circle><circle cx="540.0" cy="47.8" r="2.6" fill="#55B649"></circle><circle cx="555.0" cy="46.6" r="2.6" fill="#55B649"></circle><circle cx="570.0" cy="43.0" r="2.6" fill="#55B649"></circle><circle cx="585.0" cy="46.3" r="2.6" fill="#55B649"></circle><circle cx="600.0" cy="66.3" r="2.6" fill="#55B649"></circle>
+<polyline fill="none" stroke="#E79A4B" stroke-width="2" points="0.0,41.2 15.0,42.0 30.0,57.3 45.0,73.8 60.0,107.7 75.0,126.2 90.0,136.0 105.0,143.1 120.0,125.8 135.0,102.4 150.0,81.0 165.0,55.2 180.0,39.1 195.0,41.3 210.0,52.1 225.0,80.0 240.0,105.7 255.0,129.7 270.0,139.4 285.0,135.8 300.0,125.5 315.0,101.0 330.0,78.0 345.0,51.9 360.0,44.4 375.0,42.7 390.0,52.6 405.0,75.0 420.0,104.1 435.0,129.9 450.0,141.5 465.0,142.0 480.0,128.2 495.0,100.7 510.0,79.6 525.0,50.7 540.0,37.6 555.0,44.8 570.0,55.2 585.0,77.0 600.0,107.6"></polyline><circle cx="0.0" cy="41.2" r="2.6" fill="#E79A4B"></circle><circle cx="15.0" cy="42.0" r="2.6" fill="#E79A4B"></circle><circle cx="30.0" cy="57.3" r="2.6" fill="#E79A4B"></circle><circle cx="45.0" cy="73.8" r="2.6" fill="#E79A4B"></circle><circle cx="60.0" cy="107.7" r="2.6" fill="#E79A4B"></circle><circle cx="75.0" cy="126.2" r="2.6" fill="#E79A4B"></circle><circle cx="90.0" cy="136.0" r="2.6" fill="#E79A4B"></circle><circle cx="105.0" cy="143.1" r="2.6" fill="#E79A4B"></circle><circle cx="120.0" cy="125.8" r="2.6" fill="#E79A4B"></circle><circle cx="135.0" cy="102.4" r="2.6" fill="#E79A4B"></circle><circle cx="150.0" cy="81.0" r="2.6" fill="#E79A4B"></circle><circle cx="165.0" cy="55.2" r="2.6" fill="#E79A4B"></circle><circle cx="180.0" cy="39.1" r="2.6" fill="#E79A4B"></circle><circle cx="195.0" cy="41.3" r="2.6" fill="#E79A4B"></circle><circle cx="210.0" cy="52.1" r="2.6" fill="#E79A4B"></circle><circle cx="225.0" cy="80.0" r="2.6" fill="#E79A4B"></circle><circle cx="240.0" cy="105.7" r="2.6" fill="#E79A4B"></circle><circle cx="255.0" cy="129.7" r="2.6" fill="#E79A4B"></circle><circle cx="270.0" cy="139.4" r="2.6" fill="#E79A4B"></circle><circle cx="285.0" cy="135.8" r="2.6" fill="#E79A4B"></circle><circle cx="300.0" cy="125.5" r="2.6" fill="#E79A4B"></circle><circle cx="315.0" cy="101.0" r="2.6" fill="#E79A4B"></circle><circle cx="330.0" cy="78.0" r="2.6" fill="#E79A4B"></circle><circle cx="345.0" cy="51.9" r="2.6" fill="#E79A4B"></circle><circle cx="360.0" cy="44.4" r="2.6" fill="#E79A4B"></circle><circle cx="375.0" cy="42.7" r="2.6" fill="#E79A4B"></circle><circle cx="390.0" cy="52.6" r="2.6" fill="#E79A4B"></circle><circle cx="405.0" cy="75.0" r="2.6" fill="#E79A4B"></circle><circle cx="420.0" cy="104.1" r="2.6" fill="#E79A4B"></circle><circle cx="435.0" cy="129.9" r="2.6" fill="#E79A4B"></circle><circle cx="450.0" cy="141.5" r="2.6" fill="#E79A4B"></circle><circle cx="465.0" cy="142.0" r="2.6" fill="#E79A4B"></circle><circle cx="480.0" cy="128.2" r="2.6" fill="#E79A4B"></circle><circle cx="495.0" cy="100.7" r="2.6" fill="#E79A4B"></circle><circle cx="510.0" cy="79.6" r="2.6" fill="#E79A4B"></circle><circle cx="525.0" cy="50.7" r="2.6" fill="#E79A4B"></circle><circle cx="540.0" cy="37.6" r="2.6" fill="#E79A4B"></circle><circle cx="555.0" cy="44.8" r="2.6" fill="#E79A4B"></circle><circle cx="570.0" cy="55.2" r="2.6" fill="#E79A4B"></circle><circle cx="585.0" cy="77.0" r="2.6" fill="#E79A4B"></circle><circle cx="600.0" cy="107.6" r="2.6" fill="#E79A4B"></circle>
+</svg>
+<span class="ax" style="writing-mode:vertical-rl;text-orientation:sideways;text-align:center;color:#B86E22">월평균 기온 (℃)</span>
+</div>
+<div class="ax" style="display:flex;justify-content:space-between;padding:0 20px"><span>2023-07</span><span>2024-01</span><span>2024-07</span><span>2025-01</span><span>2025-07</span><span>2026-01</span><span>2026-07</span><span>[끝 달]</span></div>
+<div class="ax" style="display:flex;flex-wrap:wrap;gap:6px 14px"><span style="color:#2F7A2B">● 따릉이 하루 평균 이용 (왼쪽 축)</span><span style="color:#B86E22">● 월평균 기온 (오른쪽 축)</span><span>점선 = 0℃</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;padding:10px 12px;background:#F2F7F9;border-radius:8px;font-size:13px"><span><b style="color:#3B7F9C">비 온 날</b> 하루 평균 [ ]건</span><span><b>안 온 날</b> 하루 평균 [ ]건</span><span style="font-weight:700">비 온 날 [ ]% [적음]</span><span class="sub">같은 달끼리 비교 · 가장 가까운 측정소 기준</span></div>
+</figure>
+
+<div style="display:flex;flex-wrap:wrap;gap:16px">
+<section class="card" style="flex:3 1 480px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center"><div><p class="h">행정동별 이용량</p><p class="sub">하루 평균 · 고른 행정동은 순위표에서 강조합니다</p></div></div>
+<div style="height:360px;border-radius:8px;background:#E9EDE7;border:1px dashed #C3CBC0;display:flex;align-items:center;justify-content:center;color:#6B756F;font-size:14px">서울 행정동 지도 · 약 427개 동</div>
+<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#3E4943"><span>낮음</span><span style="flex:0 1 200px;height:10px;border-radius:5px;background:linear-gradient(90deg,#EEF6EC,#55B649,#2F7A2B)"></span><span>높음</span><span style="margin-left:12px;display:flex;gap:6px;align-items:center"><span style="width:12px;height:12px;background:#E3E8E0;border:1px solid #C3CBC0"></span>운영 대여소 없음</span></div>
+</section>
+<section class="card" style="flex:2 1 360px;display:flex;flex-direction:column;gap:12px">
+<div><p class="h">행정동 순위</p><p class="sub">이용량이 많은 순 · 하루 평균</p></div>
+<div style="overflow-x:auto"><table>
+<thead><tr><th>행정동</th><th>이용량</th><th>대여소</th><th>1곳당 (건/일)</th></tr></thead>
+<tbody><sc-for list="{{dongs}}" as="d" hint-placeholder-count="8"><tr class="{{d.cls}}"><td style="color:#1D2420">[구] [동]</td><td>[ ]건</td><td>[ ]곳</td><td>[ ]</td></tr></sc-for></tbody>
+</table></div>
+</section>
+</div>
+
+
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2200}}'>
+class Component extends DCLogic {
+renderVals() {
+var mon = [], i;
+for (i = 0; i < 41; i++) { var season = Math.sin((i + 3) / 12 * 2 * Math.PI); mon.push({ h: Math.round(58 + 26 * season + i * 0.3) }); }
+var hs = [22,75,93,72,51,35,25,18,13,10,8,6,12];
+return {
+months: mon,
+hist: hs.map(function (h) { return { h: h }; }),
+bands: [['100m 안',92,80],['100~200m',84,70],['200~300m',73,58],['300~500m',61,40],['500m~1km',44,25],['1km 이상',28,12]].map(function (x, k) { return { lab: x[0], m: x[1], b: x[2], mo: k === 5 ? .45 : .9, bo: k >= 4 ? .45 : .9 }; }),
+dongs: [1,2,3,4,5,6,7,8].map(function (n) { return { n: n, cls: n === 3 ? 'sel' : '' }; })
+};
+}
+}
+</script>
+</body>
+</html>
